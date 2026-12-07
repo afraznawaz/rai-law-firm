@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 
@@ -41,7 +42,7 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    fetch('/api/blog-articles').then(r => r.json()).then(d => { setArticles(Array.isArray(d) ? d : []); setLoading(false) }).catch(() => setLoading(false))
+    fetch(apiUrl('/api/blog-articles')).then(r => r.json()).then(d => { setArticles(Array.isArray(d) ? d : []); setLoading(false) }).catch(() => setLoading(false))
     supabase.auth.getSession().then((d: any) => { const s = d.data?.session; setUser(s?.user ?? null) })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, s: any) => setUser(s?.user ?? null))
     return () => subscription.unsubscribe()
@@ -50,7 +51,7 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
   const openArticle = async (article: Article) => {
     setSelected(article)
     // increment views
-    fetch('/api/article-views', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'blog_articles', id: article.id }) })
+    fetch(apiUrl('/api/article-views'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'blog_articles', id: article.id }) })
     // load comments
     setCommentsLoading(true)
     const { data } = await supabase.from('article_comments').select('*').eq('article_id', article.id).eq('article_type', 'blog_article').order('created_at', { ascending: false })

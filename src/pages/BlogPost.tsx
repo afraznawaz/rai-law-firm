@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 
 interface Comment {
@@ -52,7 +53,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
   const [commentLoading, setCommentLoading] = useState(false)
 
   useEffect(() => {
-    fetch(`/api/blog?slug=${slug}`)
+    fetch(apiUrl(`/api/blog?slug=${slug}`))
       .then(r => r.json())
       .then(d => { setPost(d); setLoading(false) })
       .catch(() => setLoading(false))
@@ -63,7 +64,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
     if (!post) return
     setCommentLoading(true)
     try {
-      await fetch('/api/blog', {
+      await fetch(apiUrl('/api/blog'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'comment', post_id: post.id, user_name: commentName, user_email: commentEmail, comment: commentText })
@@ -71,7 +72,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
       setCommentSubmitted(true)
       setCommentName(''); setCommentEmail(''); setCommentText('')
       // Refresh post to show new comment
-      const res = await fetch(`/api/blog?slug=${slug}`)
+      const res = await fetch(apiUrl(`/api/blog?slug=${slug}`))
       const data = await res.json()
       setPost(data)
     } catch (e) { console.error(e) }

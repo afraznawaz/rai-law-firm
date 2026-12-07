@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState } from 'react'
 
 const PRACTICE_AREAS = ['Tax Law', 'Criminal Law', 'Civil Litigation', 'Family Law', 'Corporate Law', 'Constitutional Law', 'Property & Revenue Law', 'Intellectual Property', 'Cybercrime & FIA', 'Environmental Law', 'Banking & Finance', 'Labour Law', 'Immigration Law', 'General Practice']
@@ -52,7 +53,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
         specialization: selectedAreas.join(', '),
         experience_years: parseInt(form.experience_years) || 0,
       }
-      const res = await fetch('/api/lawyer-auth', {
+      const res = await fetch(apiUrl('/api/lawyer-auth'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

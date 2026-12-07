@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect, Component, ReactNode } from 'react'
 
 class ErrorBoundary extends Component<
@@ -37,7 +38,7 @@ function CertificatesPageInner({ onBack }: Props) {
 
   const load = () => {
     setLoading(true); setError(null)
-    fetch('/api/certificates')
+    fetch(apiUrl('/api/certificates'))
       .then(async r => {
         const ct = r.headers.get('content-type') || ''
         if (!r.ok) throw new Error(`API returned ${r.status}`)

@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState } from 'react'
 import '../../src/elibrary.css'
 
@@ -415,7 +416,7 @@ export default function ELibrary({ onBack }: { onBack: () => void }) {
     setDlError(null)
     try {
       // Try proxy first
-      const response = await fetch(`/api/proxy-pdf?url=${encodeURIComponent(url)}`)
+      const response = await fetch(apiUrl(`/api/proxy-pdf?url=${encodeURIComponent(url)}`))
       if (response.ok) {
         const blob = await response.blob()
         if (blob.size > 1000 && blob.type.includes('pdf')) {

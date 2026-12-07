@@ -1,0 +1,22 @@
+{
+  "name": "rai-law-firm-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express API for the R&A Law Firm website (deployed on Railway)",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "check": "node --check src/server.js && node src/scripts/check-routes.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.99.1",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  }
+}

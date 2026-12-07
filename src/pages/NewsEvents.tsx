@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 
 interface NewsItem {
@@ -23,7 +24,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
   const [filter, setFilter] = useState<'all' | 'news' | 'event'>('all')
 
   useEffect(() => {
-    fetch('/api/news-events')
+    fetch(apiUrl('/api/news-events'))
       .then(r => r.json())
       .then(d => { setItems(Array.isArray(d) ? d : []); setLoading(false) })
       .catch(() => setLoading(false))

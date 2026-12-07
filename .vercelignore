@@ -1,11 +1,4 @@
-api/bookings.js
-api/caselaws.js
-api/cases.js
-api/certificates.js
-api/chat.js
-api/chatbot-settings.js
-api/elibrary.js
-api/google-reviews.js
-api/news.js
-api/sitemap.js
-api/slots.js
+# The API runs on Railway (see backend/). Vercel deploys the frontend only.
+backend/
+api/
+scripts/

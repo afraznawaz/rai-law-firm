@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 
 interface Lawyer {
@@ -31,7 +32,7 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
   const [selected, setSelected] = useState<Lawyer | null>(null)
 
   useEffect(() => {
-    fetch('/api/lawyer-auth')
+    fetch(apiUrl('/api/lawyer-auth'))
       .then(r => r.json())
       .then(d => { setLawyers(Array.isArray(d) ? d : []); setLoading(false) })
       .catch(() => setLoading(false))

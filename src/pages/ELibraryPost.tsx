@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 
@@ -59,14 +60,14 @@ export default function ELibraryPost({ slug, onBack }: { slug: string; onBack: (
   }, [])
 
   useEffect(() => {
-    fetch(`/api/elibrary?slug=${slug}`)
+    fetch(apiUrl(`/api/elibrary?slug=${slug}`))
       .then(r => r.json())
       .then(d => { setPost(d); setLoading(false); if (d?.id) fetchComments(d.id) })
       .catch(() => setLoading(false))
   }, [slug])
 
   const fetchComments = async (postId: number) => {
-    const res = await fetch(`/api/elibrary-comments?post_id=${postId}`)
+    const res = await fetch(apiUrl(`/api/elibrary-comments?post_id=${postId}`))
     const data = await res.json()
     setComments(Array.isArray(data) ? data : [])
   }
@@ -78,7 +79,7 @@ export default function ELibraryPost({ slug, onBack }: { slug: string; onBack: (
     setSubmitting(true)
     try {
       const { data: { session } } = await supabase.auth.getSession()
-      const res = await fetch('/api/elibrary-comments', {
+      const res = await fetch(apiUrl('/api/elibrary-comments'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
         body: JSON.stringify({ post_id: post!.id, body: commentBody })

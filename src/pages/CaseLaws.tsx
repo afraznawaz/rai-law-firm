@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 
@@ -35,7 +36,7 @@ export default function CaseLaws({ onBack }: { onBack: () => void }) {
 
   const fetchCases = async () => {
     setLoading(true)
-    const res = await fetch('/api/caselaws')
+    const res = await fetch(apiUrl('/api/caselaws'))
     const data = await res.json()
     setCases(Array.isArray(data) ? data : [])
     setLoading(false)
@@ -44,14 +45,14 @@ export default function CaseLaws({ onBack }: { onBack: () => void }) {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true)
     const { data: { session } } = await supabase.auth.getSession()
-    await fetch('/api/caselaws', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify(form) })
+    await fetch(apiUrl('/api/caselaws'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify(form) })
     setForm({ title: '', citation: '', court: 'Lahore High Court', year: new Date().getFullYear(), summary: '', file_url: '', category: 'Tax Law' })
     setShowForm(false); setSaving(false); fetchCases()
   }
 
   const handleDelete = async (id: number) => {
     const { data: { session } } = await supabase.auth.getSession()
-    await fetch('/api/caselaws', { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ id }) })
+    await fetch(apiUrl('/api/caselaws'), { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ id }) })
     setDeleteId(null); fetchCases()
   }
 

@@ -1,16 +1,10 @@
 {
-  "functions": {
-    "api/blog.js": { "maxDuration": 30 },
-    "api/contact.js": { "maxDuration": 10 },
-    "api/messages.js": { "maxDuration": 10 },
-    "api/reviews.js": { "maxDuration": 10 },
-    "api/upload.js": { "maxDuration": 30 }
-  },
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/blog", "destination": "/api/blog" },
-    { "source": "/api/contact", "destination": "/api/contact" },
-    { "source": "/api/messages", "destination": "/api/messages" },
-    { "source": "/api/reviews", "destination": "/api/reviews" },
-    { "source": "/api/upload", "destination": "/api/upload" }
+    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
   ]
 }

@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect, useRef } from 'react'
 
 interface Message {
@@ -46,7 +47,7 @@ export default function Chatbot() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    fetch('/api/chatbot-settings').then(r => r.json()).then(d => {
+    fetch(apiUrl('/api/chatbot-settings')).then(r => r.json()).then(d => {
       setEnabled(d.enabled !== false)
       if (d.welcome_message) setWelcomeMsg(d.welcome_message)
     }).catch(() => {})
@@ -64,7 +65,7 @@ export default function Chatbot() {
 
   const fetchSlots = async (date: string) => {
     setSlotsLoading(true)
-    try { const r = await fetch(`/api/slots?date=${date}`); const d = await r.json(); setSlots(Array.isArray(d) ? d : []) }
+    try { const r = await fetch(apiUrl(`/api/slots?date=${date}`)); const d = await r.json(); setSlots(Array.isArray(d) ? d : []) }
     catch { setSlots([]) }
     setSlotsLoading(false)
   }
@@ -81,7 +82,7 @@ export default function Chatbot() {
     setTyping(true)
     try {
       const history = messages.slice(-6).map(m => ({ role: m.role, content: m.content }))
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, history }) })
+      const r = await fetch(apiUrl('/api/chat'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, history }) })
       const data = await r.json()
       setTyping(false)
       addMsg('assistant', data.reply)
@@ -95,7 +96,7 @@ export default function Chatbot() {
     if (!booking.name || !booking.phone || !booking.preferred_date || !booking.preferred_time) return
     setBookingLoading(true)
     try {
-      const r = await fetch('/api/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(booking) })
+      const r = await fetch(apiUrl('/api/bookings'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(booking) })
       const d = await r.json()
       if (!r.ok) { addMsg('assistant', d.error || 'Booking failed. Please call us.'); setView('chat') }
       else { setView('booking_confirm'); addMsg('assistant', `✅ Booked for ${booking.preferred_date} at ${booking.preferred_time}! We'll contact you at ${booking.phone}.`) }
