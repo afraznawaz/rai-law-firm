@@ -110,3 +110,10 @@ the frontend authenticates with the `Authorization` header. Requests with no `Or
 5. Open `https://<railway-domain>/health` and check `"supabaseConfigured": true`.
 
 The service is self-contained: it uses no files outside `backend/`.
+
+### Automatic deploys
+
+The Railway service is connected to `afraznawaz/rai-law-firm`, branch `main`, with root directory
+`/backend` and watch path `/backend/**`. Every push to `main` that changes a file under `backend/`
+redeploys the API. `GET /health` shows the deployed commit (`commit`), so you can confirm which
+version is live.
