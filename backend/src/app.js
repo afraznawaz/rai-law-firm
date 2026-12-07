@@ -21,7 +21,12 @@ app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next();
 app.get('/', (req, res) => res.json({ name: 'rai-law-firm-backend', status: 'ok', health: '/health' }));
 app.get('/health', (req, res) => {
   const missing = missingRequiredEnv();
-  res.status(200).json({ status: 'ok', uptime: Math.round(process.uptime()), supabaseConfigured: missing.length === 0 });
+  res.status(200).json({
+    status: 'ok',
+    uptime: Math.round(process.uptime()),
+    supabaseConfigured: missing.length === 0,
+    commit: (process.env.RAILWAY_GIT_COMMIT_SHA || 'local').slice(0, 7),
+  });
 });
 
 app.use('/api', apiRouter);
