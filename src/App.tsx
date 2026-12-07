@@ -802,7 +802,7 @@ export default function App() {
               <div className="ra-expert-solo__photo-wrap">
                 <div className="ra-expert-solo__photo-bg">
                   <img src="/images/expert-bg.png" alt="Legal Background" className="ra-expert-solo__bg-img" loading="eager" decoding="async" />
-                  <img src="/uploads/rai-haq-nawaz.jpg" alt="Rai Haq Nawaz Kharal" className="ra-expert-solo__photo" loading="eager" decoding="async" />
+                  <img src="/uploads/rai-haq-nawaz-final.jpeg" alt="Rai Haq Nawaz Kharal" className="ra-expert-solo__photo" loading="eager" decoding="async" />
                   <div className="ra-expert-solo__name-overlay">Rai Haq Nawaz ⚖️</div>
                 </div>
               </div>
@@ -843,7 +843,7 @@ export default function App() {
               <div className="ra-expert-solo__photo-wrap">
                 <div className="ra-expert-solo__photo-bg">
                   <img src="/images/expert-bg.png" alt="Legal Background" className="ra-expert-solo__bg-img" loading="eager" decoding="async" />
-                  <img src="/uploads/rai-afraz.jpg" alt="Rai Afraz" className="ra-expert-solo__photo" loading="eager" decoding="async" />
+                  <img src="/uploads/rai-afraz-final.jpeg" alt="Rai Afraz" className="ra-expert-solo__photo" loading="eager" decoding="async" />
                   <div className="ra-expert-solo__name-overlay">Rai Afraz ⚖️</div>
                 </div>
               </div>
