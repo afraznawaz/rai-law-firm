@@ -1,73 +1,86 @@
-# React + TypeScript + Vite
+# R&A Law Firm website
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+| Part | Tech | Hosted on | Folder |
+|---|---|---|---|
+| Frontend | React 19 + Vite + TypeScript | Vercel | project root (`src/`, `public/`) |
+| Backend API | Node.js + Express 5 | Railway | `backend/` |
+| Database, auth, file storage | Supabase | Supabase | |
 
-Currently, two official plugins are available:
+The browser loads the site from Vercel and calls the API on Railway. Every API URL is built
+by `src/lib/api.ts` from `VITE_API_BASE_URL`, so `fetch(apiUrl('/api/blog'))` goes to
+`<VITE_API_BASE_URL>/api/blog`. The old Vercel serverless functions (`api/`) were moved into
+the Express app with the same paths and responses; see [backend/README.md](backend/README.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Database setup
 
-## React Compiler
+In a new Supabase project, open **SQL Editor**, paste [supabase/schema.sql](supabase/schema.sql) and run it.
+It creates every table, index, the e-library view-counter function, the public `media` storage bucket
+and the RLS policies the code needs, and it is safe to re-run. Then create the admin login under
+**Authentication > Users > Add user** with an email listed in the backend's `ADMIN_EMAILS`
+(e.g. `admin@raiandassociates.com.pk`). Only those emails can use the admin panel's API.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Local development
 
-## Expanding the ESLint configuration
+```bash
+# 1. API
+cd backend
+npm install
+cp .env.example .env     # fill in Supabase values; add http://localhost:5173 to CORS_ORIGINS
+npm run dev              # listens on port 4000
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# 2. Frontend (new terminal, project root)
+npm install
+# create .env.local with VITE_API_BASE_URL set to the local API origin (port 4000)
+npm run dev              # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Environment variables
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+**Vercel (frontend).** These are public and end up in the browser bundle, so never put secrets here.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Variable | Value |
+|---|---|
+| `VITE_API_BASE_URL` | Railway backend origin, e.g. `https://<service>.up.railway.app` (no trailing slash, no `/api`) |
+| `VITE_SUPABASE_URL` | Supabase project URL (browser sign-in) |
+| `VITE_SUPABASE_ANON_KEY` | Supabase anon / publishable key |
+
+**Railway (backend).** See [backend/.env.example](backend/.env.example). Required:
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGINS`, `ADMIN_EMAILS`.
+
+The frontend's Supabase project and the backend's must be the same project: admin and lawyer
+pages sign in with Supabase in the browser, and the API verifies those tokens.
+
+## Deployment
+
+Deploy the backend first, because the frontend needs its URL.
+
+### Railway (backend)
+
+1. New Project → Deploy from GitHub repo → this repository.
+2. Service **Settings → Root Directory**: `/backend`. Build and start come from `backend/railway.json`.
+3. **Variables**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAILS` (e.g. `admin@raiandassociates.com.pk`), `CORS_ORIGINS`
+   (e.g. `https://raiandassociates.com.pk,https://www.raiandassociates.com.pk`), plus optional chatbot / Google keys.
+4. **Settings → Networking → Generate Domain**, then open `https://<domain>/health`.
+
+### Vercel (frontend)
+
+1. Project **Settings → General**: Framework preset Vite, Root Directory = repository root
+   (build `npm run build`, output `dist`, both also set in `vercel.json`).
+2. **Settings → Environment Variables**: `VITE_API_BASE_URL` = the Railway domain, plus the two
+   `VITE_SUPABASE_*` values, for Production (and Preview if you use previews).
+3. Redeploy. Vite reads `VITE_` variables at build time, so any change needs a new deployment.
+4. Remove any old server-only variables from Vercel (`SUPABASE_SERVICE_ROLE_KEY`,
+   `NEXT_PUBLIC_SUPABASE_URL`, AI keys): the frontend no longer uses them.
+
+`vercel.json` serves the single-page app for every path except `/api/*` and `/assets/*`.
+`.vercelignore` keeps `backend/` out of the Vercel upload, so no serverless functions are deployed.
+
+### Sitemap
+
+`robots.txt` and `public/sitemap.xml` point to `https://raiandassociates.com.pk/api/sitemap`.
+The sitemap is now generated by Railway. To keep that address working, add this rewrite as the
+first entry of `rewrites` in `vercel.json`, with your real Railway domain:
+
+```json
+{ "source": "/api/sitemap", "destination": "https://<your-service>.up.railway.app/api/sitemap" }
 ```

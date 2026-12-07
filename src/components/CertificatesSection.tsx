@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 
 const CERT_ICONS: Record<string, string> = {
@@ -43,7 +44,7 @@ export default function CertificatesSection() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch('/api/certificates')
+    fetch(apiUrl('/api/certificates'))
       .then(r => r.json())
       .then(d => { setDbCerts(Array.isArray(d) ? d : []); setLoading(false) })
       .catch(() => setLoading(false))

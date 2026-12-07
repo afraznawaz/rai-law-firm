@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect, useRef } from 'react'
 import supabase from '../lib/supabase'
 
@@ -29,7 +30,7 @@ function getFacebookVideoId(url: string) {
 async function uploadFile(file: File, folder: string, token: string): Promise<string> {
   const form = new FormData()
   form.append('file', file)
-  const res = await fetch(`/api/upload?folder=${folder}`, {
+  const res = await fetch(apiUrl(`/api/upload?folder=${folder}`), {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: form
@@ -148,14 +149,14 @@ function PostsSection({ token }: { token: string }) {
   const [form, setForm] = useState<any>({ ...EMPTY_POST })
   const [saving, setSaving] = useState(false); const [msg, setMsg] = useState(''); const [delId, setDelId] = useState<number|null>(null)
 
-  const load = async () => { setLoading(true); const r = await fetch('/api/blog?admin=1', { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setPosts(Array.isArray(d)?d:[]); setLoading(false) }
+  const load = async () => { setLoading(true); const r = await fetch(apiUrl('/api/blog?admin=1'), { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setPosts(Array.isArray(d)?d:[]); setLoading(false) }
   useEffect(() => { load() }, [])
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true); setMsg('')
     try {
       const method = view === 'new' ? 'POST' : 'PUT'
-      const r = await fetch('/api/blog', { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body: JSON.stringify(form) })
+      const r = await fetch(apiUrl('/api/blog'), { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body: JSON.stringify(form) })
       if (!r.ok) throw new Error('Save failed')
       setMsg('✅ Saved!'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
     } catch(err: any) { setMsg('❌ ' + err.message) }
@@ -163,7 +164,7 @@ function PostsSection({ token }: { token: string }) {
   }
 
   const del = async (id: number) => {
-    await fetch('/api/blog', { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body: JSON.stringify({ id }) })
+    await fetch(apiUrl('/api/blog'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body: JSON.stringify({ id }) })
     setDelId(null); load()
   }
 
@@ -248,10 +249,10 @@ function PostsSection({ token }: { token: string }) {
 // ─── Messages Section ─────────────────────────────────────────────────────────
 function MessagesSection({ token }: { token: string }) {
   const [msgs, setMsgs] = useState<Message[]>([]); const [loading, setLoading] = useState(true); const [open, setOpen] = useState<Message|null>(null)
-  const load = async () => { setLoading(true); const r = await fetch('/api/messages', { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setMsgs(Array.isArray(d)?d:[]); setLoading(false) }
+  const load = async () => { setLoading(true); const r = await fetch(apiUrl('/api/messages'), { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setMsgs(Array.isArray(d)?d:[]); setLoading(false) }
   useEffect(() => { load() }, [])
-  const markRead = async (id: number) => { await fetch('/api/messages', { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id, read:true }) }); load() }
-  const del = async (id: number) => { await fetch('/api/messages', { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setOpen(null); load() }
+  const markRead = async (id: number) => { await fetch(apiUrl('/api/messages'), { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id, read:true }) }); load() }
+  const del = async (id: number) => { await fetch(apiUrl('/api/messages'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setOpen(null); load() }
   const unread = msgs.filter(m => !m.read).length
   return (
     <div>
@@ -294,10 +295,10 @@ function MessagesSection({ token }: { token: string }) {
 // ─── Lawyers Section ──────────────────────────────────────────────────────────
 function LawyersSection({ token }: { token: string }) {
   const [lawyers, setLawyers] = useState<Lawyer[]>([]); const [loading, setLoading] = useState(true); const [open, setOpen] = useState<Lawyer|null>(null)
-  const load = async () => { setLoading(true); const r = await fetch('/api/lawyers?admin=1', { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setLawyers(Array.isArray(d)?d:[]); setLoading(false) }
+  const load = async () => { setLoading(true); const r = await fetch(apiUrl('/api/lawyers?admin=1'), { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setLawyers(Array.isArray(d)?d:[]); setLoading(false) }
   useEffect(() => { load() }, [])
-  const update = async (id: number, status: string) => { await fetch('/api/lawyers', { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id, status }) }); load() }
-  const del = async (id: number) => { await fetch('/api/lawyers', { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setOpen(null); load() }
+  const update = async (id: number, status: string) => { await fetch(apiUrl('/api/lawyers'), { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id, status }) }); load() }
+  const del = async (id: number) => { await fetch(apiUrl('/api/lawyers'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setOpen(null); load() }
   const pending = lawyers.filter(l => l.status === 'pending').length
   return (
     <div>
@@ -349,19 +350,19 @@ function LawyersSection({ token }: { token: string }) {
 function CertsSection({ token }: { token: string }) {
   const [items, setItems] = useState<Certificate[]>([]); const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'list'|'new'|'edit'>('list'); const [form, setForm] = useState<any>({...EMPTY_CERT}); const [saving, setSaving] = useState(false); const [msg, setMsg] = useState(''); const [delId, setDelId] = useState<number|null>(null)
-  const load = async () => { setLoading(true); const r = await fetch('/api/certificates?admin=1', { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setItems(Array.isArray(d)?d:[]); setLoading(false) }
+  const load = async () => { setLoading(true); const r = await fetch(apiUrl('/api/certificates?admin=1'), { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setItems(Array.isArray(d)?d:[]); setLoading(false) }
   useEffect(() => { load() }, [])
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true); setMsg('')
     try {
       const method = view==='new'?'POST':'PUT'
-      const r = await fetch('/api/certificates', { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify(form) })
+      const r = await fetch(apiUrl('/api/certificates'), { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify(form) })
       if (!r.ok) throw new Error('Save failed')
       setMsg('✅ Saved!'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
     } catch(err: any) { setMsg('❌ ' + err.message) }
     setSaving(false)
   }
-  const del = async (id: number) => { await fetch('/api/certificates', { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setDelId(null); load() }
+  const del = async (id: number) => { await fetch(apiUrl('/api/certificates'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setDelId(null); load() }
 
   if (view !== 'list') return (
     <div>
@@ -414,19 +415,19 @@ function CertsSection({ token }: { token: string }) {
 function NewsSection({ token }: { token: string }) {
   const [items, setItems] = useState<NewsEvent[]>([]); const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'list'|'new'|'edit'>('list'); const [form, setForm] = useState<any>({...EMPTY_NEWS}); const [saving, setSaving] = useState(false); const [msg, setMsg] = useState(''); const [delId, setDelId] = useState<number|null>(null)
-  const load = async () => { setLoading(true); const r = await fetch('/api/news?admin=1', { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setItems(Array.isArray(d)?d:[]); setLoading(false) }
+  const load = async () => { setLoading(true); const r = await fetch(apiUrl('/api/news?admin=1'), { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setItems(Array.isArray(d)?d:[]); setLoading(false) }
   useEffect(() => { load() }, [])
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true); setMsg('')
     try {
       const method = view==='new'?'POST':'PUT'
-      const r = await fetch('/api/news', { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify(form) })
+      const r = await fetch(apiUrl('/api/news'), { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify(form) })
       if (!r.ok) throw new Error('Save failed')
       setMsg('✅ Saved!'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
     } catch(err: any) { setMsg('❌ ' + err.message) }
     setSaving(false)
   }
-  const del = async (id: number) => { await fetch('/api/news', { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setDelId(null); load() }
+  const del = async (id: number) => { await fetch(apiUrl('/api/news'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setDelId(null); load() }
 
   if (view !== 'list') return (
     <div>
@@ -499,7 +500,7 @@ export default function Admin() {
 
   useEffect(() => {
     if (!token) return
-    fetch('/api/messages', { headers: { Authorization: `Bearer ${token}` } })
+    fetch(apiUrl('/api/messages'), { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => { if (Array.isArray(d)) setUnreadCount(d.filter((m: Message) => !m.read).length) })
   }, [token, section])
 

@@ -1,3 +1,4 @@
+import { apiUrl } from './lib/api'
 import { useState, useEffect } from 'react'
 import './App.css'
 import ServiceDetail from './pages/ServiceDetail'
@@ -237,9 +238,9 @@ export default function App() {
   const [activeServicePage, setActiveServicePage] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('/api/blog').then(r => r.json()).then(d => { setPosts(Array.isArray(d) ? d : []); setPostsLoading(false) }).catch(() => setPostsLoading(false))
-    fetch('/api/reviews').then(r => r.json()).then(d => { setReviews(Array.isArray(d) ? d : []); setReviewsLoading(false) }).catch(() => setReviewsLoading(false))
-    fetch('/api/google-reviews').then(r => r.json()).then(d => { setGoogleReviews(Array.isArray(d.reviews) ? d.reviews : []); setGoogleLoading(false) }).catch(() => setGoogleLoading(false))
+    fetch(apiUrl('/api/blog')).then(r => r.json()).then(d => { setPosts(Array.isArray(d) ? d : []); setPostsLoading(false) }).catch(() => setPostsLoading(false))
+    fetch(apiUrl('/api/reviews')).then(r => r.json()).then(d => { setReviews(Array.isArray(d) ? d : []); setReviewsLoading(false) }).catch(() => setReviewsLoading(false))
+    fetch(apiUrl('/api/google-reviews')).then(r => r.json()).then(d => { setGoogleReviews(Array.isArray(d.reviews) ? d.reviews : []); setGoogleLoading(false) }).catch(() => setGoogleLoading(false))
   }, [])
 
   useEffect(() => {
@@ -341,7 +342,7 @@ export default function App() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const res = await fetch('/api/contact', {
+      const res = await fetch(apiUrl('/api/contact'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)

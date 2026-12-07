@@ -1,0 +1,112 @@
+# R&A Law Firm API (Express, deployed on Railway)
+
+This is the website's backend. It replaces the old Vercel serverless functions in `api/`.
+Every endpoint keeps its old path (`/api/<name>`), method, request body and response shape,
+so the frontend only had to change *where* it sends requests.
+
+## Structure
+
+```
+backend/
+  src/
+    server.js              starts the server on 0.0.0.0:$PORT
+    app.js                 Express app: CORS, JSON parsing, /health, /api router, errors
+    config/
+      env.js               every environment variable in one place
+      supabase.js          service-role Supabase client (+ throw-away client for sign-in)
+      cors.js              origin allow-list from CORS_ORIGINS / CORS_ORIGIN_REGEX
+    middleware/
+      auth.js              requireUser(): validates "Authorization: Bearer <supabase token>"
+      errors.js            405 / 404 / 500 JSON handlers
+    routes/index.js        every /api/* route and the auth it needs
+    controllers/           the endpoint logic, grouped by feature
+    scripts/check-routes.js  confirms all 26 original endpoints are registered
+  package.json
+  railway.json
+  .env.example
+```
+
+## Run locally
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # then fill in SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CORS_ORIGINS
+npm run dev               # http://localhost:4000 (Node 22+)
+npm run check             # syntax check + route inventory
+```
+
+For the frontend to use the local API, create `.env.local` in the project root with
+`VITE_API_BASE_URL` set to the local backend origin, and add the Vite dev origin
+(for example `http://localhost:5173`) to `CORS_ORIGINS` in `backend/.env`.
+
+## Environment variables
+
+| Variable | Required | Notes |
+|---|---|---|
+| `SUPABASE_URL` | yes | Supabase project URL. `NEXT_PUBLIC_SUPABASE_URL` also works. |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | Secret. Server only. |
+| `ADMIN_EMAILS` | yes | Comma-separated emails allowed on admin endpoints, e.g. `admin@raiandassociates.com.pk`. Create the same user in Supabase Auth. |
+| `CORS_ORIGINS` | yes | Comma-separated frontend origins, e.g. the production domain and the `*.vercel.app` domain. |
+| `CORS_ORIGIN_REGEX` | no | Extra origins by regex, e.g. Vercel preview URLs. |
+| `PORT` | no | Set by Railway automatically. Defaults to 4000. |
+| `GOOGLE_API_KEY`, `GEMINI_MODEL` | no | Chatbot via Gemini. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | no | Chatbot via OpenAI (used if Gemini fails). |
+| `GOOGLE_PLACE_ID`, `GOOGLE_PLACES_API_KEY` | no | `/api/google-reviews` sync. |
+| `SITE_URL` | no | Base URL in the sitemap. Default `https://raiandassociates.com.pk`. |
+| `UPLOAD_MAX_MB` | no | `/api/upload` size limit, default 25. |
+| `FULLSTACK_PROJECT_REF`, `FULLSTACK_RESTORE_API_URL` | no | Paused-project restore hook and `/api/migrate`. |
+
+## Endpoints
+
+`GET /health` returns `{ status: "ok", supabaseConfigured }` and is Railway's health check.
+
+"Auth" means a Supabase access token in `Authorization: Bearer <token>` whose email is in `ADMIN_EMAILS` (403 otherwise). Exceptions that accept any signed-in user: `/api/lawyer-dashboard` (the lawyer's own data) and posting `/api/elibrary-comments`.
+
+| Path | Methods (auth) |
+|---|---|
+| `/api/blog` | GET; POST, PUT, DELETE (auth) |
+| `/api/blog-post` | GET `?slug=` |
+| `/api/blog-articles` | GET (`?slug=` also counts a view) |
+| `/api/article-views` | POST |
+| `/api/bookings` | POST; GET, PUT, DELETE (auth) |
+| `/api/slots` | GET; POST, PUT, DELETE (auth) |
+| `/api/cases`, `/api/certificates`, `/api/news`, `/api/news-events` | GET (`?admin=1` lists unpublished); POST, PUT, DELETE (auth) |
+| `/api/caselaws` | GET; POST, DELETE (auth) |
+| `/api/contact` | POST |
+| `/api/messages` | POST; GET, PUT, DELETE (auth) |
+| `/api/lawyers` | GET (`?admin=1` needs auth), POST; PUT, DELETE (auth) |
+| `/api/lawyer-auth` | POST `action=register/login`; GET (`?action=list` needs auth); PUT (auth) |
+| `/api/lawyer-dashboard` | GET `?action=profile/leads/stats/blogs`, PUT `action=profile/availability` (all auth) |
+| `/api/chat` | POST |
+| `/api/chatbot-settings` | GET; PUT (auth) |
+| `/api/elibrary` | GET |
+| `/api/elibrary-comments` | GET `?post_id=`; POST (auth) |
+| `/api/proxy-pdf` | GET `?url=` (allow-listed legal sites only) |
+| `/api/reviews` | GET |
+| `/api/google-reviews` | GET; POST `action=sync`, `action=manual_add` (auth) |
+| `/api/sitemap` | GET (XML) |
+| `/api/upload` | POST multipart `?folder=` (auth) → `{ url }` |
+| `/api/migrate` | POST with `x-migrate-secret` header |
+
+Unsupported methods return `405 { error: "Method not allowed" }`; failures return `500 { error }`.
+
+## CORS
+
+Only origins in `CORS_ORIGINS` (or matching `CORS_ORIGIN_REGEX`) get CORS headers. Preflight
+`OPTIONS` requests are answered for every path. Credentials (cookies) are not enabled because
+the frontend authenticates with the `Authorization` header. Requests with no `Origin` header
+(server-to-server, curl, links opened directly) are not affected.
+
+## Deploy on Railway
+
+1. Railway → New Project → Deploy from GitHub repo → pick this repository.
+2. In the service's **Settings**, set **Root Directory** to `/backend`.
+   Railway then uses `backend/railway.json`: `npm start`, health check on `/health`.
+3. In **Variables**, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGINS`
+   and any optional ones you use. Do not set `PORT`; Railway provides it.
+4. In **Settings → Networking**, click **Generate Domain**. That `https://…up.railway.app`
+   origin is the value for the frontend's `VITE_API_BASE_URL`.
+5. Open `https://<railway-domain>/health` and check `"supabaseConfigured": true`.
+
+The service is self-contained: it uses no files outside `backend/`.

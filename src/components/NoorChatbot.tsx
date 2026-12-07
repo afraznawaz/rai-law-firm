@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 import { useState, useEffect, useRef } from 'react'
 
 interface Message {
@@ -68,7 +69,7 @@ export default function NoorChatbot({ enabled = true }: { enabled?: boolean }) {
     setLoading(true)
     try {
       const history = messages.map(m => ({ role: m.role, content: m.content }))
-      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, sessionId: sessionId.current, history }) })
+      const res = await fetch(apiUrl('/api/chat'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, sessionId: sessionId.current, history }) })
       const data = await res.json()
       setMessages(prev => [...prev, { role: 'assistant', content: data.reply, time: formatTime() }])
     } catch {
