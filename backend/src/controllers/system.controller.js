@@ -30,9 +30,12 @@ export async function upload(req, res) {
   const file = (req.files || []).find((f) => f.originalname);
   if (!file) return res.status(400).json({ error: 'No file found' });
 
-  const ext = file.originalname.split('.').pop();
-  const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-  const folder = req.query.folder || 'uploads';
+  // Keep storage paths predictable: no "../", slashes or odd characters from
+  // the query string or the uploaded file name.
+  const ext = (file.originalname.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'bin';
+  const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  const rawFolder = typeof req.query.folder === 'string' ? req.query.folder : '';
+  const folder = /^[a-z0-9_-]{1,40}$/i.test(rawFolder) ? rawFolder : 'uploads';
 
   const { error } = await supabase.storage.from('media')
     .upload(`${folder}/${fileName}`, file.buffer, { contentType: file.mimetype, upsert: true });

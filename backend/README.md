@@ -17,7 +17,8 @@ backend/
       cors.js              origin allow-list from CORS_ORIGINS / CORS_ORIGIN_REGEX
     middleware/
       auth.js              requireUser(): validates "Authorization: Bearer <supabase token>"
-      errors.js            405 / 404 / 500 JSON handlers
+      errors.js            405 / 404 / 500 JSON handlers (no internal details in 500s)
+      rateLimit.js         per-IP limits for login, public forms, chat, view counters
     routes/index.js        every /api/* route and the auth it needs
     controllers/           the endpoint logic, grouped by feature
     scripts/check-routes.js  confirms all 26 original endpoints are registered

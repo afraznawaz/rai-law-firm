@@ -43,9 +43,13 @@ function getBotResponse(input: string): string {
   return `Aapka masla samajh aa gaya. Rai Afraz sahab se seedha baat karein:\n\nCall: **0304-4840937**\nWhatsApp: **03394249807**\n\nYa apna masla thoda detail mein likhein — main help karunga!`
 }
 
+// Escape HTML first so typed text (and AI replies) can never inject markup;
+// only the **bold** markdown below is turned into tags.
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+
 function renderBotText(text: string) {
   return text.split('\n').map((line, i) => {
-    const bold = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    const bold = escapeHtml(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     return <p key={i} dangerouslySetInnerHTML={{ __html: bold }} style={{ margin: '2px 0', lineHeight: 1.5 }} />
   })
 }

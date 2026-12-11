@@ -2,14 +2,14 @@ import supabase from '../config/supabase.js';
 
 // ── /api/blog (was api/blog.js) ─────────────────────────────────────────────
 export async function listOrGetBlogPost(req, res) {
+  // ?admin=… is admin-only (routes file). Without it, drafts stay hidden,
+  // including for single-post lookups by id or slug.
   const { id, slug, admin } = req.query;
-  if (id) {
-    const { data, error } = await supabase.from('blog_posts').select('*').eq('id', id).single();
-    if (error) throw error;
-    return res.status(200).json(data);
-  }
-  if (slug) {
-    const { data, error } = await supabase.from('blog_posts').select('*').eq('slug', slug).single();
+  if (id || slug) {
+    let one = supabase.from('blog_posts').select('*');
+    one = id ? one.eq('id', id) : one.eq('slug', slug);
+    if (!admin) one = one.eq('published', true);
+    const { data, error } = await one.single();
     if (error) throw error;
     return res.status(200).json(data);
   }
@@ -64,7 +64,7 @@ export async function listOrGetBlogArticle(req, res) {
     return res.status(200).json({ ...data, views: (data.views || 0) + 1 });
   }
   if (id) {
-    const { data, error } = await supabase.from('blog_articles').select('*').eq('id', id).single();
+    const { data, error } = await supabase.from('blog_articles').select('*').eq('id', id).eq('published', true).single();
     if (error) throw error;
     return res.status(200).json(data);
   }
