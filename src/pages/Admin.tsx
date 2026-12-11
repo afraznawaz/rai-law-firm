@@ -1,6 +1,8 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect, useRef } from 'react'
 import supabase from '../lib/supabase'
+import Button from '../components/ui/Button'
+import { FileText, Inbox, Scale, Award, Newspaper, ArrowLeft, Upload, Loader2, Save, Send, Plus, Pencil, Trash2, Mail, Check, Pause, Eye, Image as ImageIcon, Video, Globe, LogOut } from 'lucide-react'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface Post { id: number; title: string; slug: string; category: string; excerpt: string; content: string; author: string; published: boolean; cover_image?: string; video_url?: string; created_at: string }
@@ -42,11 +44,11 @@ async function uploadFile(file: File, folder: string, token: string): Promise<st
 
 // ─── Sidebar nav items ────────────────────────────────────────────────────────
 const NAV = [
-  { key: 'posts',    icon: '📝', label: 'Blog Posts' },
-  { key: 'messages', icon: '📬', label: 'Messages' },
-  { key: 'lawyers',  icon: '⚖️', label: 'Lawyers' },
-  { key: 'certs',    icon: '🏆', label: 'Certificates' },
-  { key: 'news',     icon: '📰', label: 'News & Events' },
+  { key: 'posts',    icon: <FileText size={18} />, label: 'Blog Posts' },
+  { key: 'messages', icon: <Inbox size={18} />, label: 'Messages' },
+  { key: 'lawyers',  icon: <Scale size={18} />, label: 'Lawyers' },
+  { key: 'certs',    icon: <Award size={18} />, label: 'Certificates' },
+  { key: 'news',     icon: <Newspaper size={18} />, label: 'News & Events' },
 ]
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
@@ -96,8 +98,13 @@ function Login({ onLogin }: { onLogin: (u: any) => void }) {
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [loading, setLoading] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true); setErr('')
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw })
-    if (error) { setErr(error.message); setLoading(false) } else onLogin(data.user)
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw })
+    if (error) {
+      // Supabase answers "Invalid login credentials" both for a wrong password and for an
+      // email that has no account in this Supabase project's Authentication > Users.
+      setErr(error.message === 'Invalid login credentials' ? 'Invalid email or password.' : error.message)
+      setLoading(false)
+    } else onLogin(data.user)
   }
   return (
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'linear-gradient(135deg,#0a2a12,#0d3d1e,#155a2e)', padding:24 }}>
@@ -109,9 +116,9 @@ function Login({ onLogin }: { onLogin: (u: any) => void }) {
           <div style={S.grp}><label style={S.lbl}>Email</label><input style={S.inp} type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="your@email.com" /></div>
           <div style={S.grp}><label style={S.lbl}>Password</label><input style={S.inp} type="password" required value={pw} onChange={e=>setPw(e.target.value)} placeholder="Password" /></div>
           {err && <div style={{ padding:'9px 12px', background:'#fff0f0', border:'1px solid #fcc', color:'#c00', fontSize:'0.83rem', borderRadius:6, marginBottom:12 }}>{err}</div>}
-          <button type="submit" disabled={loading} style={{ ...S.btn('gold'), width:'100%', padding:'12px', fontSize:'0.95rem' }}>{loading ? 'Signing in...' : 'Sign In'}</button>
+          <Button type="submit" variant="primary" fullWidth disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</Button>
         </form>
-        <a href="/" style={{ display:'block', marginTop:16, fontSize:'0.82rem', color:'#888' }}>← Back to Website</a>
+        <div style={{ marginTop:16, display:'flex', justifyContent:'center' }}><Button variant="outline" icon={<ArrowLeft />} href="/">Back to Website</Button></div>
       </div>
     </div>
   )
@@ -132,9 +139,9 @@ function ImageUpload({ value, onChange, folder, token }: { value: string; onChan
     <div>
       <div style={{ display:'flex', gap:8, alignItems:'center' }}>
         <input style={{ ...S.inp, flex:1 }} placeholder="https://... or upload below" value={value} onChange={e => onChange(e.target.value)} />
-        <button type="button" onClick={() => ref.current?.click()} style={{ ...S.btn('outline'), whiteSpace:'nowrap' as const }}>
-          {uploading ? '⏳' : '📁 Upload'}
-        </button>
+        <Button variant="outline" disabled={uploading} icon={uploading ? <Loader2 className="rbtn-spin" /> : <Upload />} onClick={() => ref.current?.click()}>
+          {uploading ? 'Uploading...' : 'Upload'}
+        </Button>
         <input ref={ref} type="file" accept="image/*" style={{ display:'none' }} onChange={handle} />
       </div>
       {value && <img src={value} alt="preview" style={S.imgPrev} onError={e => (e.target as HTMLImageElement).style.display='none'} />}
@@ -158,8 +165,8 @@ function PostsSection({ token }: { token: string }) {
       const method = view === 'new' ? 'POST' : 'PUT'
       const r = await fetch(apiUrl('/api/blog'), { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body: JSON.stringify(form) })
       if (!r.ok) throw new Error('Save failed')
-      setMsg('✅ Saved!'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
-    } catch(err: any) { setMsg('❌ ' + err.message) }
+      setMsg('Saved.'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
+    } catch(err: any) { setMsg('Error: ' + err.message) }
     setSaving(false)
   }
 
@@ -180,7 +187,7 @@ function PostsSection({ token }: { token: string }) {
     <div>
       <div style={S.hdr}>
         <div><h1 style={S.hTitle}>{view==='new'?'New Post':'Edit Post'}</h1><p style={S.hSub}>Fill in details and save</p></div>
-        <button style={S.btn('outline')} onClick={() => setView('list')}>← Back</button>
+        <Button variant="outline" icon={<ArrowLeft />} onClick={() => setView('list')}>Back</Button>
       </div>
       <form onSubmit={save}>
         <div style={S.grid2}>
@@ -203,12 +210,12 @@ function PostsSection({ token }: { token: string }) {
           </div>
           <div style={S.panel}>
             <h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:16, paddingBottom:10, borderBottom:'1px solid #eee' }}>Publish Settings</h3>
-            <div style={S.grp}><label style={S.lbl}>Status</label><select style={S.inp} value={form.published?'published':'draft'} onChange={e => setForm({...form, published:e.target.value==='published'})}><option value="published">🟢 Published</option><option value="draft">🟡 Draft</option></select></div>
+            <div style={S.grp}><label style={S.lbl}>Status</label><select style={S.inp} value={form.published?'published':'draft'} onChange={e => setForm({...form, published:e.target.value==='published'})}><option value="published">Published</option><option value="draft">Draft</option></select></div>
             <div style={S.grp}><label style={S.lbl}>Category *</label><select style={S.inp} required value={form.category} onChange={e => setForm({...form, category:e.target.value})}>{BLOG_CATS.map(c=><option key={c}>{c}</option>)}</select></div>
             <div style={S.grp}><label style={S.lbl}>Author</label><input style={S.inp} value={form.author} onChange={e => setForm({...form, author:e.target.value})} /></div>
             <div style={S.grp}><label style={S.lbl}>URL Slug</label><input style={S.inp} value={form.slug} onChange={e => setForm({...form, slug:e.target.value})} /><div style={S.hint}>Auto-generated from title</div></div>
             {msg && <div style={{ padding:'9px 12px', borderRadius:6, fontSize:'0.83rem', marginBottom:12, background:'#f0faf4', color:'#0d3d1e', border:'1px solid #c6e8d0' }}>{msg}</div>}
-            <button type="submit" disabled={saving} style={{ ...S.btn('gold'), width:'100%', padding:12, fontSize:'0.92rem' }}>{saving?'Saving...':view==='new'?'🚀 Publish Post':'💾 Save Changes'}</button>
+            <Button type="submit" variant="primary" fullWidth disabled={saving} icon={saving ? <Loader2 className="rbtn-spin" /> : view==='new' ? <Send /> : <Save />}>{saving?'Saving...':view==='new'?'Publish Post':'Save Changes'}</Button>
           </div>
         </div>
       </form>
@@ -219,29 +226,29 @@ function PostsSection({ token }: { token: string }) {
     <div>
       <div style={S.hdr}>
         <div><h1 style={S.hTitle}>Blog Posts</h1><p style={S.hSub}>{posts.length} posts total</p></div>
-        <button style={S.btn('gold')} onClick={() => { setForm({...EMPTY_POST}); setView('new') }}>+ New Post</button>
+        <Button variant="primary" icon={<Plus />} onClick={() => { setForm({...EMPTY_POST}); setView('new') }}>New Post</Button>
       </div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : posts.map(p => (
         <div key={p.id} style={S.card}>
           <div style={S.row}>
             <div style={{ flex:1 }}>
               <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
-                <span style={S.badge(p.published?'published':'draft')}>{p.published?'🟢 Published':'🟡 Draft'}</span>
+                <span style={S.badge(p.published?'published':'draft')}>{p.published?'Published':'Draft'}</span>
                 <span style={S.tag}>{p.category}</span>
-                {p.cover_image && <span style={{ fontSize:'0.72rem', color:'#888' }}>🖼️ Cover</span>}
-                {p.video_url && <span style={{ fontSize:'0.72rem', color:'#888' }}>🎬 Video</span>}
+                {p.cover_image && <span style={{ fontSize:'0.72rem', color:'#888', display:'inline-flex', alignItems:'center', gap:4 }}><ImageIcon size={13} /> Cover</span>}
+                {p.video_url && <span style={{ fontSize:'0.72rem', color:'#888', display:'inline-flex', alignItems:'center', gap:4 }}><Video size={13} /> Video</span>}
               </div>
               <div style={{ fontFamily:'Georgia,serif', fontWeight:700, color:'#0d3d1e', marginBottom:4 }}>{p.title}</div>
               <div style={{ fontSize:'0.78rem', color:'#888' }}>by {p.author} · {new Date(p.created_at).toLocaleDateString('en-PK',{day:'numeric',month:'short',year:'numeric'})}</div>
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-              <button style={S.btn('sm')} onClick={() => { setForm({...p, cover_image:p.cover_image||'', video_url:p.video_url||''}); setView('edit') }}>✏️ Edit</button>
-              <button style={{ ...S.btn('sm'), ...S.btn('danger') }} onClick={() => setDelId(p.id)}>🗑️ Delete</button>
+              <Button variant="secondary" icon={<Pencil />} onClick={() => { setForm({...p, cover_image:p.cover_image||'', video_url:p.video_url||''}); setView('edit') }}>Edit</Button>
+              <Button variant="danger" icon={<Trash2 />} onClick={() => setDelId(p.id)}>Delete</Button>
             </div>
           </div>
         </div>
       ))}
-      {delId && <div style={S.modal} onClick={() => setDelId(null)}><div style={S.modalBox} onClick={e=>e.stopPropagation()}><h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:8 }}>Delete Post?</h3><p style={{ color:'#666', fontSize:'0.88rem', marginBottom:20 }}>This cannot be undone.</p><div style={{ display:'flex', gap:10, justifyContent:'center' }}><button style={S.btn('outline')} onClick={()=>setDelId(null)}>Cancel</button><button style={S.btn('danger')} onClick={()=>del(delId)}>Delete</button></div></div></div>}
+      {delId && <div style={S.modal} onClick={() => setDelId(null)}><div style={S.modalBox} onClick={e=>e.stopPropagation()}><h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:8 }}>Delete Post?</h3><p style={{ color:'#666', fontSize:'0.88rem', marginBottom:20 }}>This cannot be undone.</p><div style={{ display:'flex', gap:10, justifyContent:'center' }}><Button variant="outline" onClick={()=>setDelId(null)}>Cancel</Button><Button variant="danger" icon={<Trash2 />} onClick={()=>del(delId)}>Delete</Button></div></div></div>}
     </div>
   )
 }
@@ -256,7 +263,7 @@ function MessagesSection({ token }: { token: string }) {
   const unread = msgs.filter(m => !m.read).length
   return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>Messages 📬</h1><p style={S.hSub}>{msgs.length} total · <span style={{ color:'#ef4444', fontWeight:700 }}>{unread} unread</span></p></div></div>
+      <div style={S.hdr}><div><h1 style={S.hTitle}>Messages</h1><p style={S.hSub}>{msgs.length} total · <span style={{ color:'#ef4444', fontWeight:700 }}>{unread} unread</span></p></div></div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : msgs.length === 0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No messages yet</div> : msgs.map(m => (
         <div key={m.id} style={{ ...S.card, borderLeft: m.read ? '3px solid #e8e8e0' : '3px solid #ef4444', cursor:'pointer' }} onClick={() => { setOpen(m); if(!m.read) markRead(m.id) }}>
           <div style={S.row}>
@@ -281,9 +288,9 @@ function MessagesSection({ token }: { token: string }) {
             <div style={{ marginBottom:8 }}><span style={S.tag}>{open.subject||'General'}</span></div>
             <div style={{ background:'#f8f5ef', borderRadius:8, padding:16, fontSize:'0.92rem', color:'#333', lineHeight:1.7, marginBottom:20 }}>{open.message}</div>
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
-              <button style={S.btn('danger')} onClick={() => del(open.id)}>🗑️ Delete</button>
-              <a href={`mailto:${open.email}`} style={{ ...S.btn('gold'), textDecoration:'none', display:'inline-block' }}>📧 Reply</a>
-              <button style={S.btn('outline')} onClick={() => setOpen(null)}>Close</button>
+              <Button variant="danger" icon={<Trash2 />} onClick={() => del(open.id)}>Delete</Button>
+              <Button variant="primary" icon={<Mail />} href={`mailto:${open.email}`}>Reply</Button>
+              <Button variant="outline" onClick={() => setOpen(null)}>Close</Button>
             </div>
           </div>
         </div>
@@ -302,7 +309,7 @@ function LawyersSection({ token }: { token: string }) {
   const pending = lawyers.filter(l => l.status === 'pending').length
   return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>Lawyers ⚖️</h1><p style={S.hSub}>{lawyers.length} registered · <span style={{ color:'#ca8a04', fontWeight:700 }}>{pending} pending approval</span></p></div></div>
+      <div style={S.hdr}><div><h1 style={S.hTitle}>Lawyers</h1><p style={S.hSub}>{lawyers.length} registered · <span style={{ color:'#ca8a04', fontWeight:700 }}>{pending} pending approval</span></p></div></div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : lawyers.length === 0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No lawyers registered yet</div> : lawyers.map(l => (
         <div key={l.id} style={{ ...S.card, borderLeft:`3px solid ${l.status==='approved'?'#16a34a':l.status==='pending'?'#ca8a04':'#dc2626'}` }}>
           <div style={S.row}>
@@ -315,10 +322,10 @@ function LawyersSection({ token }: { token: string }) {
               <div style={{ fontSize:'0.82rem', color:'#888' }}>Bar: {l.bar_number} · {l.specialization} · {l.experience}</div>
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-              {l.status === 'pending' && <button style={{ ...S.btn('gold'), fontSize:'0.78rem', padding:'6px 12px' }} onClick={() => update(l.id,'approved')}>✅ Approve</button>}
-              {l.status === 'approved' && <button style={{ ...S.btn('outline'), fontSize:'0.78rem', padding:'6px 12px' }} onClick={() => update(l.id,'pending')}>⏸ Suspend</button>}
-              <button style={{ ...S.btn('sm'), ...S.btn('outline') }} onClick={() => setOpen(l)}>👁 View</button>
-              <button style={{ ...S.btn('sm'), ...S.btn('danger') }} onClick={() => del(l.id)}>🗑️</button>
+              {l.status === 'pending' && <Button variant="primary" icon={<Check />} onClick={() => update(l.id,'approved')}>Approve</Button>}
+              {l.status === 'approved' && <Button variant="outline" icon={<Pause />} onClick={() => update(l.id,'pending')}>Suspend</Button>}
+              <Button variant="outline" icon={<Eye />} onClick={() => setOpen(l)}>View</Button>
+              <Button variant="danger" icon={<Trash2 />} onClick={() => del(l.id)}>Delete</Button>
             </div>
           </div>
         </div>
@@ -335,9 +342,9 @@ function LawyersSection({ token }: { token: string }) {
             </div>
             {open.bio && <div style={{ marginTop:12, background:'#f8f5ef', borderRadius:8, padding:12, fontSize:'0.88rem', color:'#555', lineHeight:1.6 }}>{open.bio}</div>}
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:20 }}>
-              {open.status==='pending' && <button style={S.btn('gold')} onClick={() => { update(open.id,'approved'); setOpen(null) }}>✅ Approve</button>}
-              <button style={S.btn('danger')} onClick={() => del(open.id)}>🗑️ Delete</button>
-              <button style={S.btn('outline')} onClick={() => setOpen(null)}>Close</button>
+              {open.status==='pending' && <Button variant="primary" icon={<Check />} onClick={() => { update(open.id,'approved'); setOpen(null) }}>Approve</Button>}
+              <Button variant="danger" icon={<Trash2 />} onClick={() => del(open.id)}>Delete</Button>
+              <Button variant="outline" onClick={() => setOpen(null)}>Close</Button>
             </div>
           </div>
         </div>
@@ -358,15 +365,15 @@ function CertsSection({ token }: { token: string }) {
       const method = view==='new'?'POST':'PUT'
       const r = await fetch(apiUrl('/api/certificates'), { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify(form) })
       if (!r.ok) throw new Error('Save failed')
-      setMsg('✅ Saved!'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
-    } catch(err: any) { setMsg('❌ ' + err.message) }
+      setMsg('Saved.'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
+    } catch(err: any) { setMsg('Error: ' + err.message) }
     setSaving(false)
   }
   const del = async (id: number) => { await fetch(apiUrl('/api/certificates'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setDelId(null); load() }
 
   if (view !== 'list') return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>{view==='new'?'Add Certificate':'Edit Certificate'}</h1></div><button style={S.btn('outline')} onClick={() => setView('list')}>← Back</button></div>
+      <div style={S.hdr}><div><h1 style={S.hTitle}>{view==='new'?'Add Certificate':'Edit Certificate'}</h1></div><Button variant="outline" icon={<ArrowLeft />} onClick={() => setView('list')}>Back</Button></div>
       <form onSubmit={save}>
         <div style={S.grid2}>
           <div style={S.panel}>
@@ -378,9 +385,9 @@ function CertsSection({ token }: { token: string }) {
             <h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:14, paddingBottom:10, borderBottom:'1px solid #eee' }}>Details</h3>
             <div style={S.grp}><label style={S.lbl}>Issued By</label><input style={S.inp} placeholder="e.g. Punjab Bar Council" value={form.issued_by} onChange={e=>setForm({...form,issued_by:e.target.value})} /></div>
             <div style={S.grp}><label style={S.lbl}>Issue Date</label><input style={S.inp} type="date" value={form.issued_date} onChange={e=>setForm({...form,issued_date:e.target.value})} /></div>
-            <div style={S.grp}><label style={S.lbl}>Status</label><select style={S.inp} value={form.published?'published':'hidden'} onChange={e=>setForm({...form,published:e.target.value==='published'})}><option value="published">🟢 Published</option><option value="hidden">🔴 Hidden</option></select></div>
+            <div style={S.grp}><label style={S.lbl}>Status</label><select style={S.inp} value={form.published?'published':'hidden'} onChange={e=>setForm({...form,published:e.target.value==='published'})}><option value="published">Published</option><option value="hidden">Hidden</option></select></div>
             {msg && <div style={{ padding:'9px 12px', borderRadius:6, fontSize:'0.83rem', marginBottom:12, background:'#f0faf4', color:'#0d3d1e', border:'1px solid #c6e8d0' }}>{msg}</div>}
-            <button type="submit" disabled={saving} style={{ ...S.btn('gold'), width:'100%', padding:12 }}>{saving?'Saving...':view==='new'?'🏆 Add Certificate':'💾 Save Changes'}</button>
+            <Button type="submit" variant="primary" fullWidth disabled={saving} icon={saving ? <Loader2 className="rbtn-spin" /> : view==='new' ? <Plus /> : <Save />}>{saving?'Saving...':view==='new'?'Add Certificate':'Save Changes'}</Button>
           </div>
         </div>
       </form>
@@ -389,7 +396,7 @@ function CertsSection({ token }: { token: string }) {
 
   return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>Certificates 🏆</h1><p style={S.hSub}>{items.length} certificates</p></div><button style={S.btn('gold')} onClick={() => { setForm({...EMPTY_CERT}); setView('new') }}>+ Add Certificate</button></div>
+      <div style={S.hdr}><div><h1 style={S.hTitle}>Certificates</h1><p style={S.hSub}>{items.length} certificates</p></div><Button variant="primary" icon={<Plus />} onClick={() => { setForm({...EMPTY_CERT}); setView('new') }}>Add Certificate</Button></div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : items.length===0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No certificates yet</div> : (
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))', gap:16 }}>
           {items.map(c => (
@@ -399,14 +406,14 @@ function CertsSection({ token }: { token: string }) {
               <div style={{ fontWeight:700, color:'#0d3d1e', marginBottom:3 }}>{c.title}</div>
               <div style={{ fontSize:'0.78rem', color:'#888', marginBottom:10 }}>{c.issued_by} · {c.issued_date}</div>
               <div style={{ display:'flex', gap:8 }}>
-                <button style={S.btn('sm')} onClick={() => { setForm({...c}); setView('edit') }}>✏️ Edit</button>
-                <button style={{ ...S.btn('sm'), ...S.btn('danger') }} onClick={() => setDelId(c.id)}>🗑️</button>
+                <Button variant="secondary" icon={<Pencil />} onClick={() => { setForm({...c}); setView('edit') }}>Edit</Button>
+                <Button variant="danger" icon={<Trash2 />} onClick={() => setDelId(c.id)}>Delete</Button>
               </div>
             </div>
           ))}
         </div>
       )}
-      {delId && <div style={S.modal} onClick={()=>setDelId(null)}><div style={S.modalBox} onClick={e=>e.stopPropagation()}><h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:8 }}>Delete Certificate?</h3><p style={{ color:'#666', fontSize:'0.88rem', marginBottom:20 }}>This cannot be undone.</p><div style={{ display:'flex', gap:10, justifyContent:'center' }}><button style={S.btn('outline')} onClick={()=>setDelId(null)}>Cancel</button><button style={S.btn('danger')} onClick={()=>del(delId)}>Delete</button></div></div></div>}
+      {delId && <div style={S.modal} onClick={()=>setDelId(null)}><div style={S.modalBox} onClick={e=>e.stopPropagation()}><h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:8 }}>Delete Certificate?</h3><p style={{ color:'#666', fontSize:'0.88rem', marginBottom:20 }}>This cannot be undone.</p><div style={{ display:'flex', gap:10, justifyContent:'center' }}><Button variant="outline" onClick={()=>setDelId(null)}>Cancel</Button><Button variant="danger" icon={<Trash2 />} onClick={()=>del(delId)}>Delete</Button></div></div></div>}
     </div>
   )
 }
@@ -423,15 +430,15 @@ function NewsSection({ token }: { token: string }) {
       const method = view==='new'?'POST':'PUT'
       const r = await fetch(apiUrl('/api/news'), { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify(form) })
       if (!r.ok) throw new Error('Save failed')
-      setMsg('✅ Saved!'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
-    } catch(err: any) { setMsg('❌ ' + err.message) }
+      setMsg('Saved.'); await load(); setTimeout(() => { setMsg(''); setView('list') }, 1200)
+    } catch(err: any) { setMsg('Error: ' + err.message) }
     setSaving(false)
   }
   const del = async (id: number) => { await fetch(apiUrl('/api/news'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setDelId(null); load() }
 
   if (view !== 'list') return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>{view==='new'?'Add News/Event':'Edit News/Event'}</h1></div><button style={S.btn('outline')} onClick={() => setView('list')}>← Back</button></div>
+      <div style={S.hdr}><div><h1 style={S.hTitle}>{view==='new'?'Add News/Event':'Edit News/Event'}</h1></div><Button variant="outline" icon={<ArrowLeft />} onClick={() => setView('list')}>Back</Button></div>
       <form onSubmit={save}>
         <div style={S.grid2}>
           <div style={S.panel}>
@@ -443,9 +450,9 @@ function NewsSection({ token }: { token: string }) {
             <h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:14, paddingBottom:10, borderBottom:'1px solid #eee' }}>Details</h3>
             <div style={S.grp}><label style={S.lbl}>Category</label><select style={S.inp} value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>News</option><option>Event</option><option>Achievement</option><option>Announcement</option></select></div>
             <div style={S.grp}><label style={S.lbl}>Date</label><input style={S.inp} type="date" value={form.event_date} onChange={e=>setForm({...form,event_date:e.target.value})} /></div>
-            <div style={S.grp}><label style={S.lbl}>Status</label><select style={S.inp} value={form.published?'published':'hidden'} onChange={e=>setForm({...form,published:e.target.value==='published'})}><option value="published">🟢 Published</option><option value="hidden">🔴 Hidden</option></select></div>
+            <div style={S.grp}><label style={S.lbl}>Status</label><select style={S.inp} value={form.published?'published':'hidden'} onChange={e=>setForm({...form,published:e.target.value==='published'})}><option value="published">Published</option><option value="hidden">Hidden</option></select></div>
             {msg && <div style={{ padding:'9px 12px', borderRadius:6, fontSize:'0.83rem', marginBottom:12, background:'#f0faf4', color:'#0d3d1e', border:'1px solid #c6e8d0' }}>{msg}</div>}
-            <button type="submit" disabled={saving} style={{ ...S.btn('gold'), width:'100%', padding:12 }}>{saving?'Saving...':view==='new'?'📰 Publish':'💾 Save Changes'}</button>
+            <Button type="submit" variant="primary" fullWidth disabled={saving} icon={saving ? <Loader2 className="rbtn-spin" /> : view==='new' ? <Send /> : <Save />}>{saving?'Saving...':view==='new'?'Publish':'Save Changes'}</Button>
           </div>
         </div>
       </form>
@@ -454,7 +461,7 @@ function NewsSection({ token }: { token: string }) {
 
   return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>News & Events 📰</h1><p style={S.hSub}>{items.length} items</p></div><button style={S.btn('gold')} onClick={() => { setForm({...EMPTY_NEWS}); setView('new') }}>+ Add News/Event</button></div>
+      <div style={S.hdr}><div><h1 style={S.hTitle}>News & Events</h1><p style={S.hSub}>{items.length} items</p></div><Button variant="primary" icon={<Plus />} onClick={() => { setForm({...EMPTY_NEWS}); setView('new') }}>Add News/Event</Button></div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : items.length===0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No news or events yet</div> : items.map(n => (
         <div key={n.id} style={S.card}>
           <div style={S.row}>
@@ -467,13 +474,13 @@ function NewsSection({ token }: { token: string }) {
               </div>
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-              <button style={S.btn('sm')} onClick={() => { setForm({...n}); setView('edit') }}>✏️ Edit</button>
-              <button style={{ ...S.btn('sm'), ...S.btn('danger') }} onClick={() => setDelId(n.id)}>🗑️</button>
+              <Button variant="secondary" icon={<Pencil />} onClick={() => { setForm({...n}); setView('edit') }}>Edit</Button>
+              <Button variant="danger" icon={<Trash2 />} onClick={() => setDelId(n.id)}>Delete</Button>
             </div>
           </div>
         </div>
       ))}
-      {delId && <div style={S.modal} onClick={()=>setDelId(null)}><div style={S.modalBox} onClick={e=>e.stopPropagation()}><h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:8 }}>Delete?</h3><p style={{ color:'#666', fontSize:'0.88rem', marginBottom:20 }}>This cannot be undone.</p><div style={{ display:'flex', gap:10, justifyContent:'center' }}><button style={S.btn('outline')} onClick={()=>setDelId(null)}>Cancel</button><button style={S.btn('danger')} onClick={()=>del(delId)}>Delete</button></div></div></div>}
+      {delId && <div style={S.modal} onClick={()=>setDelId(null)}><div style={S.modalBox} onClick={e=>e.stopPropagation()}><h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:8 }}>Delete?</h3><p style={{ color:'#666', fontSize:'0.88rem', marginBottom:20 }}>This cannot be undone.</p><div style={{ display:'flex', gap:10, justifyContent:'center' }}><Button variant="outline" onClick={()=>setDelId(null)}>Cancel</Button><Button variant="danger" icon={<Trash2 />} onClick={()=>del(delId)}>Delete</Button></div></div></div>}
     </div>
   )
 }
@@ -522,11 +529,11 @@ export default function Admin() {
               {n.key==='messages' && unreadCount > 0 && <span style={{ marginLeft:'auto', background:'#ef4444', color:'#fff', borderRadius:10, fontSize:'0.7rem', padding:'1px 7px', fontWeight:700 }}>{unreadCount}</span>}
             </button>
           ))}
-          <a href="/" style={{ ...S.sLink, textDecoration:'none', marginTop:8 }}>🌐 View Website</a>
+          <a href="/" style={{ ...S.sLink, textDecoration:'none', marginTop:8 }}><Globe size={18} /> View Website</a>
         </nav>
         <div style={S.sUser}>
           <div style={S.sEmail}>{user.email}</div>
-          <button style={S.sLogout} onClick={() => supabase.auth.signOut()}>Sign Out</button>
+          <Button variant="outline-light" fullWidth icon={<LogOut />} onClick={() => supabase.auth.signOut()}>Sign Out</Button>
         </div>
       </aside>
 

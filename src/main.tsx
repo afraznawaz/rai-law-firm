@@ -2,6 +2,8 @@ import { StrictMode, lazy, Suspense, Component, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { registerSW, initPWA } from './pwa'
+import { TriangleAlert, RefreshCw, RotateCcw } from 'lucide-react'
+import Button from './components/ui/Button'
 
 // Register service worker & init PWA install prompt
 registerSW()
@@ -37,7 +39,7 @@ class GlobalErrorBoundary extends Component<
             background: 'white', borderRadius: '16px', padding: '40px',
             maxWidth: '600px', width: '100%', textAlign: 'center'
           }}>
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>⚠️</div>
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}><TriangleAlert size={36} aria-hidden="true" /></div>
             <h2 style={{ color: '#0d3d1e', marginBottom: '12px', fontFamily: 'Georgia,serif' }}>
               Something went wrong
             </h2>
@@ -61,26 +63,8 @@ class GlobalErrorBoundary extends Component<
               </details>
             )}
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => window.location.reload()}
-                style={{
-                  padding: '10px 24px', background: '#0d3d1e', color: 'white',
-                  border: 'none', borderRadius: '6px', cursor: 'pointer',
-                  fontWeight: 700, fontSize: '0.9rem'
-                }}
-              >
-                🔄 Refresh Page
-              </button>
-              <button
-                onClick={() => this.setState({ hasError: false, error: null })}
-                style={{
-                  padding: '10px 24px', background: '#c9a84c', color: '#0d3d1e',
-                  border: 'none', borderRadius: '6px', cursor: 'pointer',
-                  fontWeight: 700, fontSize: '0.9rem'
-                }}
-              >
-                ↩ Try Again
-              </button>
+              <Button variant="secondary" icon={<RefreshCw />} onClick={() => window.location.reload()}>Refresh Page</Button>
+              <Button variant="primary" icon={<RotateCcw />} onClick={() => this.setState({ hasError: false, error: null })}>Try Again</Button>
             </div>
           </div>
         </div>

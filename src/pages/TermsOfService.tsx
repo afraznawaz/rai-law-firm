@@ -1,3 +1,4 @@
+import { Mail, MapPin, Phone } from 'lucide-react'
 export default function TermsOfService() {
   return (
     <div className="ra-legal-page">
@@ -27,9 +28,9 @@ export default function TermsOfService() {
             <h2>5. Contact</h2>
             <div className="ra-legal-page__contact">
               <p><strong>RAI & Associates Law Firm</strong></p>
-              <p>📍 R&A Law Firm, 3-Fane Road, Tehreem Building, Lahore</p>
-              <p>📞 <a href="tel:+923044840937">+92 304 484 0937</a></p>
-              <p>✉️ <a href="mailto:afrazrai4457@gmail.com">afrazrai4457@gmail.com</a></p>
+              <p><MapPin size={16} aria-hidden="true" /> R&A Law Firm, 3-Fane Road, Tehreem Building, Lahore</p>
+              <p><Phone size={16} aria-hidden="true" /><a href="tel:+923044840937">+92 304 484 0937</a></p>
+              <p><Mail size={16} aria-hidden="true" /><a href="mailto:afrazrai4457@gmail.com">afrazrai4457@gmail.com</a></p>
             </div>
           </section>
         </div>

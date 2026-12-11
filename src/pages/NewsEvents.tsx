@@ -1,5 +1,8 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
+import { Calendar, MapPin, Newspaper, Search, X } from 'lucide-react'
 
 interface NewsItem {
   id: number
@@ -53,9 +56,9 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="cert-page">
+      <BackButton onClick={onBack} />
       <div className="cert-header">
         <div className="ra-container">
-          <button className="cert-back" onClick={onBack}>← Back to Home</button>
           <div className="cert-header__content">
             <div className="ra-section__label">Latest Updates</div>
             <h1 className="cert-header__title">News & Events</h1>
@@ -72,7 +75,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
           <div className="ne-filters">
             {(['all','news','event'] as const).map(f => (
               <button key={f} className={`ne-filter-btn ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
-                {f === 'all' ? '📋 All' : f === 'news' ? '📸 Certificates & News' : '📅 Events & Activities'}
+                {f === 'all' ? 'All' : f === 'news' ? 'Certificates & News' : 'Events & Activities'}
               </button>
             ))}
           </div>
@@ -83,7 +86,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
             </div>
           ) : filtered.length === 0 ? (
             <div className="ne-empty">
-              <div className="ne-empty__icon">📰</div>
+              <div className="ne-empty__icon"><Newspaper size={44} strokeWidth={1.4} aria-hidden="true" /></div>
               <p>No {filter === 'all' ? 'news or events' : filter} yet. Check back soon!</p>
             </div>
           ) : (
@@ -99,18 +102,18 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
                       onError={e => { (e.target as HTMLImageElement).src = '/uploads/upload_1.PNG' }}
                     />
                     <div className="ne-gallery-card__overlay">
-                      <span className="ne-gallery-card__type">{item.type === 'event' ? '📅 Event' : '📸 Certificate/News'}</span>
-                      <span className="ne-gallery-card__zoom">🔍 Click to View</span>
+                      <span className="ne-gallery-card__type">{item.type === 'event' ? 'Event' : 'Certificate/News'}</span>
+                      <span className="ne-gallery-card__zoom"><Search size={16} aria-hidden="true" /> Click to View</span>
                     </div>
                   </div>
                   <div className="ne-gallery-card__body">
                     <h3 className="ne-gallery-card__title">{item.title}</h3>
                     <div className="ne-gallery-card__meta">
-                      {item.event_date && <span>📅 {new Date(item.event_date).toLocaleDateString('en-PK', {day:'numeric', month:'short', year:'numeric'})}</span>}
-                      {item.location && <span>📍 {item.location}</span>}
+                      {item.event_date && <span><Calendar size={16} aria-hidden="true" /> {new Date(item.event_date).toLocaleDateString('en-PK', {day:'numeric', month:'short', year:'numeric'})}</span>}
+                      {item.location && <span><MapPin size={16} aria-hidden="true" /> {item.location}</span>}
                     </div>
                     {item.description && <p className="ne-gallery-card__desc">{item.description.substring(0, 120)}{item.description.length > 120 ? '...' : ''}</p>}
-                    <button className="ne-gallery-card__view">🔍 Click to View Full Image</button>
+                    <Button variant="secondary" icon={<Search />}>Click to View Full Image</Button>
                   </div>
                 </div>
               ))}
@@ -123,7 +126,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
       {lightbox && (
         <div className="cert-lightbox" onClick={() => setLightbox(null)}>
           <div className="cert-lightbox__inner" onClick={e => e.stopPropagation()}>
-            <button className="cert-lightbox__close" onClick={() => setLightbox(null)}>✕</button>
+            <button className="cert-lightbox__close" aria-label="Close" onClick={() => setLightbox(null)}><X size={22} /></button>
             <img
               src={lightbox.image_url || lightbox.file_url}
               alt={lightbox.title}
@@ -133,9 +136,9 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
             <div className="cert-lightbox__info">
               <h3>{lightbox.title}</h3>
               <div className="cert-lightbox__meta">
-                <span>{lightbox.type === 'event' ? '📅 Event' : '📸 Certificate/News'}</span>
-                {lightbox.event_date && <span>📅 {new Date(lightbox.event_date).toLocaleDateString('en-PK', {day:'numeric', month:'long', year:'numeric'})}</span>}
-                {lightbox.location && <span>📍 {lightbox.location}</span>}
+                <span>{lightbox.type === 'event' ? 'Event' : 'Certificate/News'}</span>
+                {lightbox.event_date && <span><Calendar size={16} aria-hidden="true" /> {new Date(lightbox.event_date).toLocaleDateString('en-PK', {day:'numeric', month:'long', year:'numeric'})}</span>}
+                {lightbox.location && <span><MapPin size={16} aria-hidden="true" /> {lightbox.location}</span>}
               </div>
               {lightbox.description && <p className="cert-lightbox__desc">{lightbox.description}</p>}
             </div>

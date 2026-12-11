@@ -1,5 +1,8 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect, Component, ReactNode } from 'react'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
+import { Award, Calendar, FileText, Landmark, RotateCcw, TriangleAlert } from 'lucide-react'
 
 class ErrorBoundary extends Component<
   { children: ReactNode; name: string },
@@ -13,10 +16,10 @@ class ErrorBoundary extends Component<
       const err = this.state.error as Error | null
       return (
         <div style={{ padding: '80px 24px', textAlign: 'center', background: '#f8f5ef', minHeight: '60vh' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '16px' }}>⚠️</div>
+          <div style={{ fontSize: '3rem', marginBottom: '16px' }}><TriangleAlert size={36} aria-hidden="true" /></div>
           <h2 style={{ color: '#0d3d1e', marginBottom: '12px' }}>Certificates page crashed</h2>
           <p style={{ color: '#666', marginBottom: '16px' }}>Error: {err?.message || 'Unknown error'}</p>
-          <button onClick={() => this.setState({ hasError: false, error: null })} style={{ padding: '10px 24px', background: '#0d3d1e', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 700 }}>Try Again</button>
+          <Button variant="secondary" icon={<RotateCcw />} onClick={() => this.setState({ hasError: false, error: null })}>Try Again</Button>
         </div>
       )
     }
@@ -58,7 +61,7 @@ function CertificatesPageInner({ onBack }: Props) {
   if (selected) {
     return (
       <div className="cert-detail">
-        <button className="ne-back" onClick={() => setSelected(null)}>← Back to Certificates</button>
+        <BackButton onClick={() => setSelected(null)} underNav>Back to Certificates</BackButton>
         <div className="cert-detail__wrap">
           {selected.file_url && isImage(selected.file_url) ? (
             <div className="cert-detail__img"><img src={selected.file_url} alt={selected.title} onError={e => { (e.target as HTMLImageElement).parentElement!.style.display = 'none' }} /></div>
@@ -66,17 +69,17 @@ function CertificatesPageInner({ onBack }: Props) {
             <div className="cert-detail__pdf"><iframe src={selected.file_url} title={selected.title} /></div>
           ) : (
             <div className="cert-detail__placeholder">
-              <div style={{fontSize:'4rem', marginBottom:'12px'}}>🏅</div>
+              <div style={{fontSize:'4rem', marginBottom:'12px'}}><Award size={56} strokeWidth={1.4} aria-hidden="true" /></div>
               <div style={{fontFamily:'var(--font-serif)',fontSize:'1.1rem',color:'var(--gold)',textAlign:'center',padding:'0 16px'}}>{selected.title}</div>
             </div>
           )}
           <div className="cert-detail__info">
             {selected.category && <div className="cert-detail__cat">{selected.category}</div>}
             <h1 className="cert-detail__title">{selected.title}</h1>
-            {selected.issued_by && <div className="cert-detail__issuer">🏛️ {selected.issued_by}</div>}
-            {selected.issued_date && <div className="cert-detail__date">📅 Issued: {selected.issued_date}</div>}
+            {selected.issued_by && <div className="cert-detail__issuer"><Landmark size={16} aria-hidden="true" /> {selected.issued_by}</div>}
+            {selected.issued_date && <div className="cert-detail__date"><Calendar size={16} aria-hidden="true" /> Issued: {selected.issued_date}</div>}
             <p className="cert-detail__desc">{selected.description}</p>
-            {selected.file_url && <a href={selected.file_url} target="_blank" rel="noopener noreferrer" className="cert-detail__download">{isPdf(selected.file_url) ? '📄 Open PDF' : '🖼️ View Full Certificate'}</a>}
+            {selected.file_url && <a href={selected.file_url} target="_blank" rel="noopener noreferrer" className="cert-detail__download">{isPdf(selected.file_url) ? 'Open PDF' : 'View Full Certificate'}</a>}
           </div>
         </div>
       </div>
@@ -85,8 +88,8 @@ function CertificatesPageInner({ onBack }: Props) {
 
   return (
     <div className="cert-page">
+      <BackButton onClick={onBack} underNav />
       <div className="ne-header">
-        <button className="ne-back" onClick={onBack}>← Back to Website</button>
         <div className="ne-header__text">
           <div className="ne-header__label">Professional Credentials</div>
           <h1 className="ne-header__title">Certificates & Memberships</h1>
@@ -96,9 +99,9 @@ function CertificatesPageInner({ onBack }: Props) {
       {loading ? (
         <div className="cert-grid" style={{ padding: '36px 32px', maxWidth: '1200px', margin: '0 auto' }}>{[1,2,3,4,5,6].map(i => <div key={i} className="ne-skeleton" />)}</div>
       ) : error ? (
-        <div className="ne-empty"><div style={{ fontSize: '3rem', marginBottom: '12px' }}>⚠️</div><p style={{ fontWeight: 700, color: '#c00', marginBottom: '8px' }}>Error loading certificates</p><p style={{ fontSize: '0.85rem', color: '#666', marginBottom: '16px' }}>{error}</p><button className="ne-retry" onClick={load}>🔄 Retry</button></div>
+        <div className="ne-empty"><div style={{ fontSize: '3rem', marginBottom: '12px' }}><TriangleAlert size={36} aria-hidden="true" /></div><p style={{ fontWeight: 700, color: '#c00', marginBottom: '8px' }}>Error loading certificates</p><p style={{ fontSize: '0.85rem', color: '#666', marginBottom: '16px' }}>{error}</p><button className="ne-retry" onClick={load}>Retry</button></div>
       ) : items.length === 0 ? (
-        <div className="ne-empty"><div style={{ fontSize: '3rem', marginBottom: '12px' }}>🎖️</div><p>No certificates added yet.</p><p style={{ fontSize: '0.85rem', color: '#888', marginTop: '8px' }}>Go to <strong>/admin</strong> to add certificates.</p></div>
+        <div className="ne-empty"><div style={{ fontSize: '3rem', marginBottom: '12px' }}><Award size={36} aria-hidden="true" /></div><p>No certificates added yet.</p><p style={{ fontSize: '0.85rem', color: '#888', marginTop: '8px' }}>Go to <strong>/admin</strong> to add certificates.</p></div>
       ) : (
         <div className="cert-grid">
           {items.map(item => (
@@ -108,17 +111,17 @@ function CertificatesPageInner({ onBack }: Props) {
                   ? <img src={item.file_url} alt={item.title} loading="lazy" onError={e => { const t = e.target as HTMLImageElement; t.style.display='none'; t.nextElementSibling?.setAttribute('style','display:flex') }} />
                   : null}
                 {item.file_url && isPdf(item.file_url) 
-                  ? <div className="cert-card__pdf-icon">📄<span>PDF</span></div>
+                  ? <div className="cert-card__pdf-icon"><FileText size={40} strokeWidth={1.5} aria-hidden="true" /><span>PDF</span></div>
                   : !item.file_url || (!isImage(item.file_url) && !isPdf(item.file_url))
-                    ? <div className="cert-card__no-img"><div className="cert-card__no-img-icon">🏅</div><div className="cert-card__no-img-title">{item.title}</div><div className="cert-card__no-img-issuer">{item.issued_by}</div></div>
+                    ? <div className="cert-card__no-img"><div className="cert-card__no-img-icon"><Award size={40} strokeWidth={1.5} aria-hidden="true" /></div><div className="cert-card__no-img-title">{item.title}</div><div className="cert-card__no-img-issuer">{item.issued_by}</div></div>
                     : null}
-                <div className="ne-card__overlay"><span className="ne-card__view">Click to View →</span></div>
+                <div className="ne-card__overlay"><span className="ne-card__view">Click to View</span></div>
               </div>
               <div className="cert-card__body">
                 {item.category && <div className="cert-card__cat">{item.category}</div>}
                 <h3 className="cert-card__title">{item.title}</h3>
                 {item.issued_by && <div className="cert-card__issuer">{item.issued_by}</div>}
-                {item.issued_date && <div className="cert-card__date">📅 {item.issued_date}</div>}
+                {item.issued_date && <div className="cert-card__date"><Calendar size={16} aria-hidden="true" /> {item.issued_date}</div>}
               </div>
             </div>
           ))}

@@ -14,7 +14,7 @@ the Express app with the same paths and responses; see [backend/README.md](backe
 ## Database setup
 
 In a new Supabase project, open **SQL Editor**, paste [supabase/schema.sql](supabase/schema.sql) and run it.
-It creates every table, index, the e-library view-counter function, the public `media` storage bucket
+It creates every table, index, the public `media` storage bucket
 and the RLS policies the code needs, and it is safe to re-run. Then create the admin login under
 **Authentication > Users > Add user** with an email listed in the backend's `ADMIN_EMAILS`
 (e.g. `admin@raiandassociates.com.pk`). Only those emails can use the admin panel's API.

@@ -1,5 +1,8 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
+import { Calendar, CircleCheck, Eye, MessageCircle, PenLine, Phone } from 'lucide-react'
 
 interface Comment {
   id: number
@@ -25,15 +28,6 @@ interface Post {
   views?: number
   comments?: Comment[]
 }
-
-const SOCIAL_LINKS = [
-  { icon: 'f', label: 'Facebook (R&A)', href: 'https://www.facebook.com/61577203114572', color: '#1877f2', bg: '#1877f2' },
-  { icon: 'in', label: 'Facebook (Rai Afraz)', href: 'https://www.facebook.com/raiafraz10', color: '#1877f2', bg: '#1877f2' },
-  { icon: '▶', label: 'YouTube', href: 'https://www.youtube.com/@raiandassociates', color: '#ff0000', bg: '#ff0000' },
-  { icon: '♪', label: 'TikTok', href: 'https://www.tiktok.com/@rai_associates', color: '#010101', bg: '#333' },
-  { icon: '◉', label: 'Instagram', href: 'https://www.instagram.com/rai_associates10', color: '#e1306c', bg: '#e1306c' },
-  { icon: '💬', label: 'WhatsApp', href: 'https://wa.me/923394249807', color: '#25d366', bg: '#25d366' },
-]
 
 function renderContent(text: string) {
   if (!text) return ''
@@ -84,7 +78,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
 
   return (
     <div className="blog-post-page">
-      <button className="blog-post-back" onClick={onBack}>← Back to Blogs</button>
+      <BackButton onClick={onBack} underNav>Back to Blogs</BackButton>
 
       <article className="blog-post-wrap">
         {/* Hero Image */}
@@ -102,10 +96,10 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
         <div className="blog-post-body-wrap">
           {/* Meta bar */}
           <div className="blog-post-meta">
-            <span>✍️ {post.author}</span>
-            <span>📅 {new Date(post.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-            <span className="blog-post-views">👁️ {post.views?.toLocaleString() || 0} views</span>
-            <span>💬 {post.comments?.length || 0} comments</span>
+            <span><PenLine size={16} aria-hidden="true" /> {post.author}</span>
+            <span><Calendar size={16} aria-hidden="true" /> {new Date(post.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            <span className="blog-post-views"><Eye size={16} aria-hidden="true" /> {post.views?.toLocaleString() || 0} views</span>
+            <span><MessageCircle size={16} aria-hidden="true" /> {post.comments?.length || 0} comments</span>
           </div>
 
           {/* Content */}
@@ -117,7 +111,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
             const isFb = post.video_url.includes('facebook.com') || post.video_url.includes('fb.watch')
             if (ytMatch) return (
               <div className="blog-post-video">
-                <h3 className="blog-post-video__title">🎬 Watch Video</h3>
+                <h3 className="blog-post-video__title">Watch Video</h3>
                 <div className="blog-post-video__wrap">
                   <iframe className="blog-post-video__frame" src={`https://www.youtube.com/embed/${ytMatch[1]}`} allowFullScreen title="YouTube video" />
                 </div>
@@ -125,7 +119,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
             )
             if (isFb) return (
               <div className="blog-post-video">
-                <h3 className="blog-post-video__title">🎬 Watch Video</h3>
+                <h3 className="blog-post-video__title">Watch Video</h3>
                 <div className="blog-post-video__wrap">
                   <iframe className="blog-post-video__frame" src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(post.video_url!)}&width=700&show_text=false`} allowFullScreen title="Facebook video" />
                 </div>
@@ -136,14 +130,14 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
 
           {/* Follow Us */}
           <div className="blog-post-follow">
-            <h3 className="blog-post-follow__title">📲 Follow Us on Social Media</h3>
+            <h3 className="blog-post-follow__title">Follow Us on Social Media</h3>
             <div className="blog-post-follow__links">
-              <a href="https://www.facebook.com/61577203114572" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--fb">📘 Facebook R&A</a>
-              <a href="https://www.facebook.com/raiafraz10" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--fb">📘 Rai Afraz</a>
-              <a href="https://www.youtube.com/@raiandassociates" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--yt">▶️ YouTube</a>
-              <a href="https://www.tiktok.com/@rai_associates" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--tt">🎵 TikTok</a>
-              <a href="https://www.instagram.com/rai_associates10" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--ig">📸 Instagram</a>
-              <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--wa">💬 WhatsApp</a>
+              <a href="https://www.facebook.com/61577203114572" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--fb">Facebook R&A</a>
+              <a href="https://www.facebook.com/raiafraz10" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--fb">Rai Afraz</a>
+              <a href="https://www.youtube.com/@raiandassociates" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--yt">YouTube</a>
+              <a href="https://www.tiktok.com/@rai_associates" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--tt">TikTok</a>
+              <a href="https://www.instagram.com/rai_associates10" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--ig">Instagram</a>
+              <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--wa">WhatsApp</a>
             </div>
           </div>
 
@@ -152,14 +146,14 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
             <h3>Need Legal Advice?</h3>
             <p>Contact Rai & Associates for a free consultation today.</p>
             <div className="blog-post-cta__btns">
-              <a href="tel:+923044840937" className="blog-post-cta-btn">📞 Call: +92 304 484 0937</a>
-              <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="blog-post-cta-btn blog-post-cta-btn--wa">💬 WhatsApp Us</a>
+              <Button variant="primary" icon={<Phone />} href="tel:+923044840937">Call: +92 304 484 0937</Button>
+              <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
             </div>
           </div>
 
           {/* Comments Section */}
           <div className="blog-post-comments">
-            <h3 className="blog-post-comments__title">💬 Comments ({post.comments?.length || 0})</h3>
+            <h3 className="blog-post-comments__title">Comments ({post.comments?.length || 0})</h3>
 
             {/* Existing Comments */}
             {post.comments && post.comments.length > 0 ? (
@@ -183,9 +177,9 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
 
             {/* Leave a Comment */}
             <div className="blog-post-comment-form">
-              <h4 className="blog-post-comment-form__title">✏️ Leave a Comment</h4>
+              <h4 className="blog-post-comment-form__title">Leave a Comment</h4>
               {commentSubmitted ? (
-                <div className="blog-post-comment-success">✅ Your comment has been submitted!</div>
+                <div className="blog-post-comment-success"><CircleCheck size={16} aria-hidden="true" /> Your comment has been submitted!</div>
               ) : (
                 <form onSubmit={handleComment}>
                   <div className="bpcf-row">
@@ -202,9 +196,9 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
                     <label>Comment *</label>
                     <textarea required rows={4} placeholder="Write your comment here..." value={commentText} onChange={e => setCommentText(e.target.value)} />
                   </div>
-                  <button type="submit" className="bpcf-submit" disabled={commentLoading}>
-                    {commentLoading ? 'Submitting...' : '💬 Post Comment'}
-                  </button>
+                  <Button type="submit" variant="primary" disabled={commentLoading}>
+                    {commentLoading ? 'Submitting...' : 'Post Comment'}
+                  </Button>
                 </form>
               )}
             </div>

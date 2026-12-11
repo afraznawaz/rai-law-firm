@@ -1,5 +1,8 @@
 import { apiUrl } from '../lib/api'
 import { useState } from 'react'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
+import { ArrowLeft, ArrowRight, ClipboardList, TriangleAlert } from 'lucide-react'
 
 const PRACTICE_AREAS = ['Tax Law', 'Criminal Law', 'Civil Litigation', 'Family Law', 'Corporate Law', 'Constitutional Law', 'Property & Revenue Law', 'Intellectual Property', 'Cybercrime & FIA', 'Environmental Law', 'Banking & Finance', 'Labour Law', 'Immigration Law', 'General Practice']
 const CITIES = ['Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Sialkot', 'Gujranwala', 'Hyderabad', 'Bahawalpur', 'Sargodha', 'Sukkur', 'Larkana', 'Abbottabad', 'Mardan', 'Dera Ghazi Khan', 'Other']
@@ -63,7 +66,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
       if (isLogin) {
         onSuccess(data)
       } else {
-        setSuccess('✅ Registration successful! Your profile is under review. You will be notified once approved.')
+        setSuccess('Registration successful! Your profile is under review. You will be notified once approved.')
         setTimeout(() => setIsLogin(true), 4000)
       }
     } catch (err: any) {
@@ -75,13 +78,13 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
 
   return (
     <div className="la-page">
+      <BackButton onClick={onBack} />
       <div className="la-wrap">
-        <button className="la-back" onClick={onBack}>← Back to Website</button>
 
         <div className="la-box">
           <div className="la-header">
             <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="la-logo" />
-            <h1 className="la-title">{isLogin ? '⚖️ Lawyer Login' : '📝 Register as a Lawyer'}</h1>
+            <h1 className="la-title">{isLogin ? 'Lawyer Login' : 'Register as a Lawyer'}</h1>
             <p className="la-sub">RAI & Associates — Legal Professional Portal</p>
           </div>
 
@@ -90,7 +93,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
             <button className={`la-tab ${!isLogin ? 'active' : ''}`} onClick={() => { setIsLogin(false); setStep(1) }}>Register</button>
           </div>
 
-          {error && <div className="la-error">⚠️ {error}</div>}
+          {error && <div className="la-error"><TriangleAlert size={16} aria-hidden="true" /> {error}</div>}
           {success && <div className="la-success">{success}</div>}
 
           {/* ===== LOGIN FORM ===== */}
@@ -104,9 +107,9 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 <label>Password *</label>
                 <input type="password" required placeholder="Your password" value={form.password} onChange={e => f('password', e.target.value)} />
               </div>
-              <button type="submit" className="la-btn la-btn--gold" disabled={loading}>
-                {loading ? 'Signing in...' : '🔐 Sign In'}
-              </button>
+              <Button type="submit" variant="primary" fullWidth disabled={loading}>
+                {loading ? 'Signing in...' : 'Sign In'}
+              </Button>
               <p className="la-switch">Don't have an account? <button type="button" onClick={() => setIsLogin(false)}>Register here</button></p>
             </form>
           )}
@@ -118,7 +121,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
               <div className="la-steps">
                 {['Personal Info', 'Professional', 'Education', 'Profile'].map((s, i) => (
                   <div key={i} className={`la-step ${step > i + 1 ? 'done' : ''} ${step === i + 1 ? 'active' : ''}`}>
-                    <div className="la-step__num">{step > i + 1 ? '✓' : i + 1}</div>
+                    <div className="la-step__num">{step > i + 1 ? '' : i + 1}</div>
                     <div className="la-step__label">{s}</div>
                   </div>
                 ))}
@@ -129,7 +132,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 {/* STEP 1 — Personal Info */}
                 {step === 1 && (
                   <div className="la-step-content">
-                    <h3 className="la-step-title">👤 Personal Information</h3>
+                    <h3 className="la-step-title">Personal Information</h3>
                     <div className="la-form__row">
                       <div className="la-form__group">
                         <label>Full Name (as on CNIC) *</label>
@@ -194,7 +197,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 {/* STEP 2 — Professional Info */}
                 {step === 2 && (
                   <div className="la-step-content">
-                    <h3 className="la-step-title">⚖️ Professional Information</h3>
+                    <h3 className="la-step-title">Professional Information</h3>
                     <div className="la-form__row">
                       <div className="la-form__group">
                         <label>Bar Council / Association *</label>
@@ -255,7 +258,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 {/* STEP 3 — Education */}
                 {step === 3 && (
                   <div className="la-step-content">
-                    <h3 className="la-step-title">🎓 Education & Qualifications</h3>
+                    <h3 className="la-step-title">Education & Qualifications</h3>
                     <div className="la-form__row">
                       <div className="la-form__group">
                         <label>Law Degree *</label>
@@ -293,7 +296,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 {/* STEP 4 — Profile */}
                 {step === 4 && (
                   <div className="la-step-content">
-                    <h3 className="la-step-title">🌐 Public Profile</h3>
+                    <h3 className="la-step-title">Public Profile</h3>
                     <div className="la-form__group">
                       <label>Professional Bio *</label>
                       <textarea required rows={5} placeholder="Write a brief professional bio — your experience, expertise, notable cases, and approach to law..." value={form.bio} onChange={e => f('bio', e.target.value)} />
@@ -321,7 +324,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                       </div>
                     </div>
                     <div className="la-notice">
-                      <strong>📋 Note:</strong> Your profile will be reviewed by our team before being published on the Lawyer Directory. You will receive an email confirmation once approved.
+                      <strong><ClipboardList size={16} aria-hidden="true" /> Note:</strong> Your profile will be reviewed by our team before being published on the Lawyer Directory. You will receive an email confirmation once approved.
                     </div>
                   </div>
                 )}
@@ -329,11 +332,11 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 {/* Navigation Buttons */}
                 <div className="la-nav-btns">
                   {step > 1 && (
-                    <button type="button" className="la-btn la-btn--outline" onClick={() => setStep(s => s - 1)}>← Previous</button>
+                    <Button type="button" variant="outline" onClick={() => setStep(s => s - 1)} icon={<ArrowLeft />}>Previous</Button>
                   )}
-                  <button type="submit" className="la-btn la-btn--gold" disabled={loading}>
-                    {loading ? 'Please wait...' : step === totalSteps ? '🚀 Submit Registration' : 'Next →'}
-                  </button>
+                  <Button type="submit" variant="primary" disabled={loading} iconRight={!loading && step < totalSteps ? <ArrowRight /> : undefined}>
+                    {loading ? 'Please wait...' : step === totalSteps ? 'Submit Registration' : 'Next'}
+                  </Button>
                 </div>
 
                 <p className="la-switch">Already registered? <button type="button" onClick={() => { setIsLogin(true); setStep(1) }}>Login here</button></p>

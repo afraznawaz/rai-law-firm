@@ -1,6 +1,9 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
+import { ArrowRight, Calendar, Eye, PenLine } from 'lucide-react'
 
 interface Article {
   id: number
@@ -77,23 +80,21 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
   if (selected) {
     return (
       <div className="ba-detail">
-        <div className="ba-detail__nav">
-          <button className="ba-back" onClick={() => setSelected(null)}>← Back to Blog</button>
-        </div>
+        <BackButton onClick={() => setSelected(null)} underNav>Back to Articles</BackButton>
         <div className="ba-detail__wrap">
           {selected.cover_image && <div className="ba-detail__img"><img src={selected.cover_image} alt={selected.title} onError={e => (e.target as HTMLImageElement).style.display = 'none'} /></div>}
           <div className="ba-detail__cat">{selected.category}</div>
           <h1 className="ba-detail__title">{selected.title}</h1>
           <div className="ba-detail__meta">
-            <span>✍️ {selected.author}</span>
-            <span>📅 {new Date(selected.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-            <span>👁️ {selected.views} views</span>
+            <span><PenLine size={16} aria-hidden="true" /> {selected.author}</span>
+            <span><Calendar size={16} aria-hidden="true" /> {new Date(selected.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            <span><Eye size={16} aria-hidden="true" /> {selected.views} views</span>
           </div>
           <div className="ba-detail__body" dangerouslySetInnerHTML={{ __html: renderContent(selected.content) }} />
 
           {/* Follow Us */}
           <div className="ba-detail__social">
-            <h3>📲 Follow Us on Social Media</h3>
+            <h3>Follow Us on Social Media</h3>
             <div className="ba-detail__social-links">
               {SOCIAL_LINKS.map((s, i) => (
                 <a key={i} href={s.href} target="_blank" rel="noopener noreferrer" className="ba-social-btn" style={{ background: s.color }}>
@@ -105,7 +106,7 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
 
           {/* Comments */}
           <div className="ba-comments">
-            <h3 className="ba-comments__title">💬 Comments</h3>
+            <h3 className="ba-comments__title">Comments</h3>
             {commentsLoading ? <p className="ba-comments__loading">Loading comments...</p> : (
               <>
                 {comments.length === 0 && <p className="ba-comments__empty">No comments yet. Be the first to comment!</p>}
@@ -126,12 +127,12 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
               {user ? (
                 <form onSubmit={handleComment}>
                   <textarea required rows={4} placeholder="Write your comment..." value={comment} onChange={e => setComment(e.target.value)} className="ba-comment-input" />
-                  <button type="submit" className="ba-comment-btn" disabled={submitting}>{submitting ? 'Posting...' : 'Post Comment'}</button>
+                  <Button type="submit" variant="primary" disabled={submitting}>{submitting ? 'Posting...' : 'Post Comment'}</Button>
                 </form>
               ) : (
                 <div className="ba-comment-login">
                   <p>You must be logged in to post a comment.</p>
-                  <a href="/lawyer-login" className="ba-comment-login-btn">Login as Lawyer</a>
+                  <Button variant="outline" href="/lawyer-login">Login as Lawyer</Button>
                 </div>
               )}
             </div>
@@ -143,6 +144,7 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="ba-page">
+      <BackButton onClick={onBack} underNav />
       <div className="ba-hero">
         <div className="ba-hero__content">
           <div className="ba-hero__badge">Blogs</div>
@@ -168,10 +170,10 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
                   <h3 className="ba-card__title">{article.title}</h3>
                   <p className="ba-card__excerpt">{article.excerpt?.substring(0, 120)}...</p>
                   <div className="ba-card__footer">
-                    <span>✍️ {article.author}</span>
-                    <span>👁️ {article.views} views</span>
+                    <span><PenLine size={16} aria-hidden="true" /> {article.author}</span>
+                    <span><Eye size={16} aria-hidden="true" /> {article.views} views</span>
                   </div>
-                  <button className="ba-card__read">Read Article →</button>
+                  <Button variant="secondary" iconRight={<ArrowRight />}>Read Article</Button>
                 </div>
               </div>
             ))}
