@@ -82,6 +82,8 @@ function getSmartFallback(message) {
 }
 
 const SESSION_LIMIT = 40;
+const MAX_MESSAGE_CHARS = 2000;
+const MAX_HISTORY = 8;
 const LIMIT_REPLY = `Session limit reach ho gayi. Seedha rabta karein:\n\n📞 **0304-4840937**\n💬 **WhatsApp: 03394249807**`;
 
 // The serverless version kept this in memory per instance; on Railway it lives
@@ -93,10 +95,16 @@ setInterval(() => {
 
 export async function chat(req, res) {
   try {
-    const { message, sessionId, history = [] } = req.body;
-    if (!message) return res.status(400).json({ error: 'Missing message' });
+    const { message, sessionId } = req.body;
+    if (!message || typeof message !== 'string') return res.status(400).json({ error: 'Missing message' });
+    if (message.length > MAX_MESSAGE_CHARS) return res.status(400).json({ error: 'Message is too long' });
+    // Bound what is forwarded to the AI providers (cost and prompt size).
+    const history = (Array.isArray(req.body.history) ? req.body.history : [])
+      .slice(-MAX_HISTORY)
+      .filter((h) => h && typeof h.content === 'string')
+      .map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content.slice(0, MAX_MESSAGE_CHARS) }));
 
-    const sid = sessionId || 'default';
+    const sid = typeof sessionId === 'string' && sessionId ? sessionId.slice(0, 100) : 'default';
     const now = Date.now();
     const sessionData = rateLimitStore.get(sid) || { count: 0, resetAt: now + 3600000 };
     if (now > sessionData.resetAt) { sessionData.count = 0; sessionData.resetAt = now + 3600000; }

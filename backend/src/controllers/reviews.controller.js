@@ -1,6 +1,5 @@
 import supabase from '../config/supabase.js';
 import { env } from '../config/env.js';
-import { requireAdmin as makeRequireAdmin } from '../middleware/auth.js';
 import { methodNotAllowed } from '../middleware/errors.js';
 
 // ── /api/reviews (was api/reviews.js) ───────────────────────────────────────
@@ -42,8 +41,6 @@ async function syncGoogleReviews(req, res) {
   res.status(200).json({ success: true, total_from_google: reviews.length, new_inserted: inserted, overall_rating: data.result?.rating, total_ratings: data.result?.user_ratings_total });
 }
 
-const requireAdmin = makeRequireAdmin();
-
 async function manualAddGoogleReview(req, res) {
   const { author_name, rating, text, relative_time } = req.body;
   const { data, error } = await supabase.from('google_reviews')
@@ -53,12 +50,11 @@ async function manualAddGoogleReview(req, res) {
   res.status(201).json(data);
 }
 
-export async function googleReviewsAction(req, res, next) {
+// Both actions are admin-only (enforced in the routes file). "sync" used to be
+// public, which let anyone spend the Google Places API quota.
+export async function googleReviewsAction(req, res) {
   const { action } = req.body || {};
-  // "sync" was public in the original function and stays public.
   if (action === 'sync') return syncGoogleReviews(req, res);
-  if (action === 'manual_add') {
-    return requireAdmin(req, res, (err) => (err ? next(err) : manualAddGoogleReview(req, res).catch(next)));
-  }
+  if (action === 'manual_add') return manualAddGoogleReview(req, res);
   methodNotAllowed(req, res);
 }

@@ -2,9 +2,17 @@ import supabase, { createAuthClient } from '../config/supabase.js';
 import { methodNotAllowed } from '../middleware/errors.js';
 
 // ── /api/lawyers (was api/lawyers.js) ───────────────────────────────────────
+// Columns safe to show the public. CNIC, address, email, phone and WhatsApp
+// are private and only returned to admins (?admin=1).
+const PUBLIC_LAWYER_COLUMNS = [
+  'id', 'name', 'full_name', 'specialization', 'practice_areas', 'experience', 'experience_years',
+  'bio', 'city', 'bar_council', 'bar_number', 'fee_range', 'available_for_consultation',
+  'profile_photo_url', 'linkedin', 'website', 'status', 'created_at',
+].join(',');
+
 export async function listLawyers(req, res) {
-  // ?admin=… is protected by requireUserIfAdmin in the routes file.
-  let query = supabase.from('lawyers').select('*');
+  // ?admin=… is admin-only (routes file).
+  let query = supabase.from('lawyers').select(req.query.admin ? '*' : PUBLIC_LAWYER_COLUMNS);
   if (!req.query.admin) query = query.eq('status', 'approved');
   const { data, error } = await query.order('created_at', { ascending: false });
   if (error) throw error;
@@ -72,8 +80,9 @@ export async function lawyerAuthAction(req, res) {
   }
 
   if (action === 'login') {
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
     const { data, error } = await createAuthClient().auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    if (error) return res.status(401).json({ error: error.message || 'Invalid login credentials' });
     const { data: profile } = await supabase.from('lawyer_profiles').select('*').eq('user_id', data.user.id).single();
     return res.status(200).json({ user: data.user, session: data.session, profile });
   }
@@ -121,8 +130,11 @@ export async function lawyerDashboardGet(req, res) {
     return res.status(200).json(data);
   }
   if (action === 'leads') {
-    const { data: lawyer } = await supabase.from('lawyers').select('id').eq('email', email).single();
+    // Leads are client contact details: only lawyers an admin has approved may
+    // see them. Anyone can create a pending "lawyers" row and a matching login.
+    const { data: lawyer } = await supabase.from('lawyers').select('id,status').eq('email', email).maybeSingle();
     if (!lawyer) return res.status(404).json({ error: 'Lawyer not found' });
+    if (lawyer.status !== 'approved') return res.status(403).json({ error: 'Your profile is awaiting approval' });
     const { data, error } = await supabase.from('contact_submissions').select('*').order('created_at', { ascending: false }).limit(20);
     if (error) throw error;
     return res.status(200).json(data || []);

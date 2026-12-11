@@ -19,8 +19,12 @@ function formatTime() {
   return new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' })
 }
 
+// Escape HTML first so typed text (and AI replies) can never inject markup;
+// only the **bold** markdown below is turned into tags.
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+
 function renderText(text: string) {
-  return text
+  return escapeHtml(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/•/g, '<span style="color:var(--noor-gold)">•</span>')
     .replace(/\n/g, '<br/>')

@@ -3,6 +3,7 @@ import multer from 'multer';
 import { env } from '../config/env.js';
 import { requireUser, requireAdmin } from '../middleware/auth.js';
 import { methodNotAllowed } from '../middleware/errors.js';
+import { limiters } from '../middleware/rateLimit.js';
 
 import * as blog from '../controllers/blog.controller.js';
 import * as bookings from '../controllers/bookings.controller.js';
@@ -18,6 +19,8 @@ const auth = requireUser();   // any signed-in user (lawyer dashboard)
 const admin = requireAdmin(); // ADMIN_EMAILS only
 // Require admin only when a condition on the request holds (e.g. ?admin=1).
 const adminWhen = (pred) => (req, res, next) => (pred(req) ? admin(req, res, next) : next());
+// ?admin=… asks for unpublished/draft content, so it needs an admin token.
+const adminQuery = adminWhen((req) => !!req.query.admin);
 
 const uploadParser = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.uploadMaxMb * 1024 * 1024, files: 5 } });
 
@@ -28,19 +31,19 @@ const router = Router();
 
 // Blog
 router.route('/blog')
-  .get(blog.listOrGetBlogPost)
+  .get(adminQuery, blog.listOrGetBlogPost)
   .post(admin, blog.createBlogPost)
   .put(admin, blog.updateBlogPost)
   .delete(admin, blog.deleteBlogPost)
   .all(methodNotAllowed);
 router.route('/blog-post').get(blog.getPublishedBlogPostBySlug).all(methodNotAllowed);
 router.route('/blog-articles').get(blog.listOrGetBlogArticle).all(methodNotAllowed);
-router.route('/article-views').post(blog.incrementArticleViews).all(methodNotAllowed);
+router.route('/article-views').post(limiters.views, blog.incrementArticleViews).all(methodNotAllowed);
 
 // Bookings and consultation slots
 router.route('/bookings')
   .get(admin, bookings.listBookings)
-  .post(bookings.createBooking)
+  .post(limiters.publicWrite, bookings.createBooking)
   .put(admin, bookings.updateBookingStatus)
   .delete(admin, bookings.deleteBooking)
   .all(methodNotAllowed);
@@ -54,7 +57,7 @@ router.route('/slots')
 // Simple content collections
 for (const [path, h] of [['/cases', crud.cases], ['/certificates', crud.certificates], ['/news', crud.news], ['/news-events', crud.newsEvents]]) {
   router.route(path)
-    .get(h.list)
+    .get(adminQuery, h.list)
     .post(admin, h.create)
     .put(admin, h.update)
     .delete(admin, h.remove)
@@ -67,9 +70,9 @@ router.route('/caselaws')
   .all(methodNotAllowed);
 
 // Contact form and admin inbox
-router.route('/contact').post(messages.submitContact).all(methodNotAllowed);
+router.route('/contact').post(limiters.publicWrite, messages.submitContact).all(methodNotAllowed);
 router.route('/messages')
-  .post(messages.createMessage)
+  .post(limiters.publicWrite, messages.createMessage)
   .get(admin, messages.listMessages)
   .put(admin, messages.markMessageRead)
   .delete(admin, messages.deleteMessage)
@@ -77,13 +80,13 @@ router.route('/messages')
 
 // Lawyers
 router.route('/lawyers')
-  .get(adminWhen((req) => !!req.query.admin), lawyers.listLawyers)
-  .post(lawyers.createLawyer)
+  .get(adminQuery, lawyers.listLawyers)
+  .post(limiters.publicWrite, lawyers.createLawyer)
   .put(admin, lawyers.updateLawyer)
   .delete(admin, lawyers.deleteLawyer)
   .all(methodNotAllowed);
 router.route('/lawyer-auth')
-  .post(lawyers.lawyerAuthAction)
+  .post(limiters.auth, lawyers.lawyerAuthAction)
   .get(adminWhen((req) => req.query.action === 'list'), lawyers.listLawyerProfiles)
   .put(admin, lawyers.setLawyerProfileStatus)
   .all(methodNotAllowed);
@@ -94,7 +97,7 @@ router.route('/lawyer-dashboard')
   .all(methodNotAllowed);
 
 // Chatbot
-router.route('/chat').post(chat.chat).all(methodNotAllowed);
+router.route('/chat').post(limiters.chat, limiters.chatHourly, chat.chat).all(methodNotAllowed);
 router.route('/chatbot-settings')
   .get(settings.getChatbotSettings)
   .put(admin, settings.updateChatbotSettings)
@@ -104,7 +107,7 @@ router.route('/chatbot-settings')
 router.route('/reviews').get(reviews.listReviews).all(methodNotAllowed);
 router.route('/google-reviews')
   .get(reviews.listGoogleReviews)
-  .post(reviews.googleReviewsAction)
+  .post(admin, reviews.googleReviewsAction) // sync calls the paid Google Places API
   .all(methodNotAllowed);
 
 // System
