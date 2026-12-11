@@ -1,6 +1,7 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect, useRef } from 'react'
 import supabase from '../lib/supabase'
+import { firebaseEnabled, signInWithGoogle, onFirebaseToken, firebaseSignOut } from '../lib/firebase'
 import Button from '../components/ui/Button'
 import { FileText, Inbox, Scale, Award, Newspaper, ArrowLeft, Upload, Loader2, Save, Send, Plus, Pencil, Trash2, Mail, Check, Pause, Eye, Image as ImageIcon, Video, Globe, LogOut } from 'lucide-react'
 
@@ -106,6 +107,12 @@ function Login({ onLogin }: { onLogin: (u: any) => void }) {
       setLoading(false)
     } else onLogin(data.user)
   }
+  const google = async () => {
+    setLoading(true); setErr('')
+    try { onLogin(await signInWithGoogle()) }
+    catch (e: any) { if (e?.code !== 'auth/popup-closed-by-user') setErr(e?.message || 'Google sign-in failed.') }
+    setLoading(false)
+  }
   return (
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'linear-gradient(135deg,#0a2a12,#0d3d1e,#155a2e)', padding:24 }}>
       <div style={{ background:'#fff', borderRadius:16, padding:'44px 38px', width:'100%', maxWidth:400, boxShadow:'0 20px 60px rgba(0,0,0,.3)', textAlign:'center' }}>
@@ -118,6 +125,7 @@ function Login({ onLogin }: { onLogin: (u: any) => void }) {
           {err && <div style={{ padding:'9px 12px', background:'#fff0f0', border:'1px solid #fcc', color:'#c00', fontSize:'0.83rem', borderRadius:6, marginBottom:12 }}>{err}</div>}
           <Button type="submit" variant="primary" fullWidth disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</Button>
         </form>
+        {firebaseEnabled && <div style={{ marginTop:10 }}><Button variant="outline" fullWidth disabled={loading} onClick={google}>Sign in with Google</Button></div>}
         <div style={{ marginTop:16, display:'flex', justifyContent:'center' }}><Button variant="outline" icon={<ArrowLeft />} href="/">Back to Website</Button></div>
       </div>
     </div>
@@ -492,17 +500,27 @@ export default function Admin() {
   const [section, setSection] = useState('posts')
   const [unreadCount, setUnreadCount] = useState(0)
 
+  // A Google (Firebase) session takes precedence over a Supabase one.
+  const googleActive = useRef(false)
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }: any) => {
+      if (googleActive.current) return
       setUser(session?.user ?? null)
       setToken(session?.access_token ?? '')
-      if (!session) { /* try auto-login with demo account */ }
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, s: any) => {
+      if (googleActive.current) return
       setUser(s?.user ?? null)
       setToken(s?.access_token ?? '')
     })
-    return () => subscription.unsubscribe()
+    // Google sign-in (Firebase). Its ID token is sent to the API like the Supabase one,
+    // and is refreshed automatically before it expires.
+    const unsubFirebase = onFirebaseToken((fbUser, fbToken) => {
+      googleActive.current = !!fbUser
+      if (fbUser) { setUser(fbUser); setToken(fbToken) }
+      else supabase.auth.getSession().then(({ data: { session } }: any) => { setUser(session?.user ?? null); setToken(session?.access_token ?? '') })
+    })
+    return () => { subscription.unsubscribe(); unsubFirebase() }
   }, [])
 
   useEffect(() => {
@@ -533,7 +551,7 @@ export default function Admin() {
         </nav>
         <div style={S.sUser}>
           <div style={S.sEmail}>{user.email}</div>
-          <Button variant="outline-light" fullWidth icon={<LogOut />} onClick={() => supabase.auth.signOut()}>Sign Out</Button>
+          <Button variant="outline-light" fullWidth icon={<LogOut />} onClick={async () => { await firebaseSignOut(); await supabase.auth.signOut(); setUser(null); setToken('') }}>Sign Out</Button>
         </div>
       </aside>
 

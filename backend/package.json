@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "^2.99.1",
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "firebase-admin": "^14.6.0",
     "multer": "^2.0.2"
   }
 }

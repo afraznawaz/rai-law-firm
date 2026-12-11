@@ -29,6 +29,9 @@ export default defineConfig(async () => {
             if (id.includes('node_modules/@supabase/')) {
               return 'supabase'
             }
+            if (id.includes('node_modules/firebase/') || id.includes('node_modules/@firebase/')) {
+              return 'firebase' // admin Google sign-in only; loaded on demand
+            }
             if (id.includes('node_modules/framer-motion/')) {
               return 'motion'
             }

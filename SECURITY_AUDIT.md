@@ -1,6 +1,6 @@
 # Security & Code-Quality Audit: R&A Law Firm website
 
-Date: 2026-12-11 · Audited commit: `6859b35` (main, after PR #5) · Branch with Phase 1 fixes: `security/phase-1-hardening`
+Date: 2026-12-11 · Audited commit: `6859b35` (main, after PR #5) · Phase 1: `security/phase-1-hardening` · Phase 2: `security/phase-2-hardening`
 
 ## 1. Scope and architecture
 
@@ -32,7 +32,8 @@ Status: ✅ fixed in Phase 1 · ⚙️ needs a settings change by the owner (no 
 
 | ID | Severity | Title | Status |
 |---|---|---|---|
-| SEC-01 | Critical | Admin access is granted by email only, while the admin Supabase user may not exist yet | ⚙️ owner action |
+| SEC-01 | Critical | Admin access is granted by email only, while the admin Supabase user may not exist yet | ✅ admin account exists (owner) + Google sign-in option (Phase 2) |
+| SEC-21 | Critical | Leftover third-party visitor recording scripts in `index.html` | ✅ Phase 2 (removed) |
 | SEC-02 | High | Any self-registered "lawyer" can read client leads (contact submissions) | ✅ |
 | SEC-03 | High | Public `GET /api/lawyers` returns CNIC, home address, email and phone of approved lawyers | ✅ |
 | SEC-04 | High | No rate limiting: login brute force, form spam, AI-cost abuse | ✅ |
@@ -41,16 +42,16 @@ Status: ✅ fixed in Phase 1 · ⚙️ needs a settings change by the owner (no 
 | SEC-07 | Medium | 500 responses leak raw database error messages | ✅ |
 | SEC-08 | Medium | `/api/chat` accepts unbounded message/history sizes; session limit is client-controlled | ✅ |
 | SEC-09 | Medium | HTML injection in chatbot rendering (`dangerouslySetInnerHTML` on user text) | ✅ |
-| SEC-10 | Medium | Blog content rendered as raw HTML (`BlogPost`, `BlogArticles`) | ⏳ Phase 2 |
+| SEC-10 | Medium | Blog content rendered as raw HTML (`BlogPost`, `BlogArticles`) | ✅ Phase 2 |
 | SEC-11 | Medium | Live Supabase RLS/grants may differ from `schema.sql` | ⚙️ owner check |
-| SEC-12 | Medium | Lawyer registration: no server-side validation, orphan auth users, public `POST /api/lawyers` can reserve any email | ⏳ Phase 2 |
-| SEC-13 | Low | Upload path and extension come from the client | ✅ (path) / ⏳ (type allow-list) |
-| SEC-14 | Low | Missing security headers on the site and API | ✅ (baseline) / ⏳ (CSP) |
-| SEC-15 | Low | No input validation on admin/public write bodies (types, lengths, enums) | ⏳ Phase 2 |
-| SEC-16 | Low | `/api/migrate` is dead and uses the service-role key against the Management API | ⏳ Phase 2 |
-| SEC-17 | Low | Booking double-booking race; booking/lawyer/contact rows created with no spam protection beyond rate limit | ⏳ Phase 2 |
-| SEC-18 | Low | Dev-only dependency advisories (`sharp` high, `cross-spawn` critical on Windows, `minimatch` low) | ⏳ Phase 2 |
-| SEC-19 | Low | `article_comments.user_name` is free text set by the client | ⏳ Phase 2 |
+| SEC-12 | Medium | Lawyer registration: no server-side validation, orphan auth users, public `POST /api/lawyers` can reserve any email | ✅ Phase 2 (validation, cleanup); email→user-id link ⏳ Phase 3 |
+| SEC-13 | Low | Upload path and extension come from the client | ✅ |
+| SEC-14 | Low | Missing security headers on the site and API | ✅ (baseline + CSP report-only); enforce CSP ⏳ Phase 3 |
+| SEC-15 | Low | No input validation on admin/public write bodies (types, lengths, enums) | ✅ Phase 2 |
+| SEC-16 | Low | `/api/migrate` is dead and uses the service-role key against the Management API | ✅ Phase 2 (removed) |
+| SEC-17 | Low | Booking double-booking race; booking/lawyer/contact rows created with no spam protection beyond rate limit | ✅ Phase 2 |
+| SEC-18 | Low | Dev-only dependency advisories (`sharp` high, `cross-spawn` critical on Windows, `minimatch` low) | ✅ Phase 2 (0 advisories) |
+| SEC-19 | Low | `article_comments.user_name` is free text set by the client | ✅ Phase 2 (SQL to run) |
 | SEC-20 | Low | Service worker caches every cross-origin GET | ⏳ Phase 3 |
 | Q-01..Q-07 | Info | Code quality / maintainability items | ⏳ Phase 3 |
 
@@ -66,6 +67,13 @@ Status: ✅ fixed in Phase 1 · ⚙️ needs a settings change by the owner (no 
   2. In Supabase → Authentication → Providers → Email, keep **Confirm email ON**. (With it on, an attacker can't get a token for an email they don't control.)
   3. Set `ADMIN_EMAILS` on Railway to exactly the admin account(s).
 - **Phase 2 code hardening**: optionally also require an `app_metadata.role = 'admin'` claim (only settable with the service role), behind a flag so the current login keeps working until the claim is set.
+
+### SEC-21 · Critical · Leftover visitor-recording and tracking scripts in `index.html` — ✅ fixed (Phase 2)
+
+- **File**: `index.html` (two inline scripts, `data-arena-recording` and `data-arena-views`), found while preparing the CSP.
+- **Issue**: leftovers from the AI site-generator the site was first built with (a "design arena" comparison tool). On every page view they (1) sent a beacon with a persistent visitor id and the referrer to `www.designarena.ai`, and (2) loaded an **unpinned alpha build of `rrweb` from `cdn.jsdelivr.net` with no integrity check** and recorded the whole session (DOM snapshots, clicks, mouse movement, form text, kept in `sessionStorage`). The recording was handed to **any window** that sent an `arena:flush` message, with no origin check (`postMessage(…, "*")`).
+- **Impact**: a malicious page could open the site with `window.open`, send that message and receive everything the visitor saw and typed in that tab: contact-form details, lawyer registration data (CNIC), and on `/admin` the full inbox and lawyer list. It also shared visitor data with a third party without consent, and any compromise of that CDN path would run code on the site.
+- **Fix applied**: both scripts removed. No visible change; Google Analytics (gtag) is untouched.
 
 ### SEC-02 · High · Lawyer dashboard exposes client leads to unapproved accounts — ✅ fixed
 
@@ -202,13 +210,25 @@ Status: ✅ fixed in Phase 1 · ⚙️ needs a settings change by the owner (no 
 
 SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08, SEC-09, SEC-13 (path), SEC-14 (baseline). Plus owner actions for SEC-01 and SEC-11, which need no code.
 
-### Phase 2 — Medium/Low hardening (needs approval)
+### Phase 2 — Medium/Low hardening + Firebase admin sign-in (branch `security/phase-2-hardening`)
 
-SEC-01 code hardening (admin role claim, behind a flag), SEC-10 (DOMPurify), SEC-12, SEC-13 (type allow-list), SEC-14 (CSP report-only), SEC-15, SEC-16, SEC-17, SEC-18, SEC-19.
+- **SEC-21**: removed the third-party recording/tracking scripts from `index.html`.
+- **SEC-01 / Firebase**: optional "Sign in with Google" for the admin, through Firebase Authentication. The backend verifies the Firebase ID token (`firebase-admin`, project id only, no secret) and requires a Google-verified email in `ADMIN_EMAILS`. The existing email/password admin login keeps working; set `ADMIN_ALLOW_SUPABASE_LOGIN=false` on Railway to turn it off once Google sign-in works. Lawyers stay on Supabase Auth. The button only appears when the `VITE_FIREBASE_*` variables are set, and the Firebase SDK is only downloaded on `/admin`. Setup: `docs/FIREBASE_SETUP.md`.
+- **SEC-10**: blog bodies sanitized with DOMPurify (formatting kept, scripts and event handlers stripped).
+- **SEC-12**: lawyer registration validates email, password (8+), CNIC format and field lengths; a failed profile insert deletes the new login so the lawyer can retry; an already-registered email gets the same answer as a new one (no account discovery).
+- **SEC-13**: uploads accept only JPG, PNG, GIF, WebP, AVIF and PDF, recognised by their first bytes; SVG/HTML refused; Content-Type set by the server; no overwrite.
+- **SEC-14**: `Content-Security-Policy-Report-Only` in `vercel.json` (violations show in the browser console; nothing is blocked yet).
+- **SEC-15**: `backend/src/lib/validate.js`; lengths/formats on contact, messages, bookings, lawyer sign-up and dashboard profile; allowed values for booking and lawyer statuses.
+- **SEC-16**: `/api/migrate` removed (and the `x-migrate-secret` CORS header).
+- **SEC-17**: a concurrent double booking now returns the normal 409 "slot already booked" message (unique index; run `supabase/security-phase2.sql`).
+- **SEC-18**: `sharp` (unused) removed, `npm audit fix`: 0 advisories in both trees.
+- **SEC-19**: `supabase/security-phase2.sql` adds a trigger that sets the comment author from the signed-in account.
 
-### Phase 3 — Maintainability
+Owner steps: run `supabase/security-phase2.sql`; for Google sign-in follow `docs/FIREBASE_SETUP.md`.
 
-SEC-20, Q-01 … Q-07.
+### Phase 3 — Maintainability (needs approval)
+
+SEC-20, enforce the CSP after a week of clean report-only logs, link `lawyers` to the auth user id instead of email (SEC-12), Q-01 … Q-07, remove unused `CaseLaws.tsx` / `CaseLawsAdmin.tsx` / `CertificatesAdmin.tsx` pages (not routed anywhere).
 
 ## 4. Phase 1 verification
 
@@ -233,3 +253,23 @@ Backend run locally against a mock Supabase server (no real credentials used), `
 | ESLint on the two changed components: no new problems (same 1 error + 1 warning as on main) | pass |
 
 Not testable here: real Supabase, Railway and Vercel behaviour (no credentials in this environment). After deploy, smoke-test: home page, blog post page, contact form, lawyer login/dashboard, admin login and each admin tab, image upload.
+
+## 5. Phase 2 verification
+
+Same mock-Supabase setup, `NODE_ENV=production`, `FIREBASE_PROJECT_ID` set:
+
+| Check | Result |
+|---|---|
+| Forged Firebase-style token (bad signature) on an admin route → 401; Supabase admin token → 200; lawyer token → 403; header without `Bearer ` → 401 | pass |
+| Contact: bad email / bad phone / message > 5,000 chars → 400 with a readable message; valid → 201 | pass |
+| Booking: bad date → 400; valid → 201; unique-index race → 409 with the usual "slot already booked" text | pass |
+| Booking/lawyer status outside the allowed list → 400; normal approve/cancel → 200 | pass |
+| Lawyer sign-up: short password / bad CNIC → 400; new → 201; already-registered email → same 201; failed profile insert → 409 and the new auth user is deleted | pass |
+| Lawyer dashboard profile: invalid `experience_years` → 400; normal save → 200 | pass |
+| Upload: SVG → 400; GIF → stored as `.gif` with server-set type; PNG named `.jpg` with `folder=../x` → stored as `uploads/….png` | pass |
+| `/api/migrate` → 404; `npm run check` 22/22 routes | pass |
+| `npm audit` (frontend, backend): 0 vulnerabilities | pass |
+| `npm run build` passes; Firebase SDK is not in the main bundle | pass |
+| `npm run lint`: identical problem list to Phase 1 (no new problems) | pass |
+
+Not testable here: a real Google sign-in (needs your Firebase project), real Supabase/Railway/Vercel, and how existing blog posts look after sanitizing (normal text and bold are unchanged; only scripts/event handlers are removed).

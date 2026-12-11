@@ -37,6 +37,13 @@ export const env = {
   adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
 
   uploadMaxMb: Number(process.env.UPLOAD_MAX_MB) || 25,
+
+  // Firebase Authentication (admin Google sign-in). Optional: leave empty to
+  // keep using only the Supabase email/password admin login.
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID || '',
+  // Set to "false" once Google sign-in works, to turn off the older Supabase
+  // email/password route into the admin endpoints.
+  adminAllowSupabaseLogin: (process.env.ADMIN_ALLOW_SUPABASE_LOGIN || 'true').toLowerCase() !== 'false',
 };
 
 export function missingRequiredEnv() {
