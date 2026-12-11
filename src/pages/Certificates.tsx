@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
+import { ArrowRight, Calendar, Landmark, Search, X } from 'lucide-react'
 
 const CERTS = [
   {
@@ -129,10 +132,10 @@ export default function Certificates({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="cert-page">
+      <BackButton onClick={onBack} />
       {/* Header */}
       <div className="cert-header">
         <div className="ra-container">
-          <button className="cert-back" onClick={onBack}>← Back to Home</button>
           <div className="cert-header__content">
             <div className="ra-section__label">Credentials & Achievements</div>
             <h1 className="cert-header__title">Certificates & Memberships</h1>
@@ -157,17 +160,17 @@ export default function Certificates({ onBack }: { onBack: () => void }) {
                 <div className="cert-card__img-wrap" onClick={() => setLightbox(CERTS.indexOf(cert))}>
                   <img src={cert.file} alt={cert.title} className="cert-card__img" />
                   <div className="cert-card__overlay">
-                    <span className="cert-card__view">🔍 Click to View</span>
+                    <span className="cert-card__view"><Search size={16} aria-hidden="true" /> Click to View</span>
                   </div>
                 </div>
                 <div className="cert-card__body">
                   <span className="cert-card__type" style={{ background: TYPE_COLORS[cert.type] || '#555' }}>{cert.type}</span>
                   <h3 className="cert-card__title">{cert.title}</h3>
-                  <p className="cert-card__issuer">🏛️ {cert.issuer}</p>
+                  <p className="cert-card__issuer"><Landmark size={16} aria-hidden="true" /> {cert.issuer}</p>
                   <p className="cert-card__desc">{cert.desc}</p>
                   <div className="cert-card__footer">
-                    <span className="cert-card__date">📅 {cert.date}</span>
-                    <button className="cert-card__btn" onClick={() => setLightbox(CERTS.indexOf(cert))}>View Certificate →</button>
+                    <span className="cert-card__date"><Calendar size={16} aria-hidden="true" /> {cert.date}</span>
+                    <Button variant="secondary" iconRight={<ArrowRight />} onClick={() => setLightbox(CERTS.indexOf(cert))}>View Certificate</Button>
                   </div>
                 </div>
               </div>
@@ -180,7 +183,7 @@ export default function Certificates({ onBack }: { onBack: () => void }) {
       {lightbox !== null && (
         <div className="cert-lightbox" onClick={() => setLightbox(null)}>
           <div className="cert-lightbox__inner" onClick={e => e.stopPropagation()}>
-            <button className="cert-lightbox__close" onClick={() => setLightbox(null)}>✕</button>
+            <button className="cert-lightbox__close" aria-label="Close" onClick={() => setLightbox(null)}><X size={22} /></button>
             <button className="cert-lightbox__nav cert-lightbox__nav--prev"
               onClick={() => setLightbox((lightbox - 1 + CERTS.length) % CERTS.length)}>‹</button>
             <img src={CERTS[lightbox].file} alt={CERTS[lightbox].title} className="cert-lightbox__img" />

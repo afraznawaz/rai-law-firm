@@ -76,7 +76,7 @@ export async function listOrGetBlogArticle(req, res) {
 // ── /api/article-views (was api/article-views.js) ───────────────────────────
 export async function incrementArticleViews(req, res) {
   const { table, id } = req.body;
-  const allowed = ['blog_posts', 'blog_articles', 'elibrary'];
+  const allowed = ['blog_posts', 'blog_articles'];
   if (!allowed.includes(table)) return res.status(400).json({ error: 'Invalid table' });
   const { data } = await supabase.from(table).select('views').eq('id', id).single();
   const newViews = (data?.views || 0) + 1;

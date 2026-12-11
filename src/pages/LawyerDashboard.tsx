@@ -1,16 +1,18 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
+import Button from '../components/ui/Button'
+import { ArrowRight, Bell, Calendar, CircleCheck, CircleX, Eye, Gem, Globe, Inbox, Landmark, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Moon, Pencil, Phone, Save, Scale, Settings, Star, Sun, User, type LucideIcon } from 'lucide-react'
 
-const NAV_ITEMS = [
-  { id: 'overview', icon: '📊', label: 'Overview' },
-  { id: 'profile', icon: '👤', label: 'My Profile' },
-  { id: 'leads', icon: '📥', label: 'Client Leads' },
-  { id: 'appointments', icon: '📅', label: 'Appointments' },
-  { id: 'blog', icon: '✏️', label: 'My Articles' },
-  { id: 'membership', icon: '💎', label: 'Membership' },
-  { id: 'verification', icon: '✅', label: 'Verification' },
-  { id: 'settings', icon: '⚙️', label: 'Settings' },
+const NAV_ITEMS: { id: string; icon: LucideIcon; label: string }[] = [
+  { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
+  { id: 'profile', icon: User, label: 'My Profile' },
+  { id: 'leads', icon: Inbox, label: 'Client Leads' },
+  { id: 'appointments', icon: Calendar, label: 'Appointments' },
+  { id: 'blog', icon: Pencil, label: 'My Articles' },
+  { id: 'membership', icon: Gem, label: 'Membership' },
+  { id: 'verification', icon: CircleCheck, label: 'Verification' },
+  { id: 'settings', icon: Settings, label: 'Settings' },
 ]
 
 export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) {
@@ -66,9 +68,9 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
         body: JSON.stringify({ action: 'profile', ...editProfile })
       })
-      if (res.ok) { setSaveMsg('✅ Profile saved!'); setProfile({ ...editProfile }) }
-      else setSaveMsg('❌ Save failed')
-    } catch { setSaveMsg('❌ Error saving') }
+      if (res.ok) { setSaveMsg('Profile saved!'); setProfile({ ...editProfile }) }
+      else setSaveMsg('Save failed')
+    } catch { setSaveMsg('Error saving') }
     setSaving(false)
     setTimeout(() => setSaveMsg(''), 3000)
   }
@@ -130,7 +132,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
             <button key={item.id}
               className={`ld-sidebar__link ${activeTab === item.id ? 'active' : ''}`}
               onClick={() => { setActiveTab(item.id); setSidebarOpen(false) }}>
-              <span className="ld-sidebar__link-icon">{item.icon}</span>
+              <span className="ld-sidebar__link-icon"><item.icon size={18} /></span>
               <span>{item.label}</span>
               {item.id === 'leads' && leads.length > 0 && <span className="ld-badge">{leads.length}</span>}
               {item.id === 'verification' && profile?.verification_status !== 'verified' && <span className="ld-badge ld-badge--warn">!</span>}
@@ -139,8 +141,8 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
         </nav>
 
         <div className="ld-sidebar__bottom">
-          <a href="/" className="ld-sidebar__link"><span>🌐</span><span>View Website</span></a>
-          <button className="ld-sidebar__link ld-sidebar__logout" onClick={onLogout}><span>🚪</span><span>Logout</span></button>
+          <a href="/" className="ld-sidebar__link"><span><Globe size={16} aria-hidden="true" /></span><span>View Website</span></a>
+          <button className="ld-sidebar__link ld-sidebar__logout" onClick={onLogout}><span><LogOut size={16} aria-hidden="true" /></span><span>Logout</span></button>
         </div>
       </aside>
 
@@ -148,9 +150,9 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
       <div className="ld-main">
         {/* Topbar */}
         <header className="ld-topbar">
-          <button className="ld-topbar__burger" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
+          <button className="ld-topbar__burger" aria-label="Menu" onClick={() => setSidebarOpen(!sidebarOpen)}><Menu size={22} /></button>
           <div className="ld-topbar__title">
-            {NAV_ITEMS.find(n => n.id === activeTab)?.icon} {NAV_ITEMS.find(n => n.id === activeTab)?.label}
+            {NAV_ITEMS.find(n => n.id === activeTab)?.label}
           </div>
           <div className="ld-topbar__right">
             {/* Availability toggle */}
@@ -160,12 +162,12 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
             </button>
             {/* Dark mode */}
             <button className="ld-topbar__icon" onClick={() => setDarkMode(!darkMode)} title="Toggle dark mode">
-              {darkMode ? '☀️' : '🌙'}
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             {/* Notifications */}
             <div className="ld-notif-wrap">
-              <button className="ld-topbar__icon" onClick={() => setShowNotif(!showNotif)}>
-                🔔 {unreadCount > 0 && <span className="ld-notif-count">{unreadCount}</span>}
+              <button className="ld-topbar__icon" aria-label="Notifications" onClick={() => setShowNotif(!showNotif)}>
+                <Bell size={18} />{unreadCount > 0 && <span className="ld-notif-count">{unreadCount}</span>}
               </button>
               {showNotif && (
                 <div className="ld-notif-panel">
@@ -180,7 +182,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               )}
             </div>
             {/* WhatsApp */}
-            <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ld-topbar__wa">💬</a>
+            <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ld-topbar__wa"><MessageCircle size={16} aria-hidden="true" /></a>
           </div>
         </header>
 
@@ -192,31 +194,31 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
             <div className="ld-overview">
               <div className="ld-welcome">
                 <div>
-                  <h2>Welcome back, {profile?.full_name?.split(' ')[0] || 'Advocate'}! 👋</h2>
+                  <h2>Welcome back, {profile?.full_name?.split(' ')[0] || 'Advocate'}!</h2>
                   <p>Here's your dashboard overview</p>
                 </div>
-                <button className="ld-btn ld-btn--gold" onClick={() => setActiveTab('profile')}>Edit Profile</button>
+                <Button variant="primary" onClick={() => setActiveTab('profile')}>Edit Profile</Button>
               </div>
 
               {/* Stats */}
               <div className="ld-stats">
                 <div className="ld-stat-card">
-                  <div className="ld-stat-card__icon">👁️</div>
+                  <div className="ld-stat-card__icon"><Eye size={24} aria-hidden="true" /></div>
                   <div className="ld-stat-card__num">{profile?.profile_views || 0}</div>
                   <div className="ld-stat-card__label">Profile Views</div>
                 </div>
                 <div className="ld-stat-card">
-                  <div className="ld-stat-card__icon">📥</div>
+                  <div className="ld-stat-card__icon"><Inbox size={24} aria-hidden="true" /></div>
                   <div className="ld-stat-card__num">{leads.length}</div>
                   <div className="ld-stat-card__label">Client Leads</div>
                 </div>
                 <div className="ld-stat-card">
-                  <div className="ld-stat-card__icon">⚖️</div>
+                  <div className="ld-stat-card__icon"><Scale size={24} aria-hidden="true" /></div>
                   <div className="ld-stat-card__num">{profile?.experience_years || 0}</div>
                   <div className="ld-stat-card__label">Years Experience</div>
                 </div>
                 <div className="ld-stat-card">
-                  <div className="ld-stat-card__icon">🏛️</div>
+                  <div className="ld-stat-card__icon"><Landmark size={24} aria-hidden="true" /></div>
                   <div className="ld-stat-card__num">{profile?.bar_reg_number || 'N/A'}</div>
                   <div className="ld-stat-card__label">Bar Reg. No.</div>
                 </div>
@@ -226,7 +228,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               <div className="ld-verify-banner">
                 <div className="ld-verify-banner__left">
                   <span className={`ld-verify-badge ${profile?.verification_status === 'verified' ? 'verified' : 'pending'}`}>
-                    {profile?.verification_status === 'verified' ? '✅ Verified' : '⏳ Verification Pending'}
+                    {profile?.verification_status === 'verified' ? 'Verified' : 'Verification Pending'}
                   </span>
                   <div>
                     <div className="ld-verify-banner__title">Profile Verification</div>
@@ -238,7 +240,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                   </div>
                 </div>
                 {profile?.verification_status !== 'verified' && (
-                  <button className="ld-btn ld-btn--outline" onClick={() => setActiveTab('verification')}>Complete Verification →</button>
+                  <Button variant="outline" iconRight={<ArrowRight />} onClick={() => setActiveTab('verification')}>Complete Verification</Button>
                 )}
               </div>
 
@@ -246,7 +248,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               <div className="ld-section">
                 <div className="ld-section__header">
                   <h3>Recent Client Inquiries</h3>
-                  <button className="ld-link" onClick={() => setActiveTab('leads')}>View All →</button>
+                  <button className="ld-link" onClick={() => setActiveTab('leads')}>View All <ArrowRight size={14} aria-hidden="true" /></button>
                 </div>
                 {leads.slice(0, 3).map((lead, i) => (
                   <div key={i} className="ld-lead-item">
@@ -256,7 +258,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                       <div className="ld-lead-item__subject">{lead.subject} · {lead.phone}</div>
                     </div>
                     <div className="ld-lead-item__time">{new Date(lead.created_at).toLocaleDateString('en-PK')}</div>
-                    <a href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank" rel="noopener noreferrer" className="ld-lead-item__wa">💬</a>
+                    <a href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank" rel="noopener noreferrer" className="ld-lead-item__wa"><MessageCircle size={16} aria-hidden="true" /></a>
                   </div>
                 ))}
                 {leads.length === 0 && <p className="ld-empty">No leads yet. Complete your profile to attract clients.</p>}
@@ -350,9 +352,9 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               </div>
 
               {saveMsg && <div className="ld-save-msg">{saveMsg}</div>}
-              <button className="ld-btn ld-btn--gold" onClick={handleSaveProfile} disabled={saving}>
-                {saving ? 'Saving...' : '💾 Save Profile'}
-              </button>
+              <Button variant="primary" icon={<Save />} onClick={handleSaveProfile} disabled={saving}>
+                {saving ? 'Saving...' : 'Save Profile'}
+              </Button>
             </div>
           )}
 
@@ -363,7 +365,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                 <h3 className="ld-section__title">Client Inquiries ({leads.length})</h3>
                 {leads.length === 0 ? (
                   <div className="ld-empty-state">
-                    <div>📥</div>
+                    <div><Inbox size={40} aria-hidden="true" /></div>
                     <p>No client inquiries yet.</p>
                     <p>Complete your profile to start receiving leads.</p>
                   </div>
@@ -381,9 +383,9 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                         </div>
                         <p className="ld-lead-card__msg">{lead.message}</p>
                         <div className="ld-lead-card__actions">
-                          <a href={`tel:${lead.phone}`} className="ld-btn ld-btn--sm ld-btn--outline">📞 {lead.phone}</a>
-                          {lead.phone && <a href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank" rel="noopener noreferrer" className="ld-btn ld-btn--sm ld-btn--wa">💬 WhatsApp</a>}
-                          {lead.email && <a href={`mailto:${lead.email}`} className="ld-btn ld-btn--sm ld-btn--outline">✉️ Email</a>}
+                          <Button variant="outline" icon={<Phone />} href={`tel:${lead.phone}`}>{lead.phone}</Button>
+                          {lead.phone && <Button variant="whatsapp" icon={<MessageCircle />} href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank">WhatsApp</Button>}
+                          {lead.email && <Button variant="outline" icon={<Mail />} href={`mailto:${lead.email}`}>Email</Button>}
                         </div>
                       </div>
                     ))}
@@ -396,13 +398,13 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
           {/* APPOINTMENTS */}
           {activeTab === 'appointments' && (
             <div className="ld-section">
-              <h3 className="ld-section__title">📅 Appointment Calendar</h3>
+              <h3 className="ld-section__title">Appointment Calendar</h3>
               <div className="ld-coming-soon">
-                <div>📅</div>
+                <div><Calendar size={40} aria-hidden="true" /></div>
                 <h4>Appointment System Coming Soon</h4>
                 <p>Online booking, hearing reminders, and calendar management will be available in the next update.</p>
                 <p>For now, clients can contact you via WhatsApp or phone directly.</p>
-                <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ld-btn ld-btn--gold">💬 Contact Admin</a>
+                <Button variant="primary" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">Contact Admin</Button>
               </div>
             </div>
           )}
@@ -410,13 +412,13 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
           {/* BLOG */}
           {activeTab === 'blog' && (
             <div className="ld-section">
-              <h3 className="ld-section__title">✏️ My Articles</h3>
+              <h3 className="ld-section__title">My Articles</h3>
               <div className="ld-coming-soon">
-                <div>✏️</div>
+                <div><Pencil size={40} aria-hidden="true" /></div>
                 <h4>Article Publishing Panel</h4>
                 <p>Write and publish legal articles to establish your expertise. Coming soon.</p>
                 <p>Contact admin to publish articles under your name.</p>
-                <a href="tel:+923044840937" className="ld-btn ld-btn--gold">📞 Contact Admin</a>
+                <Button variant="primary" icon={<Phone />} href="tel:+923044840937">Contact Admin</Button>
               </div>
             </div>
           )}
@@ -425,49 +427,48 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
           {activeTab === 'membership' && (
             <div>
               <div className="ld-section">
-                <h3 className="ld-section__title">💎 Membership Plans</h3>
+                <h3 className="ld-section__title">Membership Plans</h3>
                 <div className="ld-plans">
                   <div className="ld-plan">
                     <div className="ld-plan__badge">Free</div>
                     <h4>Basic</h4>
                     <div className="ld-plan__price">Rs. 0<span>/month</span></div>
                     <ul>
-                      <li>✅ Profile listing</li>
-                      <li>✅ 5 client leads/month</li>
-                      <li>✅ E-Library access</li>
-                      <li>❌ Featured listing</li>
-                      <li>❌ Priority leads</li>
-                      <li>❌ Verified badge</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Profile listing</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> 5 client leads/month</li>
+                      <li><CircleX size={16} aria-hidden="true" /> Featured listing</li>
+                      <li><CircleX size={16} aria-hidden="true" /> Priority leads</li>
+                      <li><CircleX size={16} aria-hidden="true" /> Verified badge</li>
                     </ul>
-                    <button className="ld-btn ld-btn--outline" disabled>Current Plan</button>
+                    <Button variant="outline" disabled>Current Plan</Button>
                   </div>
                   <div className="ld-plan ld-plan--featured">
-                    <div className="ld-plan__badge ld-plan__badge--gold">⭐ Popular</div>
+                    <div className="ld-plan__badge ld-plan__badge--gold"><Star size={16} aria-hidden="true" /> Popular</div>
                     <h4>Professional</h4>
                     <div className="ld-plan__price">Rs. 2,000<span>/month</span></div>
                     <ul>
-                      <li>✅ Featured profile listing</li>
-                      <li>✅ Unlimited client leads</li>
-                      <li>✅ Verified badge</li>
-                      <li>✅ Priority in search results</li>
-                      <li>✅ Article publishing</li>
-                      <li>✅ WhatsApp quick connect</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Featured profile listing</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Unlimited client leads</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Verified badge</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Priority in search results</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Article publishing</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> WhatsApp quick connect</li>
                     </ul>
-                    <a href="https://wa.me/923394249807?text=I want to upgrade to Professional plan" target="_blank" rel="noopener noreferrer" className="ld-btn ld-btn--gold">Upgrade Now</a>
+                    <Button variant="primary" href="https://wa.me/923394249807?text=I want to upgrade to Professional plan" target="_blank">Upgrade Now</Button>
                   </div>
                   <div className="ld-plan">
                     <div className="ld-plan__badge ld-plan__badge--green">Elite</div>
                     <h4>Senior Partner</h4>
                     <div className="ld-plan__price">Rs. 5,000<span>/month</span></div>
                     <ul>
-                      <li>✅ Everything in Professional</li>
-                      <li>✅ Homepage feature slot</li>
-                      <li>✅ Dedicated profile page</li>
-                      <li>✅ SEO optimized profile</li>
-                      <li>✅ Monthly analytics report</li>
-                      <li>✅ Direct admin support</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Everything in Professional</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Homepage feature slot</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Dedicated profile page</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> SEO optimized profile</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Monthly analytics report</li>
+                      <li><CircleCheck size={16} aria-hidden="true" /> Direct admin support</li>
                     </ul>
-                    <a href="https://wa.me/923394249807?text=I want Senior Partner plan" target="_blank" rel="noopener noreferrer" className="ld-btn ld-btn--outline">Contact Us</a>
+                    <Button variant="outline" href="https://wa.me/923394249807?text=I want Senior Partner plan" target="_blank">Contact Us</Button>
                   </div>
                 </div>
               </div>
@@ -477,33 +478,33 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
           {/* VERIFICATION */}
           {activeTab === 'verification' && (
             <div className="ld-section">
-              <h3 className="ld-section__title">✅ Professional Verification</h3>
+              <h3 className="ld-section__title">Professional Verification</h3>
               <div className="ld-verify-steps">
                 <div className={`ld-verify-step ${profile?.bar_reg_number ? 'done' : ''}`}>
-                  <div className="ld-verify-step__num">{profile?.bar_reg_number ? '✅' : '1'}</div>
+                  <div className="ld-verify-step__num">{profile?.bar_reg_number ? '' : '1'}</div>
                   <div>
                     <div className="ld-verify-step__title">Bar Registration Number</div>
                     <div className="ld-verify-step__sub">{profile?.bar_reg_number || 'Not provided — update in Profile'}</div>
                   </div>
                 </div>
                 <div className={`ld-verify-step ${profile?.cnic ? 'done' : ''}`}>
-                  <div className="ld-verify-step__num">{profile?.cnic ? '✅' : '2'}</div>
+                  <div className="ld-verify-step__num">{profile?.cnic ? '' : '2'}</div>
                   <div>
                     <div className="ld-verify-step__title">CNIC Verification</div>
                     <div className="ld-verify-step__sub">{profile?.cnic ? `CNIC: ${profile.cnic}` : 'Not provided'}</div>
                   </div>
                 </div>
                 <div className={`ld-verify-step ${profile?.verification_status === 'verified' ? 'done' : ''}`}>
-                  <div className="ld-verify-step__num">{profile?.verification_status === 'verified' ? '✅' : '3'}</div>
+                  <div className="ld-verify-step__num">{profile?.verification_status === 'verified' ? '' : '3'}</div>
                   <div>
                     <div className="ld-verify-step__title">Admin Approval</div>
                     <div className="ld-verify-step__sub">
-                      {profile?.verification_status === 'verified' ? 'Approved ✅' : 'Pending review by admin'}
+                      {profile?.verification_status === 'verified' ? 'Approved' : 'Pending review by admin'}
                     </div>
                   </div>
                 </div>
                 <div className={`ld-verify-step ${profile?.verification_status === 'verified' ? 'done' : ''}`}>
-                  <div className="ld-verify-step__num">{profile?.verification_status === 'verified' ? '✅' : '4'}</div>
+                  <div className="ld-verify-step__num">{profile?.verification_status === 'verified' ? '' : '4'}</div>
                   <div>
                     <div className="ld-verify-step__title">Verified Badge on Profile</div>
                     <div className="ld-verify-step__sub">Visible to all clients on your profile</div>
@@ -513,8 +514,8 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               {profile?.verification_status !== 'verified' && (
                 <div className="ld-verify-action">
                   <p>To complete verification, send your Bar License document to:</p>
-                  <a href="https://wa.me/923394249807?text=I want to submit documents for lawyer verification" target="_blank" rel="noopener noreferrer" className="ld-btn ld-btn--gold">💬 Send Documents via WhatsApp</a>
-                  <a href="mailto:afrazrai4457@gmail.com?subject=Lawyer Verification Documents" className="ld-btn ld-btn--outline">✉️ Send via Email</a>
+                  <Button variant="primary" icon={<MessageCircle />} href="https://wa.me/923394249807?text=I want to submit documents for lawyer verification" target="_blank">Send Documents via WhatsApp</Button>
+                  <Button variant="outline" icon={<Mail />} href="mailto:afrazrai4457@gmail.com?subject=Lawyer Verification Documents">Send via Email</Button>
                 </div>
               )}
             </div>
@@ -523,7 +524,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
           {/* SETTINGS */}
           {activeTab === 'settings' && (
             <div className="ld-section">
-              <h3 className="ld-section__title">⚙️ Settings</h3>
+              <h3 className="ld-section__title">Settings</h3>
               <div className="ld-settings">
                 <div className="ld-settings__item">
                   <div>
@@ -554,17 +555,17 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                     <div className="ld-settings__label">Change Password</div>
                     <div className="ld-settings__sub">Update your login password</div>
                   </div>
-                  <button className="ld-btn ld-btn--outline ld-btn--sm" onClick={async () => {
+                  <Button variant="outline" onClick={async () => {
                     await supabase.auth.resetPasswordForEmail(user?.email || '')
                     alert('Password reset email sent!')
-                  }}>Reset Password</button>
+                  }}>Reset Password</Button>
                 </div>
                 <div className="ld-settings__item">
                   <div>
                     <div className="ld-settings__label">Support</div>
                     <div className="ld-settings__sub">Contact admin for help</div>
                   </div>
-                  <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ld-btn ld-btn--wa ld-btn--sm">💬 WhatsApp</a>
+                  <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp</Button>
                 </div>
               </div>
             </div>

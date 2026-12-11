@@ -1,4 +1,7 @@
 import React from 'react'
+import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardList, Copyright, FileText, Globe, House, Landmark, Laptop, Leaf, MessageCircle, Phone, Scale, ScrollText, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
 
 interface ServiceDetailProps {
   serviceKey: string
@@ -7,7 +10,7 @@ interface ServiceDetailProps {
 }
 
 const SERVICES_DATA: Record<string, {
-  icon: string
+  icon: LucideIcon
   title: string
   metaTitle: string
   metaDesc: string
@@ -19,7 +22,7 @@ const SERVICES_DATA: Record<string, {
   faq: { q: string; a: string }[]
 }> = {
   'tax-law': {
-    icon: '⚖️',
+    icon: Scale,
     title: 'Tax Law',
     metaTitle: 'Tax Law Services in Lahore | FBR Litigation | Rai & Associates',
     metaDesc: 'Expert tax law advisory and FBR litigation services in Lahore. Rai & Associates specializes in income tax, sales tax, and tax tribunal representation across Pakistan.',
@@ -51,7 +54,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'civil-litigation': {
-    icon: '🏛️',
+    icon: Landmark,
     title: 'Civil Litigation',
     metaTitle: 'Civil Litigation Lawyers in Lahore | Rai & Associates Law Firm',
     metaDesc: 'Professional civil litigation services in Lahore. Rai & Associates represents clients in property disputes, contract cases, money recovery, and all civil matters before Pakistani courts.',
@@ -83,7 +86,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'corporate-law': {
-    icon: '📋',
+    icon: ClipboardList,
     title: 'Corporate Law',
     metaTitle: 'Corporate Law Services Lahore | Company Registration | Rai & Associates',
     metaDesc: 'Expert corporate law services in Pakistan. Company registration with SECP, corporate governance, M&A, and compliance. Rai & Associates serves businesses across Lahore and Pakistan.',
@@ -115,7 +118,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'property-law': {
-    icon: '🏠',
+    icon: House,
     title: 'Property & Real Estate',
     metaTitle: 'Property Law Services Lahore | Title Disputes | Rai & Associates',
     metaDesc: 'Expert property and real estate legal services in Lahore. Title verification, mutation, property disputes, and real estate litigation. Rai & Associates protects your property rights.',
@@ -147,7 +150,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'family-law': {
-    icon: '👨‍👩‍👧',
+    icon: Users,
     title: 'Family Law',
     metaTitle: 'Family Law Lawyers Lahore | Divorce, Custody | Rai & Associates',
     metaDesc: 'Sensitive and professional family law services in Lahore. Divorce, child custody, maintenance, inheritance, and matrimonial disputes handled with care. Rai & Associates.',
@@ -179,7 +182,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'criminal-defense': {
-    icon: '🔏',
+    icon: ShieldCheck,
     title: 'Criminal Defense',
     metaTitle: 'Criminal Defense Lawyers Lahore | FIR & Bail | Rai & Associates',
     metaDesc: 'Strong criminal defense representation in Lahore. FIR response, bail applications, trial defense, and appeals. Rai & Associates fights for your rights in all criminal matters.',
@@ -211,7 +214,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'contract-drafting': {
-    icon: '📝',
+    icon: FileText,
     title: 'Contract Drafting',
     metaTitle: 'Contract Drafting Services Lahore | Legal Agreements | Rai & Associates',
     metaDesc: 'Professional contract drafting and review services in Lahore. MOUs, NDAs, sale agreements, employment contracts, and all commercial agreements. Rai & Associates.',
@@ -243,7 +246,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'constitutional-law': {
-    icon: '🌐',
+    icon: Globe,
     title: 'Constitutional Law',
     metaTitle: 'Constitutional Law & Writ Petitions Lahore | Rai & Associates',
     metaDesc: 'Expert constitutional law services in Pakistan. Writ petitions, fundamental rights enforcement, High Court and Supreme Court representation. Rai & Associates Lahore.',
@@ -275,7 +278,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'intellectual-property': {
-    icon: '™️',
+    icon: Copyright,
     title: 'Intellectual Property',
     metaTitle: 'Trademark & IP Registration Pakistan | Rai & Associates Lahore',
     metaDesc: 'Intellectual property services in Pakistan including trademark registration, copyright, and IPO matters. Protect your brand with Rai & Associates law firm in Lahore.',
@@ -307,7 +310,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'cybercrime-fia': {
-    icon: '🧑‍💻',
+    icon: Laptop,
     title: 'Cybercrime & FIA',
     metaTitle: 'Cybercrime Defense Lawyers Lahore | PECA | FIA | Rai & Associates',
     metaDesc: 'Expert cybercrime defense and FIA case representation in Pakistan. PECA 2016 defense, FIA notices, online harassment cases. Rai & Associates Lahore.',
@@ -339,7 +342,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'environmental-law': {
-    icon: '🌿',
+    icon: Leaf,
     title: 'Environmental Law',
     metaTitle: 'Environmental Law Services Pakistan | EPA | EIA | Rai & Associates',
     metaDesc: 'Environmental law advisory and litigation in Pakistan. EPA complaints, EIA compliance, environmental rights enforcement. Rai & Associates law firm Lahore.',
@@ -371,7 +374,7 @@ const SERVICES_DATA: Record<string, {
     ]
   },
   'revenue-law': {
-    icon: '📜',
+    icon: ScrollText,
     title: 'Revenue Law',
     metaTitle: 'Revenue Law & Land Records Punjab | Mutations | Rai & Associates',
     metaDesc: 'Expert revenue law services in Punjab. Land record disputes, mutation cancellation, fard verification, and revenue court representation. Rai & Associates Lahore.',
@@ -410,16 +413,16 @@ export default function ServiceDetail({ serviceKey, onBack, onContact }: Service
 
   return (
     <div className="svc-page">
+      <BackButton onClick={onBack}>Back to Services</BackButton>
       {/* Hero Banner */}
       <div className="svc-hero">
         <img src={service.image} alt={service.title} className="svc-hero__img" />
         <div className="svc-hero__overlay" />
         <div className="svc-hero__content">
-          <button className="svc-back" onClick={onBack}>← Back to Services</button>
-          <div className="svc-hero__icon">{service.icon}</div>
+          <div className="svc-hero__icon"><service.icon size={44} strokeWidth={1.5} /></div>
           <h1 className="svc-hero__title">{service.title}</h1>
           <p className="svc-hero__tagline">{service.tagline}</p>
-          <button className="ra-btn ra-btn--gold" onClick={onContact}>Get Free Consultation →</button>
+          <Button variant="primary" iconRight={<ArrowRight />} onClick={onContact}>Get Free Consultation</Button>
         </div>
       </div>
 
@@ -451,7 +454,7 @@ export default function ServiceDetail({ serviceKey, onBack, onContact }: Service
           <div className="svc-why__list">
             {service.whyUs.map((w, i) => (
               <div key={i} className="svc-why__item">
-                <span className="svc-why__check">✓</span>
+                <span className="svc-why__check"><Check size={16} aria-hidden="true" /></span>
                 <span>{w}</span>
               </div>
             ))}
@@ -470,13 +473,13 @@ export default function ServiceDetail({ serviceKey, onBack, onContact }: Service
 
         {/* CTA */}
         <div className="svc-cta">
-          <div className="svc-cta__icon">{service.icon}</div>
+          <div className="svc-cta__icon"><service.icon size={40} strokeWidth={1.5} /></div>
           <h2 className="svc-cta__title">Need Help with {service.title}?</h2>
           <p className="svc-cta__desc">Contact Rai & Associates for a free consultation. We are here to protect your rights.</p>
           <div className="svc-cta__actions">
-            <button className="ra-btn ra-btn--gold" onClick={onContact}>Book Free Consultation</button>
-            <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ra-btn ra-btn--wa">💬 WhatsApp Us</a>
-            <a href="tel:+923044840937" className="ra-btn ra-btn--call">📞 Call Now</a>
+            <Button variant="primary" onClick={onContact}>Book Free Consultation</Button>
+            <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
+            <Button variant="outline-light" icon={<Phone />} href="tel:+923044840937">Call Now</Button>
           </div>
         </div>
       </div>
@@ -490,7 +493,7 @@ function FAQItem({ q, a }: { q: string; a: string }) {
     <div className={`svc-faq__item ${open ? 'open' : ''}`}>
       <button className="svc-faq__q" onClick={() => setOpen(!open)}>
         <span>{q}</span>
-        <span className="svc-faq__arrow">{open ? '▲' : '▼'}</span>
+        <span className="svc-faq__arrow">{open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}</span>
       </button>
       {open && <div className="svc-faq__a">{a}</div>}
     </div>

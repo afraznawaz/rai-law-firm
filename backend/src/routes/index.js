@@ -11,7 +11,6 @@ import * as messages from '../controllers/messages.controller.js';
 import * as lawyers from '../controllers/lawyers.controller.js';
 import * as chat from '../controllers/chat.controller.js';
 import * as settings from '../controllers/settings.controller.js';
-import * as elibrary from '../controllers/elibrary.controller.js';
 import * as reviews from '../controllers/reviews.controller.js';
 import * as system from '../controllers/system.controller.js';
 
@@ -100,14 +99,6 @@ router.route('/chatbot-settings')
   .get(settings.getChatbotSettings)
   .put(admin, settings.updateChatbotSettings)
   .all(methodNotAllowed);
-
-// E-Library
-router.route('/elibrary').get(elibrary.listOrGetElibraryPost).all(methodNotAllowed);
-router.route('/elibrary-comments')
-  .get(elibrary.listElibraryComments)
-  .post(requireUser({ missing: 'Login required to comment', invalid: 'Invalid session' }), elibrary.createElibraryComment)
-  .all(methodNotAllowed);
-router.route('/proxy-pdf').get(elibrary.proxyPdf).all(methodNotAllowed);
 
 // Reviews
 router.route('/reviews').get(reviews.listReviews).all(methodNotAllowed);

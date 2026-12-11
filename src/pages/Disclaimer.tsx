@@ -1,3 +1,4 @@
+import { MapPin, MessageCircle, Phone } from 'lucide-react'
 export default function Disclaimer() {
   return (
     <div className="ra-legal-page">
@@ -23,9 +24,9 @@ export default function Disclaimer() {
             <h2>Contact for Legal Advice</h2>
             <div className="ra-legal-page__contact">
               <p><strong>RAI & Associates Law Firm</strong></p>
-              <p>📍 R&A Law Firm, 3-Fane Road, Tehreem Building, Lahore</p>
-              <p>📞 <a href="tel:+923044840937">+92 304 484 0937</a></p>
-              <p>💬 <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer">WhatsApp: +92 339 424 9807</a></p>
+              <p><MapPin size={16} aria-hidden="true" /> R&A Law Firm, 3-Fane Road, Tehreem Building, Lahore</p>
+              <p><Phone size={16} aria-hidden="true" /><a href="tel:+923044840937">+92 304 484 0937</a></p>
+              <p><MessageCircle size={16} aria-hidden="true" /><a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer">WhatsApp: +92 339 424 9807</a></p>
             </div>
           </section>
         </div>

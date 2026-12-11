@@ -1,5 +1,8 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
+import Button from '../components/ui/Button'
+import BackButton from '../components/ui/BackButton'
+import { ArrowRight, CircleCheck, Landmark, MapPin, MessageCircle, Phone, Plus, Scale, Search } from 'lucide-react'
 
 interface Lawyer {
   id: number
@@ -49,7 +52,7 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
     return (
       <div className="ll-detail">
         <div className="ll-detail__nav">
-          <button className="ll-back" onClick={() => setSelected(null)}>← Back to Lawyers</button>
+          <BackButton onClick={() => setSelected(null)} underNav>Back to Lawyers</BackButton>
         </div>
         <div className="ll-detail__wrap">
           <div className="ll-detail__hero">
@@ -68,14 +71,14 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
                 ))}
               </div>
               {selected.available_for_consultation && (
-                <div className="ll-detail__avail">✅ Available for Online Consultation</div>
+                <div className="ll-detail__avail"><CircleCheck size={16} aria-hidden="true" /> Available for Online Consultation</div>
               )}
             </div>
           </div>
           <div className="ll-detail__body">
             <div className="ll-detail__col">
               <div className="ll-detail__section">
-                <h3>📋 Professional Details</h3>
+                <h3>Professional Details</h3>
                 <div className="ll-detail__info-grid">
                   <div><span>Bar Council</span><strong>{selected.bar_council}</strong></div>
                   <div><span>Bar Reg. No.</span><strong>{selected.bar_number}</strong></div>
@@ -88,20 +91,16 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
               </div>
               {selected.bio && (
                 <div className="ll-detail__section">
-                  <h3>👤 About</h3>
+                  <h3>About</h3>
                   <p className="ll-detail__bio">{selected.bio}</p>
                 </div>
               )}
             </div>
             <div className="ll-detail__sidebar">
               <div className="ll-detail__contact-card">
-                <h3>📞 Get in Touch</h3>
-                <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ll-contact-btn ll-contact-btn--wa">
-                  💬 WhatsApp Consultation
-                </a>
-                <a href="tel:+923044840937" className="ll-contact-btn ll-contact-btn--call">
-                  📞 Call Office
-                </a>
+                <h3>Get in Touch</h3>
+                <Button variant="whatsapp" fullWidth icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Consultation</Button>
+                <Button variant="primary" fullWidth icon={<Phone />} href="tel:+923044840937">Call Office</Button>
                 <div className="ll-detail__note">Contact via RAI & Associates office for verified lawyer connections</div>
               </div>
             </div>
@@ -113,19 +112,19 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
 
   return (
     <div className="ll-page">
+      <BackButton onClick={onBack} underNav />
       <div className="ll-header">
-        <button className="ll-back" onClick={onBack}>← Back to Website</button>
         <div className="ll-header__text">
-          <h1 className="ll-header__title">⚖️ Lawyer Directory</h1>
+          <h1 className="ll-header__title">Lawyer Directory</h1>
           <p className="ll-header__sub">Find verified legal professionals registered with RAI & Associates network</p>
         </div>
-        <button className="ll-register-btn" onClick={onRegister}>+ Register as Lawyer</button>
+        <Button variant="primary" icon={<Plus />} onClick={onRegister}>Register as Lawyer</Button>
       </div>
 
       {/* Filters */}
       <div className="ll-filters">
         <div className="ll-search">
-          <span>🔍</span>
+          <span><Search size={16} aria-hidden="true" /></span>
           <input placeholder="Search by name or practice area..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select value={cityFilter} onChange={e => setCityFilter(e.target.value)}>
@@ -144,10 +143,10 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
         </div>
       ) : filtered.length === 0 ? (
         <div className="ll-empty">
-          <div className="ll-empty__icon">⚖️</div>
+          <div className="ll-empty__icon"><Scale size={44} strokeWidth={1.4} aria-hidden="true" /></div>
           <h3>No Lawyers Found</h3>
           <p>No verified lawyers match your search. Try different filters or be the first to register!</p>
-          <button className="ll-register-btn" onClick={onRegister}>Register as a Lawyer</button>
+          <Button variant="primary" onClick={onRegister}>Register as a Lawyer</Button>
         </div>
       ) : (
         <div className="ll-grid">
@@ -162,9 +161,9 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
                 <div className="ll-card__info">
                   <h3 className="ll-card__name">{l.full_name}</h3>
                   <p className="ll-card__desig">{l.designation || 'Advocate'} {l.current_firm ? `· ${l.current_firm}` : ''}</p>
-                  <p className="ll-card__city">📍 {l.city}</p>
+                  <p className="ll-card__city"><MapPin size={16} aria-hidden="true" /> {l.city}</p>
                 </div>
-                {l.available_for_consultation && <div className="ll-card__online" title="Available Online">🟢</div>}
+                {l.available_for_consultation && <div className="ll-card__online" title="Available Online"></div>}
               </div>
               <div className="ll-card__areas">
                 {(l.specialization || '').split(',').slice(0, 3).map((s, i) => (
@@ -172,10 +171,10 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
                 ))}
               </div>
               <div className="ll-card__meta">
-                <span>⚖️ {l.experience_years}+ yrs</span>
-                <span>🏛️ {(l.bar_council || '').replace(' Bar Council', '').replace(' Bar Association', '')}</span>
+                <span><Scale size={16} aria-hidden="true" /> {l.experience_years}+ yrs</span>
+                <span><Landmark size={16} aria-hidden="true" /> {(l.bar_council || '').replace(' Bar Council', '').replace(' Bar Association', '')}</span>
               </div>
-              <button className="ll-card__view">View Profile →</button>
+              <Button variant="secondary" iconRight={<ArrowRight />}>View Profile</Button>
             </div>
           ))}
         </div>

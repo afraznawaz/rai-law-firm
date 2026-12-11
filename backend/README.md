@@ -61,7 +61,7 @@ For the frontend to use the local API, create `.env.local` in the project root w
 
 `GET /health` returns `{ status: "ok", supabaseConfigured }` and is Railway's health check.
 
-"Auth" means a Supabase access token in `Authorization: Bearer <token>` whose email is in `ADMIN_EMAILS` (403 otherwise). Exceptions that accept any signed-in user: `/api/lawyer-dashboard` (the lawyer's own data) and posting `/api/elibrary-comments`.
+"Auth" means a Supabase access token in `Authorization: Bearer <token>` whose email is in `ADMIN_EMAILS` (403 otherwise). Exception that accepts any signed-in user: `/api/lawyer-dashboard` (the lawyer's own data).
 
 | Path | Methods (auth) |
 |---|---|
@@ -80,9 +80,6 @@ For the frontend to use the local API, create `.env.local` in the project root w
 | `/api/lawyer-dashboard` | GET `?action=profile/leads/stats/blogs`, PUT `action=profile/availability` (all auth) |
 | `/api/chat` | POST |
 | `/api/chatbot-settings` | GET; PUT (auth) |
-| `/api/elibrary` | GET |
-| `/api/elibrary-comments` | GET `?post_id=`; POST (auth) |
-| `/api/proxy-pdf` | GET `?url=` (allow-listed legal sites only) |
 | `/api/reviews` | GET |
 | `/api/google-reviews` | GET; POST `action=sync`, `action=manual_add` (auth) |
 | `/api/sitemap` | GET (XML) |
