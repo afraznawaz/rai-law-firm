@@ -15,9 +15,8 @@ backend/
       env.js               every environment variable in one place
       supabase.js          service-role Supabase client (+ throw-away client for sign-in)
       cors.js              origin allow-list from CORS_ORIGINS / CORS_ORIGIN_REGEX
-      firebase.js          verifies Firebase ID tokens for admin Google sign-in (see docs/FIREBASE_SETUP.md)
     middleware/
-      auth.js              requireUser() (Supabase token, lawyers) and requireAdmin() (Firebase Google or Supabase token + ADMIN_EMAILS)
+      auth.js              requireUser() / requireAdmin(): Supabase token (+ ADMIN_EMAILS for admin)
       errors.js            405 / 404 / 500 JSON handlers (no internal details in 500s)
       rateLimit.js         per-IP limits for login, public forms, chat, view counters
     routes/index.js        every /api/* route and the auth it needs

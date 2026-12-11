@@ -8,7 +8,7 @@ if (missing.length) {
 if (!env.adminEmails.length) {
   console.warn('[startup] ADMIN_EMAILS is empty: every admin endpoint will answer 403.');
 }
-console.log(`[startup] Admin sign-in: Google/Firebase ${env.firebaseProjectId ? 'on' : 'off (FIREBASE_PROJECT_ID not set)'}, Supabase password ${env.adminAllowSupabaseLogin ? 'on' : 'off'}`);
+console.log(`[startup] Admin API accepts: ${env.adminRequireGoogle ? 'Google sign-in only' : 'Google sign-in and email/password'}`);
 if (!env.corsOrigins.length && !env.corsOriginRegex) {
   console.warn('[startup] CORS_ORIGINS is empty: browsers on other domains (the Vercel frontend) will be blocked.');
 }

@@ -142,7 +142,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
 
         <div className="ld-sidebar__bottom">
           <a href="/" className="ld-sidebar__link"><span><Globe size={16} aria-hidden="true" /></span><span>View Website</span></a>
-          <button className="ld-sidebar__link ld-sidebar__logout" onClick={onLogout}><span><LogOut size={16} aria-hidden="true" /></span><span>Logout</span></button>
+          <button className="ld-sidebar__link ld-sidebar__logout" onClick={async () => { await supabase.auth.signOut(); onLogout() }}><span><LogOut size={16} aria-hidden="true" /></span><span>Logout</span></button>
         </div>
       </aside>
 

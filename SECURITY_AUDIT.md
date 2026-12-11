@@ -203,6 +203,7 @@ Status: ✅ fixed in Phase 1 · ⚙️ needs a settings change by the owner (no 
 - **Q-05** No automated tests or CI. Add a backend smoke test (the mock-Supabase approach used for this audit) and run `npm run check` + `npm run build` in GitHub Actions.
 - **Q-06** Lint: `npm run lint` reports pre-existing errors (e.g. `react-hooks/set-state-in-effect`) — fix gradually.
 - **Q-07** `chat.controller.js` sessions without `sessionId` all share the `'default'` bucket, so one heavy user can exhaust it for others; the IP limiter now covers abuse, so the session limit could be keyed by IP instead.
+- **Q-08** Lawyer data lives in two tables: registration writes `lawyer_profiles` (keyed by auth user id), while the lawyer dashboard and the admin "Lawyers" tab read `lawyers` (keyed by email). A newly registered and approved lawyer therefore sees an empty dashboard until a matching `lawyers` row exists. Unify on `lawyer_profiles` + `user_id` (also closes the email-matching part of SEC-12).
 
 ## 3. Implementation phases
 
@@ -210,10 +211,11 @@ Status: ✅ fixed in Phase 1 · ⚙️ needs a settings change by the owner (no 
 
 SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08, SEC-09, SEC-13 (path), SEC-14 (baseline). Plus owner actions for SEC-01 and SEC-11, which need no code.
 
-### Phase 2 — Medium/Low hardening + Firebase admin sign-in (branch `security/phase-2-hardening`)
+### Phase 2 — Medium/Low hardening + admin Google sign-in (branch `security/phase-2-hardening`)
 
 - **SEC-21**: removed the third-party recording/tracking scripts from `index.html`.
-- **SEC-01 / Firebase**: optional "Sign in with Google" for the admin, through Firebase Authentication. The backend verifies the Firebase ID token (`firebase-admin`, project id only, no secret) and requires a Google-verified email in `ADMIN_EMAILS`. The existing email/password admin login keeps working; set `ADMIN_ALLOW_SUPABASE_LOGIN=false` on Railway to turn it off once Google sign-in works. Lawyers stay on Supabase Auth. The button only appears when the `VITE_FIREBASE_*` variables are set, and the Firebase SDK is only downloaded on `/admin`. Setup: `docs/FIREBASE_SETUP.md`.
+- **SEC-01 / Google sign-in (Supabase Auth)**: optional "Sign in with Google" on `/admin` through Supabase's built-in Google provider (`signInWithOAuth`, redirect back to `/admin`), shown when `VITE_GOOGLE_SIGNIN=true`. Admin checks stay on Supabase: valid session, email in `ADMIN_EMAILS` and confirmed. `ADMIN_REQUIRE_GOOGLE=true` (Railway) makes the admin API accept only sessions created by Google sign-in (read from the token's signed `amr` claim), so a stolen admin password stops working. Setup: `docs/GOOGLE_SIGNIN_SETUP.md`.
+- **Supabase Auth fix (lawyers)**: lawyer login ran on the server but the browser never stored the session, so the lawyer dashboard always loaded empty and the token never refreshed. The login now hands the session to the Supabase client (`setSession`), and dashboard logout signs out of Supabase.
 - **SEC-10**: blog bodies sanitized with DOMPurify (formatting kept, scripts and event handlers stripped).
 - **SEC-12**: lawyer registration validates email, password (8+), CNIC format and field lengths; a failed profile insert deletes the new login so the lawyer can retry; an already-registered email gets the same answer as a new one (no account discovery).
 - **SEC-13**: uploads accept only JPG, PNG, GIF, WebP, AVIF and PDF, recognised by their first bytes; SVG/HTML refused; Content-Type set by the server; no overwrite.
@@ -224,7 +226,7 @@ SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08, SEC-09, SEC-13 (path), S
 - **SEC-18**: `sharp` (unused) removed, `npm audit fix`: 0 advisories in both trees.
 - **SEC-19**: `supabase/security-phase2.sql` adds a trigger that sets the comment author from the signed-in account.
 
-Owner steps: run `supabase/security-phase2.sql`; for Google sign-in follow `docs/FIREBASE_SETUP.md`.
+Owner steps: run `supabase/security-phase2.sql`; for Google sign-in follow `docs/GOOGLE_SIGNIN_SETUP.md`.
 
 ### Phase 3 — Maintainability (needs approval)
 
@@ -256,11 +258,12 @@ Not testable here: real Supabase, Railway and Vercel behaviour (no credentials i
 
 ## 5. Phase 2 verification
 
-Same mock-Supabase setup, `NODE_ENV=production`, `FIREBASE_PROJECT_ID` set:
+Same mock-Supabase setup, `NODE_ENV=production`:
 
 | Check | Result |
 |---|---|
-| Forged Firebase-style token (bad signature) on an admin route → 401; Supabase admin token → 200; lawyer token → 403; header without `Bearer ` → 401 | pass |
+| Admin API with `ADMIN_REQUIRE_GOOGLE` unset: password session → 200, Google session → 200, unconfirmed email → 403. With `ADMIN_REQUIRE_GOOGLE=true`: password session → 403 "Please sign in with Google", Google session → 200 | pass |
+| Supabase admin token → 200; lawyer token → 403; header without `Bearer ` → 401 | pass |
 | Contact: bad email / bad phone / message > 5,000 chars → 400 with a readable message; valid → 201 | pass |
 | Booking: bad date → 400; valid → 201; unique-index race → 409 with the usual "slot already booked" text | pass |
 | Booking/lawyer status outside the allowed list → 400; normal approve/cancel → 200 | pass |
@@ -269,7 +272,7 @@ Same mock-Supabase setup, `NODE_ENV=production`, `FIREBASE_PROJECT_ID` set:
 | Upload: SVG → 400; GIF → stored as `.gif` with server-set type; PNG named `.jpg` with `folder=../x` → stored as `uploads/….png` | pass |
 | `/api/migrate` → 404; `npm run check` 22/22 routes | pass |
 | `npm audit` (frontend, backend): 0 vulnerabilities | pass |
-| `npm run build` passes; Firebase SDK is not in the main bundle | pass |
+| `npm run build` passes (no new dependencies besides DOMPurify) | pass |
 | `npm run lint`: identical problem list to Phase 1 (no new problems) | pass |
 
-Not testable here: a real Google sign-in (needs your Firebase project), real Supabase/Railway/Vercel, and how existing blog posts look after sanitizing (normal text and bold are unchanged; only scripts/event handlers are removed).
+Not testable here: a real Google sign-in (needs the Google provider enabled in your Supabase project), real Supabase/Railway/Vercel, and how existing blog posts look after sanitizing (normal text and bold are unchanged; only scripts/event handlers are removed).
