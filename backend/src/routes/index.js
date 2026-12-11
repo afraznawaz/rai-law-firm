@@ -113,6 +113,5 @@ router.route('/google-reviews')
 // System
 router.route('/sitemap').get(system.sitemap).all(methodNotAllowed);
 router.route('/upload').post(admin, uploadParser.any(), system.upload).all(methodNotAllowed);
-router.route('/migrate').post(system.migrate).all(methodNotAllowed);
 
 export default router;

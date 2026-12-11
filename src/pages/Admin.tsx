@@ -18,6 +18,8 @@ const EMPTY_CERT = { title:'', description:'', image_url:'', issued_by:'', issue
 const EMPTY_NEWS = { title:'', description:'', image_url:'', event_date:'', category:'News', published:true }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+// Show "Sign in with Google" only once the Google provider is enabled in Supabase.
+const GOOGLE_SIGNIN = import.meta.env.VITE_GOOGLE_SIGNIN === 'true'
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9\s-]/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').trim()
 
 function getYouTubeId(url: string) {
@@ -106,6 +108,15 @@ function Login({ onLogin }: { onLogin: (u: any) => void }) {
       setLoading(false)
     } else onLogin(data.user)
   }
+  // Supabase Google sign-in: goes to Google and comes back to /admin signed in.
+  const google = async () => {
+    setLoading(true); setErr('')
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/admin`, queryParams: { prompt: 'select_account' } },
+    })
+    if (error) { setErr(error.message); setLoading(false) }
+  }
   return (
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'linear-gradient(135deg,#0a2a12,#0d3d1e,#155a2e)', padding:24 }}>
       <div style={{ background:'#fff', borderRadius:16, padding:'44px 38px', width:'100%', maxWidth:400, boxShadow:'0 20px 60px rgba(0,0,0,.3)', textAlign:'center' }}>
@@ -118,6 +129,7 @@ function Login({ onLogin }: { onLogin: (u: any) => void }) {
           {err && <div style={{ padding:'9px 12px', background:'#fff0f0', border:'1px solid #fcc', color:'#c00', fontSize:'0.83rem', borderRadius:6, marginBottom:12 }}>{err}</div>}
           <Button type="submit" variant="primary" fullWidth disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</Button>
         </form>
+        {GOOGLE_SIGNIN && <div style={{ marginTop:10 }}><Button variant="outline" fullWidth disabled={loading} onClick={google}>Sign in with Google</Button></div>}
         <div style={{ marginTop:16, display:'flex', justifyContent:'center' }}><Button variant="outline" icon={<ArrowLeft />} href="/">Back to Website</Button></div>
       </div>
     </div>
@@ -496,8 +508,9 @@ export default function Admin() {
     supabase.auth.getSession().then(({ data: { session } }: any) => {
       setUser(session?.user ?? null)
       setToken(session?.access_token ?? '')
-      if (!session) { /* try auto-login with demo account */ }
     })
+    // Also fires after the Google redirect and on every token refresh, so the
+    // API always gets a current token.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, s: any) => {
       setUser(s?.user ?? null)
       setToken(s?.access_token ?? '')

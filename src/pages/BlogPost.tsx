@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import Button from '../components/ui/Button'
@@ -31,10 +32,12 @@ interface Post {
 
 function renderContent(text: string) {
   if (!text) return ''
-  return text.split('\n\n').map((para, i) => {
+  const out = text.split('\n\n').map((para, i) => {
     const html = para.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')
     return `<p>${html}</p>`
   }).join('')
+  // Posts may contain admin-written HTML: keep formatting, strip scripts and event handlers.
+  return DOMPurify.sanitize(out, { ADD_ATTR: ['target'] })
 }
 
 export default function BlogPost({ slug, onBack }: { slug: string; onBack: () => void }) {

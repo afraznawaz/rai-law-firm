@@ -37,6 +37,10 @@ export const env = {
   adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
 
   uploadMaxMb: Number(process.env.UPLOAD_MAX_MB) || 25,
+
+  // "true": admin endpoints only accept sessions from Supabase's Google sign-in,
+  // not email/password. Turn on after Google sign-in has been set up and tested.
+  adminRequireGoogle: (process.env.ADMIN_REQUIRE_GOOGLE || '').toLowerCase() === 'true',
 };
 
 export function missingRequiredEnv() {

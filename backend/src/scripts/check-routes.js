@@ -6,7 +6,7 @@ import router from '../routes/index.js';
 const EXPECTED = [
   'article-views', 'blog-articles', 'blog-post', 'blog', 'bookings', 'caselaws', 'cases',
   'certificates', 'chat', 'chatbot-settings', 'contact',
-  'google-reviews', 'lawyer-auth', 'lawyer-dashboard', 'lawyers', 'messages', 'migrate',
+  'google-reviews', 'lawyer-auth', 'lawyer-dashboard', 'lawyers', 'messages',
   'news-events', 'news', 'reviews', 'sitemap', 'slots', 'upload',
 ];
 
