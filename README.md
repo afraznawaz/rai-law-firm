@@ -32,6 +32,15 @@ Sign in at `/admin` with an account listed in the backend's `ADMIN_EMAILS`. Othe
 | Case Records | Memberships & Case Record (Case Laws) | `case_records` | `/api/case-records` |
 | Certificate Gallery | Certificate Gallery | `certificates` | `/api/certificates` |
 | News & Events | News & Events | `news_events_v2` | `/api/news-events` |
+| FAQ | FAQ | `faqs` | `/api/faqs` |
+| Client Reviews | Client Reviews | `reviews` | `/api/reviews` |
+| Google Reviews | (Google reviews list) | `google_reviews` | `/api/google-reviews` |
+| Lawyer Directory | Lawyer Directory (approve, reject, suspend registrations) | `lawyer_profiles` | `/api/lawyer-auth` |
+| Lawyer Accounts | Lawyer dashboard access | `lawyers` | `/api/lawyers` |
+| Legal Portals | Official Legal Portals | `legal_portals` | `/api/legal-portals` |
+| Chat Assistant | "Ask RAI AI" chat (on/off, greeting) | `chatbot_settings` | `/api/chatbot-settings` |
+
+The panel opens on a Dashboard with counts for every section (`/api/admin-stats`), plus the Messages inbox.
 
 Every section supports create, edit, publish/unpublish and delete; public pages only ever receive
 published items. Blogs and Legal Articles use a rich editor (headings, formatting, lists, quotes, links,
@@ -45,7 +54,9 @@ into the public `media` bucket.
 **Upgrading an existing database:** run [supabase/migrations/20261215_admin_cms.sql](supabase/migrations/20261215_admin_cms.sql)
 once in the SQL Editor. It adds the new columns and tables and copies the memberships, case records and
 certificate gallery that used to be hard-coded in the frontend into the database, so the pages look the
-same right after the upgrade. It is safe to run again.
+same right after the upgrade. Then run [supabase/migrations/20261216_admin_cms_more.sql](supabase/migrations/20261216_admin_cms_more.sql)
+the same way: it adds the FAQ and Legal Portals tables (seeded with the questions and portals that used to be
+hard-coded), lets client reviews be hidden and ordered, and prepares the chat settings row. Both are safe to run again.
 
 ## Local development
 

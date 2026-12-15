@@ -70,9 +70,11 @@ For the frontend to use the local API, create `.env.local` in the project root w
 | `/api/blog`, `/api/blog-articles`, `/api/memberships`, `/api/case-records`, `/api/certificates`, `/api/news-events` | Admin CMS content. GET lists published items (blogs/articles: also `published_at` reached); `?id=` / `?slug=` one item; `?admin=1` includes drafts and requires auth. POST, PUT (partial, by `id`), DELETE (by `id`) (auth). Bodies are validated (400 with `fields`), duplicate slugs give 409. See `controllers/cms.controller.js`. |
 | `/api/blog-post` | GET `?slug=` |
 | `/api/admin-session` | GET (auth): confirms the token belongs to an admin |
+| `/api/admin-stats` | GET (auth): counts for the admin dashboard |
+| `/api/faqs`, `/api/legal-portals` | GET (published; `?admin=1` all, auth); POST, PUT, DELETE (auth) |
 | `/api/article-views` | POST |
 | `/api/bookings` | POST; GET, PUT, DELETE (auth) |
-| `/api/slots` | GET; POST, PUT, DELETE (auth) |
+| `/api/slots` | GET (`?date=YYYY-MM-DD` gives that day's times with availability); POST, PUT, DELETE (auth) |
 | `/api/cases`, `/api/news` | Older tables, no longer used by the admin panel. GET (`?admin=1` lists unpublished, auth); POST, PUT, DELETE (auth) |
 | `/api/caselaws` | GET; POST, DELETE (auth) |
 | `/api/contact` | POST |
@@ -82,8 +84,8 @@ For the frontend to use the local API, create `.env.local` in the project root w
 | `/api/lawyer-dashboard` | GET `?action=profile/leads/stats/blogs`, PUT `action=profile/availability` (all auth) |
 | `/api/chat` | POST |
 | `/api/chatbot-settings` | GET; PUT (auth) |
-| `/api/reviews` | GET |
-| `/api/google-reviews` | GET; POST `action=sync`, `action=manual_add` (auth) |
+| `/api/reviews` | GET (published; `?admin=1` all, auth); POST, PUT, DELETE (auth) |
+| `/api/google-reviews` | GET; POST `action=sync`, `action=manual_add` (auth); DELETE (auth) |
 | `/api/sitemap` | GET (XML) |
 | `/api/upload` | POST multipart `?folder=` (auth): images, MP4/WebM/MOV video or PDF → `{ url, type, name, size }` |
 | `/api/migrate` | POST with `x-migrate-secret` header |

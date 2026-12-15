@@ -2,12 +2,13 @@ import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 import Button from '../components/ui/Button'
-import { FileText, Inbox, Scale, Award, Newspaper, ArrowLeft, Trash2, Mail, Check, Pause, Eye, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert } from 'lucide-react'
+import { FileText, Inbox, Scale, Award, Newspaper, ArrowLeft, Trash2, Mail, Check, Pause, Eye, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert, LayoutDashboard, HelpCircle, Link2, MessageSquareQuote, Star, Users, Bot, Menu, X } from 'lucide-react'
 import { S } from './admin/styles'
 import { checkAdmin } from './admin/api'
 import ArticleManager from './admin/ArticleManager'
 import CollectionManager from './admin/CollectionManager'
-import { BLOG, ARTICLES, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS } from './admin/sections'
+import { BLOG, ARTICLES, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
+import { Dashboard, GoogleReviewsSection, DirectorySection, ChatbotSection } from './admin/OpsSections'
 import '../styles/cms.css'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -19,17 +20,26 @@ const GOOGLE_SIGNIN = import.meta.env.VITE_GOOGLE_SIGNIN === 'true'
 
 // ─── Sidebar nav items ────────────────────────────────────────────────────────
 const NAV = [
+  { key: 'dashboard',    icon: <LayoutDashboard size={18} />, label: 'Dashboard' },
   { group: 'Knowledge' },
   { key: 'blog',         icon: <FileText size={18} />,  label: 'Blogs' },
   { key: 'articles',     icon: <BookOpen size={18} />,  label: 'Legal Articles' },
+  { key: 'faq',          icon: <HelpCircle size={18} />, label: 'FAQ' },
   { group: 'Our Work' },
   { key: 'memberships',  icon: <IdCard size={18} />,    label: 'Memberships' },
   { key: 'case-records', icon: <Gavel size={18} />,     label: 'Case Records' },
   { key: 'certs',        icon: <Award size={18} />,     label: 'Certificate Gallery' },
   { key: 'news',         icon: <Newspaper size={18} />, label: 'News & Events' },
-  { group: 'Inbox' },
+  { group: 'Clients' },
   { key: 'messages',     icon: <Inbox size={18} />,     label: 'Messages' },
-  { key: 'lawyers',      icon: <Scale size={18} />,     label: 'Lawyers' },
+  { key: 'reviews',      icon: <MessageSquareQuote size={18} />, label: 'Client Reviews' },
+  { key: 'google-reviews', icon: <Star size={18} />,    label: 'Google Reviews' },
+  { group: 'Lawyers' },
+  { key: 'directory',    icon: <Users size={18} />,     label: 'Lawyer Directory' },
+  { key: 'lawyers',      icon: <Scale size={18} />,     label: 'Lawyer Accounts' },
+  { group: 'Website' },
+  { key: 'portals',      icon: <Link2 size={18} />,     label: 'Legal Portals' },
+  { key: 'chatbot',      icon: <Bot size={18} />,       label: 'Chat Assistant' },
 ] as const
 
 // ─── Login ────────────────────────────────────────────────────────────────────
@@ -129,7 +139,7 @@ function LawyersSection({ token }: { token: string }) {
   const pending = lawyers.filter(l => l.status === 'pending').length
   return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>Lawyers</h1><p style={S.hSub}>{lawyers.length} registered · <span style={{ color:'#ca8a04', fontWeight:700 }}>{pending} pending approval</span></p></div></div>
+      <div style={S.hdr}><div><h1 style={S.hTitle}>Lawyer Accounts</h1><p style={S.hSub}>Approved accounts can see client leads in the lawyer dashboard · {lawyers.length} registered · <span style={{ color:'#ca8a04', fontWeight:700 }}>{pending} pending approval</span></p></div></div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : lawyers.length === 0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No lawyers registered yet</div> : lawyers.map(l => (
         <div key={l.id} style={{ ...S.card, borderLeft:`3px solid ${l.status==='approved'?'#16a34a':l.status==='pending'?'#ca8a04':'#dc2626'}` }}>
           <div style={S.row}>
@@ -184,9 +194,11 @@ export default function Admin() {
   const [accessErr, setAccessErr] = useState('')
   const [section, setSection] = useState<SectionKey>(() => {
     const h = window.location.hash.slice(1)
-    return (NAV.some(n => 'key' in n && n.key === h) ? h : 'blog') as SectionKey
+    return (NAV.some(n => 'key' in n && n.key === h) ? h : 'dashboard') as SectionKey
   })
   const [unreadCount, setUnreadCount] = useState(0)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const go = (key: string) => { setSection(key as SectionKey); setMenuOpen(false); window.scrollTo({ top: 0 }) }
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }: any) => {
@@ -242,15 +254,22 @@ export default function Admin() {
 
   return (
     <div style={S.root} className="cms-root">
-      {/* Sidebar */}
-      <aside style={S.sidebar} className="cms-sidebar">
+      {/* Mobile top bar */}
+      <div className="cms-topbar">
+        <button type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(o => !o)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
+        <span>Admin CMS</span>
+      </div>
+      {menuOpen && <div className="cms-scrim" onClick={() => setMenuOpen(false)} />}
+
+      {/* Sidebar: fixed to the viewport, full height, thin gold edge */}
+      <aside style={S.sidebar} className={`cms-sidebar${menuOpen ? ' open' : ''}`}>
         <div style={S.sLogo}>
           <img src="/uploads/upload_1.PNG" alt="RAI" style={S.sLogoImg} />
           <span style={S.sLogoTxt}>Admin CMS</span>
         </div>
         <nav style={S.sNav} aria-label="Admin sections">
           {NAV.map(n => 'group' in n ? <div key={n.group} className="cms-nav-group">{n.group}</div> : (
-            <button key={n.key} style={{ ...S.sLink, ...(section===n.key ? S.sLinkA : {}) }} aria-current={section === n.key ? 'page' : undefined} onClick={() => setSection(n.key)}>
+            <button key={n.key} style={{ ...S.sLink, ...(section===n.key ? S.sLinkA : {}) }} className={section === n.key ? 'cms-nav-active' : undefined} aria-current={section === n.key ? 'page' : undefined} onClick={() => go(n.key)}>
               <span>{n.icon}</span>
               <span>{n.label}</span>
               {n.key==='messages' && unreadCount > 0 && <span style={{ marginLeft:'auto', background:'#ef4444', color:'#fff', borderRadius:10, fontSize:'0.7rem', padding:'1px 7px', fontWeight:700 }}>{unreadCount}</span>}
@@ -266,14 +285,21 @@ export default function Admin() {
 
       {/* Main Content */}
       <main style={S.main} className="cms-main">
+        {section === 'dashboard'    && <Dashboard token={token} email={user.email} onGo={go} />}
         {section === 'blog'         && <ArticleManager key="blog" token={token} config={BLOG} />}
         {section === 'articles'     && <ArticleManager key="articles" token={token} config={ARTICLES} />}
+        {section === 'faq'          && <CollectionManager key="faq" token={token} config={FAQS} />}
         {section === 'memberships'  && <CollectionManager key="memberships" token={token} config={MEMBERSHIPS} />}
         {section === 'case-records' && <CollectionManager key="case-records" token={token} config={CASE_RECORDS} />}
         {section === 'certs'        && <CollectionManager key="certs" token={token} config={CERTIFICATES} />}
         {section === 'news'         && <CollectionManager key="news" token={token} config={NEWS} />}
         {section === 'messages'     && <MessagesSection token={token} />}
+        {section === 'reviews'      && <CollectionManager key="reviews" token={token} config={REVIEWS} />}
+        {section === 'google-reviews' && <GoogleReviewsSection token={token} />}
+        {section === 'directory'    && <DirectorySection token={token} />}
         {section === 'lawyers'      && <LawyersSection  token={token} />}
+        {section === 'portals'      && <CollectionManager key="portals" token={token} config={PORTALS} />}
+        {section === 'chatbot'      && <ChatbotSection token={token} />}
       </main>
     </div>
   )

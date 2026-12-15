@@ -69,34 +69,6 @@ const PAGE_GROUPS: { title: string; items: { key: PageKey; label: string; desc: 
   ] },
 ]
 
-const IMPORTANT_LINKS = [
-  { name: 'FBR', full: 'Federal Board of Revenue', url: 'https://www.fbr.gov.pk', desc: 'Tax filing, NTN, ATL status', color: '#1a5276' },
-  { name: 'SECP', full: 'Securities & Exchange Commission', url: 'https://www.secp.gov.pk', desc: 'Company registration & compliance', color: '#1e8449' },
-  { name: 'PRA', full: 'Punjab Revenue Authority', url: 'https://pra.punjab.gov.pk', desc: 'Punjab sales tax portal', color: '#6e2fa0' },
-  { name: 'SRB', full: 'Sindh Revenue Board', url: 'https://srb.gos.pk', desc: 'Sindh sales tax services', color: '#b7950b' },
-  { name: 'KPRA', full: 'KP Revenue Authority', url: 'https://kpra.kp.gov.pk', desc: 'KPK sales tax portal', color: '#1a5276' },
-  { name: 'BRA', full: 'Balochistan Revenue Authority', url: 'https://bra.gob.pk', desc: 'Balochistan revenue services', color: '#922b21' },
-  { name: 'NADRA', full: 'National Database & Registration Authority', url: 'https://www.nadra.gov.pk', desc: 'CNIC, NICOP, Pakistan Origin Card', color: '#1e8449' },
-  { name: 'IPO', full: 'Intellectual Property Organization', url: 'https://ipo.gov.pk', desc: 'Trademark & patent registration', color: '#6e2fa0' },
-  { name: 'PLRA', full: 'Punjab Land Records Authority', url: 'https://www.plra.punjab.gov.pk', desc: 'Land records & fard verification', color: '#b7950b' },
-  { name: 'LHC', full: 'Lahore High Court', url: 'https://lhc.gov.pk', desc: 'Case status & cause lists', color: '#922b21' },
-  { name: 'SCP', full: 'Supreme Court of Pakistan', url: 'https://www.supremecourt.gov.pk', desc: 'Apex court case information', color: '#1a5276' },
-  { name: 'FIA', full: 'Federal Investigation Agency', url: 'https://www.fia.gov.pk', desc: 'Cybercrime & FIA matters', color: '#1e8449' },
-]
-
-const FAQS = [
-  { q: 'Do you work with individuals and corporations?', a: 'Yes. We advise individuals, AOPs, SMEs, and large corporate groups across Pakistan. From salaried persons to multinational companies, we tailor our services to your specific needs.' },
-  { q: 'Can you represent us for FBR notices and appeals?', a: 'Absolutely. We prepare detailed replies, represent clients during audits, and handle appeals before Commissioner Inland Revenue, ATIR, High Court, and Supreme Court.' },
-  { q: 'How quickly can you review a tax notice?', a: 'Initial notice review is usually completed within 24 to 48 hours, depending on document completeness and urgency. We prioritize time-sensitive matters.' },
-  { q: 'Do you handle provincial sales tax matters?', a: 'Yes. We handle registration, filing, notices, and compliance support for PRA (Punjab), SRB (Sindh), KPRA (KPK), and BRA (Balochistan) matters.' },
-  { q: 'Can you help with ATL status restoration?', a: 'Yes. We review the reason for exclusion from the Active Taxpayers List, correct filing gaps, and process the required steps for ATL restoration with FBR.' },
-  { q: 'Do you support company registration and SECP filings?', a: 'Yes. We provide end-to-end SECP support including incorporations, SMC formation, changes in directors/shareholding, statutory filings, and corporate governance documentation.' },
-  { q: 'Can your team assist overseas Pakistanis?', a: 'Yes. We advise overseas Pakistanis on filing obligations, NICOP/POC matters, property-related tax concerns, inheritance issues, and legal representation in Pakistan.' },
-  { q: 'What documents should I prepare before consultation?', a: 'Please share your NTN details, recent tax returns, any FBR/court notices, business profile, and relevant bank or withholding records. This helps us give you precise advice.' },
-  { q: 'Do you handle cybercrime and FIA cases?', a: 'Yes. Rai Afraz specializes in FIA cybercrime defense under PECA 2016. We handle complaints, pre-arrest bail, trial defense, and appeals in cybercrime matters.' },
-  { q: 'What are your consultation charges?', a: 'We offer a free initial consultation. Detailed advisory and representation fees are discussed transparently based on the nature and complexity of your matter.' },
-]
-
 const TRUST_REASONS: { icon: LucideIcon; title: string; desc: string }[] = [
   { icon: Scale, title: 'Specialized Tax Expertise', desc: 'Member of Lahore Tax Bar Association with deep expertise in FBR disputes, tax tribunals, and income tax litigation.' },
   { icon: Landmark, title: 'High Court Experience', desc: 'Extensive experience before Lahore High Court and Supreme Court of Pakistan on constitutional, tax, and civil matters.' },
@@ -242,6 +214,10 @@ export default function App() {
   const [googleLoading, setGoogleLoading] = useState(true)
   const [reviewTab, setReviewTab] = useState<'google' | 'clients'>('google')
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  // FAQ answers and Official Legal Portals are managed in /admin.
+  const [faqs, setFaqs] = useState<{ id: number; question: string; answer: string }[] | null>(null)
+  const [portals, setPortals] = useState<{ id: number; name: string; full_name: string | null; url: string; description: string | null; color: string }[] | null>(null)
+  const [extrasError, setExtrasError] = useState(false)
   const [openService, setOpenService] = useState<number | null>(null)
   const [activeServicePage, setActiveServicePage] = useState<string | null>(null)
 
@@ -250,6 +226,11 @@ export default function App() {
     fetch(apiUrl('/api/reviews')).then(r => r.json()).then(d => { setReviews(Array.isArray(d) ? d : []); setReviewsLoading(false) }).catch(() => setReviewsLoading(false))
     fetch(apiUrl('/api/google-reviews')).then(r => r.json()).then(d => { setGoogleReviews(Array.isArray(d.reviews) ? d.reviews : []); setGoogleLoading(false) }).catch(() => setGoogleLoading(false))
   }, [])
+
+  useEffect(() => {
+    if (subPage === 'faq' && faqs === null) fetch(apiUrl('/api/faqs')).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => setFaqs(Array.isArray(d) ? d : [])).catch(() => { setExtrasError(true); setFaqs([]) })
+    if (subPage === 'resources' && portals === null) fetch(apiUrl('/api/legal-portals')).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => setPortals(Array.isArray(d) ? d : [])).catch(() => { setExtrasError(true); setPortals([]) })
+  }, [subPage, faqs, portals])
 
   useEffect(() => {
     if (reviews.length === 0) return
@@ -972,28 +953,25 @@ export default function App() {
               <div className="ra-divider ra-divider--center" />
               <p className="ra-section__subtitle">Answers to the most common legal questions in Pakistan</p>
             </div>
+            {faqs === null ? (
+              <div className="ra-reviews__loading">{[1,2,3].map(i => <div key={i} className="ra-reviews__skeleton" />)}</div>
+            ) : faqs.length === 0 ? (
+              <p className="ra-section__subtitle" style={{ textAlign: 'center' }}>{extrasError ? 'Could not load the questions right now. Please try again later.' : 'No questions have been published yet.'}</p>
+            ) : (
             <div className="ra-faq__grid">
-              {[
-                { q: 'What is the best law firm in Lahore for tax cases?', a: 'RAI & Associates Law Firm is one of Lahore\'s most trusted law firms for tax cases. Led by Advocate Rai Afraz, a member of the Lahore Tax Bar Association (Punjab Bar Reg. No. 144840), the firm specializes in FBR tax disputes, income tax appeals, and sales tax litigation before all tax tribunals and courts in Pakistan.' },
-                { q: 'How do I respond to an FBR tax notice?', a: 'Do NOT ignore any FBR notice. Contact a tax lawyer immediately. RAI & Associates specializes in responding to FBR notices under Section 114, 122, and 176 of the Income Tax Ordinance. Call Advocate Rai Afraz at 0304-4840937 for urgent tax notice assistance.' },
-                { q: 'Can RAI & Associates help with FIA cybercrime cases?', a: 'Yes. RAI & Associates specializes in FIA cybercrime defense under PECA 2016. We handle online harassment, digital fraud, social media cases, PECA Section 19 & 20 cases, and all FIA Cybercrime Wing matters across Pakistan.' },
-                { q: 'How to register a trademark in Pakistan?', a: 'Trademark registration is done through IPO Pakistan. RAI & Associates handles the complete process — trademark search, classification, TM-1 application filing, examination response, and registration certificate. Contact us at 0304-4840937 for a free consultation.' },
-                { q: 'Where is RAI & Associates Law Firm located?', a: 'RAI & Associates has two offices in Lahore: (1) R&A Law Firm, 3-Fane Road, Tehreem Building, near Lahore High Court; (2) Tax Consultancy Office, near Eiffel Tower, Bahria Town, Lahore. Call: 0304-4840937 or WhatsApp: 03394249807.' },
-                { q: 'What legal services does RAI & Associates offer?', a: 'We offer: Tax Law & FBR disputes, FIA Cybercrime defense, Corporate Law & SECP registration, Trademark & IP registration, Civil Litigation, Family Law & divorce, Criminal defense, Constitutional Law & writ petitions, Revenue Law, Property disputes, Environmental Law, and Labour Law.' },
-                { q: 'How to get bail in a criminal case in Pakistan?', a: 'Contact RAI & Associates immediately after arrest. We apply for pre-arrest bail (anticipatory bail) before arrest or post-arrest bail after. Bail applications are filed in the Sessions Court or High Court depending on the offense. Call 0304-4840937 for urgent criminal matters.' },
-                { q: 'How to file a writ petition in Lahore High Court?', a: 'A writ petition under Article 199 of the Constitution is filed when a fundamental right is violated or a public authority acts illegally. RAI & Associates has extensive experience filing writ petitions in the Lahore High Court for illegal detention, service matters, and government authority abuse.' },
-              ].map((item, i) => (
-                <div key={i} className="ra-faq__item">
+              {faqs.map(f => ({ q: f.question, a: f.answer, id: f.id })).map((item) => (
+                <div key={item.id} className="ra-faq__item">
                   <button className="ra-faq__q" onClick={e => { const el = e.currentTarget.nextElementSibling as HTMLElement; el.style.display = el.style.display === 'none' ? 'block' : 'none'; e.currentTarget.classList.toggle('open') }}>
                     <span>{item.q}</span>
                     <span className="ra-faq__arrow"><ChevronDown size={18} /></span>
                   </button>
                   <div className="ra-faq__a" style={{display:'none'}}>
-                    <p>{item.a}</p>
+                    <p style={{ whiteSpace: 'pre-line' }}>{item.a}</p>
                   </div>
                 </div>
               ))}
             </div>
+            )}
           </div>
         </section>
         </>
@@ -1010,16 +988,22 @@ export default function App() {
               <div className="ra-divider ra-divider--center" />
               <p className="ra-section__subtitle">Direct access to Pakistan's key legal and regulatory portals</p>
             </div>
+            {portals === null ? (
+              <div className="ra-reviews__loading">{[1,2,3].map(i => <div key={i} className="ra-reviews__skeleton" />)}</div>
+            ) : portals.length === 0 ? (
+              <p className="ra-section__subtitle" style={{ textAlign: 'center' }}>{extrasError ? 'Could not load the portals right now. Please try again later.' : 'No portals have been published yet.'}</p>
+            ) : (
             <div className="ra-links__grid">
-              {IMPORTANT_LINKS.map((l, i) => (
-                <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className="ra-link-card" style={{'--lc': l.color} as React.CSSProperties}>
+              {portals.map(l => (
+                <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" className="ra-link-card" style={{'--lc': l.color} as React.CSSProperties}>
                   <div className="ra-link-card__name">{l.name}</div>
-                  <div className="ra-link-card__full">{l.full}</div>
-                  <div className="ra-link-card__desc">{l.desc}</div>
+                  <div className="ra-link-card__full">{l.full_name}</div>
+                  <div className="ra-link-card__desc">{l.description}</div>
                   <div className="ra-link-card__arrow"><ArrowRight size={18} /></div>
                 </a>
               ))}
             </div>
+            )}
           </div>
         </section>
         </>

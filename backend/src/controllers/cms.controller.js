@@ -103,6 +103,42 @@ export const RESOURCES = {
     },
     order: [['event_date', false], ['created_at', false]],
   },
+  faqs: {
+    table: 'faqs',
+    fields: {
+      question: { type: 'string', required: true, max: 300 },
+      answer: { type: 'text', required: true, max: 4000 },
+      sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['sort_order', true], ['created_at', false]],
+  },
+  legalPortals: {
+    table: 'legal_portals',
+    fields: {
+      name: { type: 'string', required: true, max: 40, label: 'short name' },
+      full_name: { type: 'string', max: 200, label: 'full name' },
+      url: { type: 'url', required: true, label: 'website link' },
+      description: { type: 'string', max: 200 },
+      color: { type: 'color', default: '#1a5276', label: 'card colour' },
+      sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['sort_order', true], ['created_at', false]],
+  },
+  reviews: {
+    table: 'reviews',
+    fields: {
+      name: { type: 'string', required: true, max: 120, label: 'client name' },
+      city: { type: 'string', max: 120 },
+      service: { type: 'string', max: 120 },
+      rating: { type: 'int', required: true, min: 1, max: 5, label: 'rating (1 to 5)' },
+      review: { type: 'text', required: true, max: 3000, label: 'review text' },
+      sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['sort_order', true], ['created_at', false]],
+  },
 };
 
 class HttpError extends Error {
@@ -220,8 +256,41 @@ export const memberships = handlers(RESOURCES.memberships);
 export const caseRecords = handlers(RESOURCES.caseRecords);
 export const certificates = handlers(RESOURCES.certificates);
 export const newsEvents = handlers(RESOURCES.newsEvents);
+export const faqs = handlers(RESOURCES.faqs);
+export const legalPortals = handlers(RESOURCES.legalPortals);
+export const reviews = handlers(RESOURCES.reviews);
 
 // GET /api/admin-session: lets the admin panel confirm the signed-in account is an admin.
 export function adminSession(req, res) {
   res.status(200).json({ email: req.user.email, admin: true });
+}
+
+// GET /api/admin-stats: counts for the admin dashboard.
+const STAT_TABLES = {
+  blog: ['blog_posts', 'published'], articles: ['blog_articles', 'published'],
+  memberships: ['memberships', 'published'], caseRecords: ['case_records', 'published'],
+  certificates: ['certificates', 'published'], news: ['news_events_v2', 'published'],
+  faqs: ['faqs', 'published'], portals: ['legal_portals', 'published'], reviews: ['reviews', 'published'],
+  googleReviews: ['google_reviews'], messages: ['messages', 'read'],
+  lawyers: ['lawyers', 'status'], lawyerProfiles: ['lawyer_profiles', 'status'],
+};
+
+async function count(table, filter) {
+  let q = supabase.from(table).select('id', { count: 'exact', head: true });
+  if (filter) q = filter(q);
+  const { count: n, error } = await q;
+  return error ? null : n;
+}
+
+export async function adminStats(req, res) {
+  const out = {};
+  await Promise.all(Object.entries(STAT_TABLES).map(async ([key, [table, col]]) => {
+    const total = await count(table);
+    let extra = null;
+    if (col === 'published') extra = { published: await count(table, (q) => q.eq('published', true)) };
+    if (col === 'read') extra = { unread: await count(table, (q) => q.eq('read', false)) };
+    if (col === 'status') extra = { pending: await count(table, (q) => q.eq('status', 'pending')) };
+    out[key] = { total, ...extra };
+  }));
+  res.status(200).json(out);
 }
