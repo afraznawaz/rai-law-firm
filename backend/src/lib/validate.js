@@ -112,6 +112,9 @@ function checkField(name, rule, raw) {
       return { value: n };
     }
     case 'datetime': {
+      // "now" = the server's current time, so a publish is not pushed into
+      // the future (or past) by a wrong clock on the admin's computer.
+      if (raw === 'now') return { value: new Date().toISOString() };
       const d = new Date(raw);
       if (Number.isNaN(d.getTime())) return { error: `${label} must be a valid date` };
       return { value: d.toISOString() };
