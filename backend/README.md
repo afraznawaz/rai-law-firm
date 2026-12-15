@@ -65,13 +65,13 @@ For the frontend to use the local API, create `.env.local` in the project root w
 
 | Path | Methods (auth) |
 |---|---|
-| `/api/blog` | GET; POST, PUT, DELETE (auth) |
+| `/api/blog`, `/api/blog-articles`, `/api/memberships`, `/api/case-records`, `/api/certificates`, `/api/news-events` | Admin CMS content. GET lists published items (blogs/articles: also `published_at` reached); `?id=` / `?slug=` one item; `?admin=1` includes drafts and requires auth. POST, PUT (partial, by `id`), DELETE (by `id`) (auth). Bodies are validated (400 with `fields`), duplicate slugs give 409. See `controllers/cms.controller.js`. |
 | `/api/blog-post` | GET `?slug=` |
-| `/api/blog-articles` | GET (`?slug=` also counts a view) |
+| `/api/admin-session` | GET (auth): confirms the token belongs to an admin |
 | `/api/article-views` | POST |
 | `/api/bookings` | POST; GET, PUT, DELETE (auth) |
 | `/api/slots` | GET; POST, PUT, DELETE (auth) |
-| `/api/cases`, `/api/certificates`, `/api/news`, `/api/news-events` | GET (`?admin=1` lists unpublished); POST, PUT, DELETE (auth) |
+| `/api/cases`, `/api/news` | Older tables, no longer used by the admin panel. GET (`?admin=1` lists unpublished, auth); POST, PUT, DELETE (auth) |
 | `/api/caselaws` | GET; POST, DELETE (auth) |
 | `/api/contact` | POST |
 | `/api/messages` | POST; GET, PUT, DELETE (auth) |
@@ -83,7 +83,7 @@ For the frontend to use the local API, create `.env.local` in the project root w
 | `/api/reviews` | GET |
 | `/api/google-reviews` | GET; POST `action=sync`, `action=manual_add` (auth) |
 | `/api/sitemap` | GET (XML) |
-| `/api/upload` | POST multipart `?folder=` (auth) → `{ url }` |
+| `/api/upload` | POST multipart `?folder=` (auth): images, MP4/WebM/MOV video or PDF → `{ url, type, name, size }` |
 | `/api/migrate` | POST with `x-migrate-secret` header |
 
 Unsupported methods return `405 { error: "Method not allowed" }`; failures return `500 { error }`.

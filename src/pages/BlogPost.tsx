@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { Calendar, CircleCheck, Eye, MessageCircle, PenLine, Phone } from 'lucide-react'
+import { type ArticleRecord, articleHtml, articleDate, articleSeo, formatDate, useSeo } from '../lib/cms'
+import { ArticleTags, AuthorBox, ArticleSocialLinks, FeaturedVideo } from '../components/ArticleExtras'
 
 interface Comment {
   id: number
@@ -12,46 +14,35 @@ interface Comment {
   created_at: string
 }
 
-interface Post {
-  id: number
-  title: string
-  slug: string
-  category: string
-  excerpt: string
-  content: string
-  author: string
-  published: boolean
-  created_at: string
-  image_url?: string
-  cover_image?: string
-  video_url?: string
-  views?: number
+interface Post extends ArticleRecord {
   comments?: Comment[]
-}
-
-function renderContent(text: string) {
-  if (!text) return ''
-  return text.split('\n\n').map((para, i) => {
-    const html = para.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')
-    return `<p>${html}</p>`
-  }).join('')
 }
 
 export default function BlogPost({ slug, onBack }: { slug: string; onBack: () => void }) {
   const [post, setPost] = useState<Post | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [commentName, setCommentName] = useState('')
   const [commentEmail, setCommentEmail] = useState('')
   const [commentText, setCommentText] = useState('')
   const [commentSubmitted, setCommentSubmitted] = useState(false)
   const [commentLoading, setCommentLoading] = useState(false)
 
+  // App renders this with key={slug}, so each post starts in the loading state.
   useEffect(() => {
-    fetch(apiUrl(`/api/blog?slug=${slug}`))
-      .then(r => r.json())
-      .then(d => { setPost(d); setLoading(false) })
-      .catch(() => setLoading(false))
+    fetch(apiUrl(`/api/blog?slug=${encodeURIComponent(slug)}`))
+      .then(async r => {
+        if (r.status === 404) { setPost(null); return }
+        if (!r.ok) throw new Error('Could not load this post. Please try again.')
+        const d: Post = await r.json()
+        setPost(d)
+        fetch(apiUrl('/api/article-views'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'blog_posts', id: d.id }) }).catch(() => {})
+      })
+      .catch(e => setLoadError(e.message))
+      .finally(() => setLoading(false))
   }, [slug])
+
+  useSeo(articleSeo(post, `/blog/${slug}`))
 
   const handleComment = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -74,7 +65,15 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
   }
 
   if (loading) return <div className="blog-post-loading"><div className="blog-post-spinner" /></div>
-  if (!post || !post.title) return <div className="blog-post-loading">Post not found.</div>
+  if (loadError || !post || !post.title) return (
+    <div className="blog-post-page">
+      <BackButton onClick={onBack} underNav>Back to Blogs</BackButton>
+      <div className="cms-public-state">
+        <h2>{loadError ? 'Something went wrong' : 'Post not found'}</h2>
+        <p>{loadError || 'This post may have been moved or unpublished.'}</p>
+      </div>
+    </div>
+  )
 
   return (
     <div className="blog-post-page">
@@ -84,7 +83,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
         {/* Hero Image */}
         {(post.cover_image || post.image_url) && (
           <div className="blog-post-hero">
-            <img src={post.cover_image || post.image_url} alt={post.title} className="blog-post-hero__img" />
+            <img src={post.cover_image || post.image_url || undefined} alt={post.title} className="blog-post-hero__img" />
             <div className="blog-post-hero__overlay" />
             <div className="blog-post-hero__content">
               <span className="blog-post-cat">{post.category}</span>
@@ -92,44 +91,40 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
             </div>
           </div>
         )}
+        {!(post.cover_image || post.image_url) && (
+          <div className="blog-post-body-wrap" style={{ paddingBottom: 0 }}>
+            <span className="blog-post-cat" style={{ display: 'inline-block', marginBottom: 10 }}>{post.category}</span>
+            <h1 className="blog-post-title" style={{ color: 'var(--green-dark)' }}>{post.title}</h1>
+          </div>
+        )}
 
         <div className="blog-post-body-wrap">
           {/* Meta bar */}
           <div className="blog-post-meta">
             <span><PenLine size={16} aria-hidden="true" /> {post.author}</span>
-            <span><Calendar size={16} aria-hidden="true" /> {new Date(post.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            <span><Calendar size={16} aria-hidden="true" /> {formatDate(articleDate(post), 'long')}</span>
             <span className="blog-post-views"><Eye size={16} aria-hidden="true" /> {post.views?.toLocaleString() || 0} views</span>
             <span><MessageCircle size={16} aria-hidden="true" /> {post.comments?.length || 0} comments</span>
           </div>
 
           {/* Content */}
-          <div className="blog-post-body" dangerouslySetInnerHTML={{ __html: renderContent(post.content) }} />
+          <div className="blog-post-body cms-content" dangerouslySetInnerHTML={{ __html: articleHtml(post) }} />
 
-          {/* Embedded Video */}
-          {post.video_url && (() => {
-            const ytMatch = post.video_url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?\s]+)/)
-            const isFb = post.video_url.includes('facebook.com') || post.video_url.includes('fb.watch')
-            if (ytMatch) return (
-              <div className="blog-post-video">
-                <h3 className="blog-post-video__title">Watch Video</h3>
-                <div className="blog-post-video__wrap">
-                  <iframe className="blog-post-video__frame" src={`https://www.youtube.com/embed/${ytMatch[1]}`} allowFullScreen title="YouTube video" />
-                </div>
-              </div>
-            )
-            if (isFb) return (
-              <div className="blog-post-video">
-                <h3 className="blog-post-video__title">Watch Video</h3>
-                <div className="blog-post-video__wrap">
-                  <iframe className="blog-post-video__frame" src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(post.video_url!)}&width=700&show_text=false`} allowFullScreen title="Facebook video" />
-                </div>
-              </div>
-            )
-            return null
-          })()}
+          <ArticleTags tags={post.tags} />
 
-          {/* Follow Us */}
-          <div className="blog-post-follow">
+          {/* Featured video */}
+          {post.video_url && (
+            <div className="blog-post-video">
+              <h3 className="blog-post-video__title">Watch Video</h3>
+              <FeaturedVideo url={post.video_url} className="" />
+            </div>
+          )}
+
+          <AuthorBox article={post} />
+
+          {/* Follow Us: the post's own links if it has any, else the firm's accounts */}
+          <ArticleSocialLinks links={post.social_links} />
+          {!post.social_links?.some(l => l.url) && <div className="blog-post-follow">
             <h3 className="blog-post-follow__title">Follow Us on Social Media</h3>
             <div className="blog-post-follow__links">
               <a href="https://www.facebook.com/61577203114572" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--fb">Facebook R&A</a>
@@ -139,7 +134,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
               <a href="https://www.instagram.com/rai_associates10" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--ig">Instagram</a>
               <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="bpf-btn bpf-btn--wa">WhatsApp</a>
             </div>
-          </div>
+          </div>}
 
           {/* CTA */}
           <div className="blog-post-cta">
