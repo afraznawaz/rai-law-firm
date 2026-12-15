@@ -1,0 +1,227 @@
+import supabase from '../config/supabase.js';
+import { validate, parseId, slugify } from '../lib/validate.js';
+
+// Content managed from the admin CMS. Every resource gets the same handlers:
+//   GET    list (public: published only; ?admin=1: everything, admin-only via the route)
+//   GET    ?id= / ?slug= one item (same visibility rules)
+//   POST   create   (admin)       PUT  update by id, partial (admin)
+//   DELETE by id    (admin)
+// Bodies are validated against the resource's field spec; HTML is sanitised.
+
+const ARTICLE_FIELDS = {
+  title: { type: 'string', required: true, max: 200 },
+  slug: { type: 'slug', label: 'URL slug' },
+  category: { type: 'string', required: true, max: 80 },
+  excerpt: { type: 'text', required: true, max: 600, label: 'summary' },
+  content: { type: 'html', required: true },
+  content_format: { type: 'enum', values: ['html', 'text'], default: 'html' },
+  cover_image: { type: 'url', label: 'featured image' },
+  video_url: { type: 'url', label: 'video link' },
+  author: { type: 'string', required: true, max: 120 },
+  author_title: { type: 'string', max: 120, label: 'author title' },
+  author_bio: { type: 'text', max: 1000, label: 'author bio' },
+  author_image: { type: 'url', label: 'author photo' },
+  tags: { type: 'tags' },
+  published: { type: 'bool', default: false },
+  published_at: { type: 'datetime', label: 'publication date' },
+  seo_title: { type: 'string', max: 120, label: 'SEO title' },
+  seo_description: { type: 'text', max: 320, label: 'meta description' },
+  seo_keywords: { type: 'string', max: 300, label: 'SEO keywords' },
+  og_image: { type: 'url', label: 'social share image' },
+  social_links: { type: 'social' },
+};
+
+export const RESOURCES = {
+  blog: { table: 'blog_posts', fields: ARTICLE_FIELDS, slug: true, scheduled: true, order: [['published_at', false], ['created_at', false]] },
+  articles: { table: 'blog_articles', fields: ARTICLE_FIELDS, slug: true, scheduled: true, order: [['published_at', false], ['created_at', false]] },
+  memberships: {
+    table: 'memberships',
+    fields: {
+      title: { type: 'string', required: true, max: 200 },
+      reference: { type: 'string', max: 200, label: 'registration / status line' },
+      description: { type: 'text', max: 2000 },
+      icon: { type: 'enum', values: ['landmark', 'scale', 'building', 'clipboard', 'search', 'globe', 'graduation', 'award', 'briefcase', 'scroll'], default: 'scroll' },
+      highlight: { type: 'enum', values: ['harvard', 'stanford', 'intl'], label: 'card accent' },
+      image_url: { type: 'url', label: 'image' },
+      file_url: { type: 'url', label: 'document' },
+      sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['sort_order', true], ['created_at', false]],
+  },
+  caseRecords: {
+    table: 'case_records',
+    fields: {
+      title: { type: 'string', required: true, max: 200 },
+      court: { type: 'string', required: true, max: 200 },
+      parties: { type: 'string', max: 400 },
+      decision_date: { type: 'string', max: 100, label: 'decision date' },
+      judges: { type: 'string', max: 300 },
+      outcome: { type: 'string', max: 400 },
+      category: { type: 'string', max: 120 },
+      summary: { type: 'text', max: 4000 },
+      image_url: { type: 'url', label: 'judgment image' },
+      file_url: { type: 'url', label: 'judgment PDF' },
+      sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['sort_order', true], ['created_at', false]],
+  },
+  certificates: {
+    table: 'certificates',
+    fields: {
+      title: { type: 'string', required: true, max: 200 },
+      issued_by: { type: 'string', required: true, max: 300, label: 'issued by' },
+      recipient: { type: 'string', max: 200 },
+      description: { type: 'text', max: 2000 },
+      issued_date: { type: 'string', max: 100, label: 'issue date' },
+      category: { type: 'string', required: true, max: 80, label: 'type' },
+      image_url: { type: 'url', label: 'certificate image' },
+      file_url: { type: 'url', label: 'certificate PDF' },
+      file_type: { type: 'string', max: 20 },
+      sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['sort_order', true], ['created_at', false]],
+    requireOneOf: [['image_url', 'file_url'], 'Upload a certificate image or PDF'],
+  },
+  newsEvents: {
+    table: 'news_events_v2',
+    fields: {
+      title: { type: 'string', required: true, max: 200 },
+      type: { type: 'enum', required: true, values: ['news', 'event'] },
+      description: { type: 'text', max: 5000 },
+      image_url: { type: 'url', label: 'image' },
+      video_url: { type: 'url', label: 'video' },
+      file_url: { type: 'url', label: 'attachment' },
+      file_name: { type: 'string', max: 200 },
+      file_type: { type: 'string', max: 100 },
+      event_date: { type: 'string', max: 40, label: 'date' },
+      location: { type: 'string', max: 200 },
+      sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['event_date', false], ['created_at', false]],
+  },
+};
+
+class HttpError extends Error {
+  constructor(status, message, fields) { super(message); this.status = status; this.fields = fields; }
+}
+
+function dbError(error) {
+  if (error?.code === '23505') return new HttpError(409, 'That URL slug is already used by another item. Choose a different slug.', { slug: 'Already in use' });
+  if (error?.code === 'PGRST116') return new HttpError(404, 'Not found');
+  return error;
+}
+
+function send(res, err) {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, ...(err.fields ? { fields: err.fields } : {}) });
+  throw err;
+}
+
+function publicFilter(query, def) {
+  query = query.eq('published', true);
+  if (def.scheduled) query = query.lte('published_at', new Date().toISOString());
+  return query;
+}
+
+function ordered(query, def) {
+  for (const [col, ascending] of def.order) query = query.order(col, { ascending, nullsFirst: false });
+  return query;
+}
+
+function validated(def, body, partial) {
+  const input = { ...body };
+  if (def.slug && !partial && !input.slug && input.title) input.slug = slugify(input.title);
+  if (def.slug && partial && 'slug' in input && !input.slug && input.title) input.slug = slugify(input.title);
+  const { data, errors } = validate(def.fields, input, { partial });
+  if (def.requireOneOf && !partial) {
+    const [cols, msg] = def.requireOneOf;
+    if (!cols.some((c) => data[c])) errors[cols[0]] = msg;
+  }
+  if (Object.keys(errors).length) throw new HttpError(400, Object.values(errors)[0], errors);
+  if (def.scheduled && !partial && !data.published_at) data.published_at = new Date().toISOString();
+  return data;
+}
+
+export function handlers(def) {
+  const isAdmin = (req) => !!req.query.admin;
+
+  async function list(req, res) {
+    try {
+      const { id, slug, category, tag, limit } = req.query;
+      if (id || slug) {
+        let q = supabase.from(def.table).select('*');
+        if (id) {
+          const n = parseId(id);
+          if (!n) throw new HttpError(400, 'Invalid id');
+          q = q.eq('id', n);
+        } else q = q.eq('slug', String(slug));
+        if (!isAdmin(req)) q = publicFilter(q, def);
+        const { data, error } = await q.maybeSingle();
+        if (error) throw dbError(error);
+        if (!data) throw new HttpError(404, 'Not found');
+        return res.status(200).json(data);
+      }
+      let q = supabase.from(def.table).select('*');
+      if (!isAdmin(req)) q = publicFilter(q, def);
+      if (category) q = q.eq('category', String(category));
+      if (tag && def.fields.tags) q = q.contains('tags', [String(tag)]);
+      q = ordered(q, def);
+      const n = Number(limit);
+      if (Number.isInteger(n) && n > 0) q = q.limit(Math.min(n, 200));
+      const { data, error } = await q;
+      if (error) throw dbError(error);
+      res.status(200).json(Array.isArray(data) ? data : []);
+    } catch (err) { send(res, err); }
+  }
+
+  async function create(req, res) {
+    try {
+      const data = validated(def, req.body || {}, false);
+      const { data: row, error } = await supabase.from(def.table).insert(data).select().single();
+      if (error) throw dbError(error);
+      res.status(201).json(row);
+    } catch (err) { send(res, err); }
+  }
+
+  async function update(req, res) {
+    try {
+      const id = parseId(req.body?.id);
+      if (!id) throw new HttpError(400, 'A valid id is required');
+      const { id: _ignored, ...body } = req.body; // eslint-disable-line no-unused-vars
+      const data = validated(def, body, true);
+      if (!Object.keys(data).length) throw new HttpError(400, 'Nothing to update');
+      const { data: row, error } = await supabase.from(def.table).update(data).eq('id', id).select().maybeSingle();
+      if (error) throw dbError(error);
+      if (!row) throw new HttpError(404, 'Not found');
+      res.status(200).json(row);
+    } catch (err) { send(res, err); }
+  }
+
+  async function remove(req, res) {
+    try {
+      const id = parseId(req.body?.id ?? req.query.id);
+      if (!id) throw new HttpError(400, 'A valid id is required');
+      const { data, error } = await supabase.from(def.table).delete().eq('id', id).select('id');
+      if (error) throw dbError(error);
+      if (!data?.length) throw new HttpError(404, 'Not found');
+      res.status(200).json({ ok: true });
+    } catch (err) { send(res, err); }
+  }
+
+  return { list, create, update, remove };
+}
+
+export const blog = handlers(RESOURCES.blog);
+export const articles = handlers(RESOURCES.articles);
+export const memberships = handlers(RESOURCES.memberships);
+export const caseRecords = handlers(RESOURCES.caseRecords);
+export const certificates = handlers(RESOURCES.certificates);
+export const newsEvents = handlers(RESOURCES.newsEvents);
+
+// GET /api/admin-session: lets the admin panel confirm the signed-in account is an admin.
+export function adminSession(req, res) {
+  res.status(200).json({ email: req.user.email, admin: true });
+}

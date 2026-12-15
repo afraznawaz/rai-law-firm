@@ -1,4 +1,5 @@
 import { apiUrl } from '../lib/api'
+import supabase from '../lib/supabase'
 import { useState } from 'react'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
@@ -64,6 +65,11 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Something went wrong')
       if (isLogin) {
+        // The server signs in; store that session in the browser's Supabase client
+        // so the dashboard can load data and the token refreshes automatically.
+        if (data.session?.access_token && data.session?.refresh_token) {
+          await supabase.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token })
+        }
         onSuccess(data)
       } else {
         setSuccess('Registration successful! Your profile is under review. You will be notified once approved.')

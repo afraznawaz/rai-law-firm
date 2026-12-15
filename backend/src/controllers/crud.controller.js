@@ -33,13 +33,7 @@ export function crudHandlers(table, fields, { listAlwaysArray = false } = {}) {
 }
 
 export const cases = crudHandlers('cases', ['title', 'category', 'court', 'year', 'outcome', 'summary', 'published']);
-export const certificates = crudHandlers('certificates', ['title', 'description', 'image_url', 'issued_by', 'issued_date', 'published']);
 export const news = crudHandlers('news_events', ['title', 'description', 'image_url', 'event_date', 'category', 'published']);
-export const newsEvents = crudHandlers(
-  'news_events_v2',
-  ['title', 'type', 'description', 'image_url', 'file_url', 'file_name', 'file_type', 'event_date', 'location', 'published'],
-  { listAlwaysArray: true },
-);
 
 // ── /api/caselaws (was api/caselaws.js): no "published" filter, no update ───
 export async function listCaseLaws(req, res) {

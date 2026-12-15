@@ -1,4 +1,7 @@
 import supabase from '../config/supabase.js';
+import { check, BOOKING_STATUSES } from '../lib/validate.js';
+
+const SLOT_TAKEN = 'This slot is already booked. Please choose another time.';
 
 // ── /api/bookings (was api/bookings.js) ─────────────────────────────────────
 export async function listBookings(req, res) {
@@ -12,20 +15,29 @@ export async function createBooking(req, res) {
   if (!name || !phone || !preferred_date || !preferred_time) {
     return res.status(400).json({ error: 'Name, phone, date and time are required' });
   }
+  const invalid = check(req.body, {
+    name: { max: 100 }, phone: { type: 'phone' }, email: { type: 'email' }, case_type: { max: 100 },
+    preferred_date: { max: 10 }, preferred_time: { max: 20 }, message: { max: 2000 },
+  });
+  if (invalid) return res.status(400).json({ error: invalid });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(preferred_date))) return res.status(400).json({ error: 'Please choose a valid date' });
   const { data: existing } = await supabase.from('bookings')
     .select('id').eq('preferred_date', preferred_date).eq('preferred_time', preferred_time).eq('status', 'confirmed');
   if (existing && existing.length > 0) {
-    return res.status(409).json({ error: 'This slot is already booked. Please choose another time.' });
+    return res.status(409).json({ error: SLOT_TAKEN });
   }
   const { data, error } = await supabase.from('bookings')
     .insert({ name, phone, email, case_type, preferred_date, preferred_time, message, status: 'confirmed' })
     .select().single();
+  // Two requests for the same slot at once: the unique index rejects the second.
+  if (error?.code === '23505') return res.status(409).json({ error: SLOT_TAKEN });
   if (error) throw error;
   res.status(201).json(data);
 }
 
 export async function updateBookingStatus(req, res) {
   const { id, status } = req.body;
+  if (!BOOKING_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const { data, error } = await supabase.from('bookings').update({ status }).eq('id', id).select().single();
   if (error) throw error;
   res.status(200).json(data);

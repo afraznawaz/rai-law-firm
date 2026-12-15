@@ -1,10 +1,19 @@
 import supabase, { createAuthClient } from '../config/supabase.js';
 import { methodNotAllowed } from '../middleware/errors.js';
+import { check, LAWYER_STATUSES } from '../lib/validate.js';
 
 // ── /api/lawyers (was api/lawyers.js) ───────────────────────────────────────
+// Columns safe to show the public. CNIC, address, email, phone and WhatsApp
+// are private and only returned to admins (?admin=1).
+const PUBLIC_LAWYER_COLUMNS = [
+  'id', 'name', 'full_name', 'specialization', 'practice_areas', 'experience', 'experience_years',
+  'bio', 'city', 'bar_council', 'bar_number', 'fee_range', 'available_for_consultation',
+  'profile_photo_url', 'linkedin', 'website', 'status', 'created_at',
+].join(',');
+
 export async function listLawyers(req, res) {
-  // ?admin=… is protected by requireUserIfAdmin in the routes file.
-  let query = supabase.from('lawyers').select('*');
+  // ?admin=… is admin-only (routes file).
+  let query = supabase.from('lawyers').select(req.query.admin ? '*' : PUBLIC_LAWYER_COLUMNS);
   if (!req.query.admin) query = query.eq('status', 'approved');
   const { data, error } = await query.order('created_at', { ascending: false });
   if (error) throw error;
@@ -13,6 +22,11 @@ export async function listLawyers(req, res) {
 
 export async function createLawyer(req, res) {
   const { name, email, phone, bar_number, specialization, experience, bio } = req.body;
+  const invalid = check(req.body, {
+    name: { required: true, max: 100 }, email: { required: true, type: 'email' }, phone: { type: 'phone' },
+    bar_number: { max: 50 }, specialization: { max: 300 }, experience: { max: 50 }, bio: { max: 3000 },
+  });
+  if (invalid) return res.status(400).json({ error: invalid });
   const { data, error } = await supabase.from('lawyers')
     .insert({ name, email, phone, bar_number, specialization, experience, bio, status: 'pending' })
     .select().single();
@@ -22,6 +36,7 @@ export async function createLawyer(req, res) {
 
 export async function updateLawyer(req, res) {
   const { id, status, name, email, phone, bar_number, specialization, experience, bio } = req.body;
+  if (status !== undefined && !LAWYER_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const { data, error } = await supabase.from('lawyers')
     .update({ status, name, email, phone, bar_number, specialization, experience, bio })
     .eq('id', id).select().single();
@@ -47,13 +62,32 @@ export async function lawyerAuthAction(req, res) {
   } = req.body;
 
   if (action === 'register') {
+    const invalid = check(req.body, {
+      email: { required: true, type: 'email' }, password: { required: true, max: 72 },
+      full_name: { required: true, max: 100 }, father_name: { max: 100 }, cnic: { max: 20 },
+      dob: { max: 20 }, gender: { max: 20 }, phone: { type: 'phone' }, whatsapp: { type: 'phone' },
+      city: { max: 100 }, address: { max: 300 }, bar_council: { max: 100 }, bar_reg_number: { max: 50 },
+      enrollment_date: { max: 20 }, current_firm: { max: 150 }, designation: { max: 100 },
+      specialization: { max: 500 }, court_levels: { max: 300 }, law_degree: { max: 100 },
+      university: { max: 150 }, additional_qualifications: { max: 1000 }, languages: { max: 200 },
+      bio: { max: 3000 }, profile_photo_url: { max: 500 }, linkedin: { max: 300 }, website: { max: 300 },
+      fee_range: { max: 100 },
+    });
+    if (invalid) return res.status(400).json({ error: invalid });
+    if (String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    if (cnic && !/^[0-9-]{13,15}$/.test(String(cnic))) return res.status(400).json({ error: 'Please enter a valid CNIC (e.g. 35202-1234567-1)' });
+
     const { data, error } = await createAuthClient().auth.signUp({
       email, password,
       options: { data: { full_name, role: 'lawyer' } },
     });
     if (error) throw error;
-    if (data.user) {
-      await supabase.from('lawyer_profiles').insert({
+    // With email confirmation on, Supabase answers an already-registered email
+    // with a placeholder user that has no identities. Give the same answer as a
+    // new sign-up so the form can't be used to discover registered emails.
+    const isNewUser = !!data.user && (data.user.identities?.length ?? 1) > 0;
+    if (isNewUser) {
+      const { error: profileError } = await supabase.from('lawyer_profiles').insert({
         user_id: data.user.id,
         email,
         full_name, father_name, cnic, dob, gender, phone, whatsapp, city, address,
@@ -67,13 +101,20 @@ export async function lawyerAuthAction(req, res) {
         available_for_consultation: available_for_consultation === 'Yes',
         approved: false,
       });
+      if (profileError) {
+        // Don't leave a login without a profile behind: remove the new auth user
+        // so the lawyer can simply try again.
+        await supabase.auth.admin.deleteUser(data.user.id).catch(() => {});
+        throw profileError;
+      }
     }
     return res.status(201).json({ message: 'Registration successful. Awaiting approval.' });
   }
 
   if (action === 'login') {
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
     const { data, error } = await createAuthClient().auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    if (error) return res.status(401).json({ error: error.message || 'Invalid login credentials' });
     const { data: profile } = await supabase.from('lawyer_profiles').select('*').eq('user_id', data.user.id).single();
     return res.status(200).json({ user: data.user, session: data.session, profile });
   }
@@ -103,6 +144,7 @@ export async function listLawyerProfiles(req, res) {
 
 export async function setLawyerProfileStatus(req, res) {
   const { id, status } = req.body;
+  if (!LAWYER_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const approved = status === 'approved';
   const { data, error } = await supabase.from('lawyer_profiles').update({ status, approved }).eq('id', id).select().single();
   if (error) throw error;
@@ -121,8 +163,11 @@ export async function lawyerDashboardGet(req, res) {
     return res.status(200).json(data);
   }
   if (action === 'leads') {
-    const { data: lawyer } = await supabase.from('lawyers').select('id').eq('email', email).single();
+    // Leads are client contact details: only lawyers an admin has approved may
+    // see them. Anyone can create a pending "lawyers" row and a matching login.
+    const { data: lawyer } = await supabase.from('lawyers').select('id,status').eq('email', email).maybeSingle();
     if (!lawyer) return res.status(404).json({ error: 'Lawyer not found' });
+    if (lawyer.status !== 'approved') return res.status(403).json({ error: 'Your profile is awaiting approval' });
     const { data, error } = await supabase.from('contact_submissions').select('*').order('created_at', { ascending: false }).limit(20);
     if (error) throw error;
     return res.status(200).json(data || []);
@@ -146,6 +191,12 @@ export async function lawyerDashboardPut(req, res) {
     const allowed = ['full_name', 'phone', 'whatsapp', 'city', 'address', 'bio', 'practice_areas', 'bar_council', 'experience_years', 'fee_range', 'available_for_consultation', 'profile_photo_url', 'linkedin', 'website'];
     const update = {};
     allowed.forEach((k) => { if (body[k] !== undefined) update[k] = body[k]; });
+    const invalid = check(update, {
+      full_name: { max: 100 }, phone: { max: 30 }, whatsapp: { max: 30 }, city: { max: 100 }, address: { max: 300 },
+      bio: { max: 3000 }, practice_areas: { max: 500 }, bar_council: { max: 100 }, experience_years: { type: 'int' },
+      fee_range: { max: 100 }, profile_photo_url: { max: 500 }, linkedin: { max: 300 }, website: { max: 300 },
+    });
+    if (invalid) return res.status(400).json({ error: invalid });
     update.updated_at = new Date().toISOString();
     const { data, error } = await supabase.from('lawyers').update(update).eq('email', email).select().single();
     if (error) throw error;

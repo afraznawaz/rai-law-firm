@@ -3,8 +3,10 @@ import multer from 'multer';
 import { env } from '../config/env.js';
 import { requireUser, requireAdmin } from '../middleware/auth.js';
 import { methodNotAllowed } from '../middleware/errors.js';
+import { limiters } from '../middleware/rateLimit.js';
 
 import * as blog from '../controllers/blog.controller.js';
+import * as cms from '../controllers/cms.controller.js';
 import * as bookings from '../controllers/bookings.controller.js';
 import * as crud from '../controllers/crud.controller.js';
 import * as messages from '../controllers/messages.controller.js';
@@ -18,6 +20,8 @@ const auth = requireUser();   // any signed-in user (lawyer dashboard)
 const admin = requireAdmin(); // ADMIN_EMAILS only
 // Require admin only when a condition on the request holds (e.g. ?admin=1).
 const adminWhen = (pred) => (req, res, next) => (pred(req) ? admin(req, res, next) : next());
+// ?admin=… asks for unpublished/draft content, so it needs an admin token.
+const adminQuery = adminWhen((req) => !!req.query.admin);
 
 const uploadParser = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.uploadMaxMb * 1024 * 1024, files: 5 } });
 
@@ -26,21 +30,25 @@ const router = Router();
 // Every path keeps the same URL it had as a Vercel function: /api/<file name>.
 // Each route ends in .all(methodNotAllowed) so unsupported methods get 405.
 
-// Blog
-router.route('/blog')
-  .get(blog.listOrGetBlogPost)
-  .post(admin, blog.createBlogPost)
-  .put(admin, blog.updateBlogPost)
-  .delete(admin, blog.deleteBlogPost)
+// Admin CMS content. Public GETs return published items only; ?admin=1 returns
+// drafts and scheduled items too and requires an admin token. Writes are admin-only.
+const cmsRoute = (path, h) => router.route(path)
+  .get(adminQuery, h.list)
+  .post(admin, h.create)
+  .put(admin, h.update)
+  .delete(admin, h.remove)
   .all(methodNotAllowed);
+
+// Blog and Legal Articles
+cmsRoute('/blog', cms.blog);
 router.route('/blog-post').get(blog.getPublishedBlogPostBySlug).all(methodNotAllowed);
-router.route('/blog-articles').get(blog.listOrGetBlogArticle).all(methodNotAllowed);
-router.route('/article-views').post(blog.incrementArticleViews).all(methodNotAllowed);
+cmsRoute('/blog-articles', cms.articles);
+router.route('/article-views').post(limiters.views, blog.incrementArticleViews).all(methodNotAllowed);
 
 // Bookings and consultation slots
 router.route('/bookings')
   .get(admin, bookings.listBookings)
-  .post(bookings.createBooking)
+  .post(limiters.publicWrite, bookings.createBooking)
   .put(admin, bookings.updateBookingStatus)
   .delete(admin, bookings.deleteBooking)
   .all(methodNotAllowed);
@@ -51,10 +59,17 @@ router.route('/slots')
   .delete(admin, bookings.deleteSlot)
   .all(methodNotAllowed);
 
-// Simple content collections
-for (const [path, h] of [['/cases', crud.cases], ['/certificates', crud.certificates], ['/news', crud.news], ['/news-events', crud.newsEvents]]) {
+// Memberships & Case Records, Certificate Gallery, News & Events
+cmsRoute('/memberships', cms.memberships);
+cmsRoute('/case-records', cms.caseRecords);
+cmsRoute('/certificates', cms.certificates);
+cmsRoute('/news-events', cms.newsEvents);
+router.route('/admin-session').get(admin, cms.adminSession).all(methodNotAllowed);
+
+// Older collections kept for compatibility (no longer used by the admin panel)
+for (const [path, h] of [['/cases', crud.cases], ['/news', crud.news]]) {
   router.route(path)
-    .get(h.list)
+    .get(adminQuery, h.list)
     .post(admin, h.create)
     .put(admin, h.update)
     .delete(admin, h.remove)
@@ -67,9 +82,9 @@ router.route('/caselaws')
   .all(methodNotAllowed);
 
 // Contact form and admin inbox
-router.route('/contact').post(messages.submitContact).all(methodNotAllowed);
+router.route('/contact').post(limiters.publicWrite, messages.submitContact).all(methodNotAllowed);
 router.route('/messages')
-  .post(messages.createMessage)
+  .post(limiters.publicWrite, messages.createMessage)
   .get(admin, messages.listMessages)
   .put(admin, messages.markMessageRead)
   .delete(admin, messages.deleteMessage)
@@ -77,13 +92,13 @@ router.route('/messages')
 
 // Lawyers
 router.route('/lawyers')
-  .get(adminWhen((req) => !!req.query.admin), lawyers.listLawyers)
-  .post(lawyers.createLawyer)
+  .get(adminQuery, lawyers.listLawyers)
+  .post(limiters.publicWrite, lawyers.createLawyer)
   .put(admin, lawyers.updateLawyer)
   .delete(admin, lawyers.deleteLawyer)
   .all(methodNotAllowed);
 router.route('/lawyer-auth')
-  .post(lawyers.lawyerAuthAction)
+  .post(limiters.auth, lawyers.lawyerAuthAction)
   .get(adminWhen((req) => req.query.action === 'list'), lawyers.listLawyerProfiles)
   .put(admin, lawyers.setLawyerProfileStatus)
   .all(methodNotAllowed);
@@ -94,7 +109,7 @@ router.route('/lawyer-dashboard')
   .all(methodNotAllowed);
 
 // Chatbot
-router.route('/chat').post(chat.chat).all(methodNotAllowed);
+router.route('/chat').post(limiters.chat, limiters.chatHourly, chat.chat).all(methodNotAllowed);
 router.route('/chatbot-settings')
   .get(settings.getChatbotSettings)
   .put(admin, settings.updateChatbotSettings)
@@ -104,12 +119,11 @@ router.route('/chatbot-settings')
 router.route('/reviews').get(reviews.listReviews).all(methodNotAllowed);
 router.route('/google-reviews')
   .get(reviews.listGoogleReviews)
-  .post(reviews.googleReviewsAction)
+  .post(admin, reviews.googleReviewsAction) // sync calls the paid Google Places API
   .all(methodNotAllowed);
 
 // System
 router.route('/sitemap').get(system.sitemap).all(methodNotAllowed);
 router.route('/upload').post(admin, uploadParser.any(), system.upload).all(methodNotAllowed);
-router.route('/migrate').post(system.migrate).all(methodNotAllowed);
 
 export default router;

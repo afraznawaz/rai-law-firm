@@ -20,7 +20,7 @@ export function isAllowedOrigin(origin) {
 export const corsMiddleware = cors({
   origin: (origin, cb) => cb(null, isAllowedOrigin(origin)),
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-migrate-secret'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: false,
   maxAge: 86400,
   optionsSuccessStatus: 204,

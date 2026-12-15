@@ -9,6 +9,14 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // behind Railway's proxy
 
+// Baseline security headers for a JSON API (no HTML is served from here).
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+
 app.use(corsMiddleware);
 // Answer every preflight. Disallowed origins get 204 with no CORS headers, so the browser blocks them.
 app.options(/.*/, corsMiddleware, (req, res) => res.sendStatus(204));
