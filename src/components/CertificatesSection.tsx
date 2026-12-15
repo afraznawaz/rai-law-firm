@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Award, Briefcase, Building2, ClipboardList, Globe, GraduationCap, Landmark, Scale, ScrollText, Search, FileText, type LucideIcon } from 'lucide-react'
 import Button from './ui/Button'
 import { fetchPublic } from '../lib/cms'
+import { useLiveVersion } from '../lib/live'
 
 // Memberships grid on the Memberships & Case Record page. Content is managed in
 // the admin CMS (Memberships); the card design is the site's original.
@@ -21,10 +22,11 @@ export default function CertificatesSection() {
   const [error, setError] = useState('')
 
   const [reloadKey, setReloadKey] = useState(0)
+  const live = useLiveVersion('memberships')
   const load = () => { setLoading(true); setError(''); setReloadKey(k => k + 1) }
   useEffect(() => {
     fetchPublic<Membership>('/api/memberships').then(setItems).catch(e => setError(e.message)).finally(() => setLoading(false))
-  }, [reloadKey])
+  }, [reloadKey, live])
 
   if (loading) return <div className="ra-certs__grid">{[1, 2, 3, 4].map(i => <div key={i} className="ra-blog__skeleton" />)}</div>
   if (error) return <div className="ra-blog__empty">Could not load memberships. <Button variant="outline" onClick={load}>Try again</Button></div>

@@ -22,6 +22,7 @@ import CaseRecordsSection from './components/CaseRecordsSection'
 import { articleDate, formatDate } from './lib/cms'
 import './styles/cms.css'
 import Button from './components/ui/Button'
+import { useLiveVersion } from './lib/live'
 import BackButton from './components/ui/BackButton'
 import {
   Scale, Landmark, ClipboardList, Zap, Lock, Globe, FileText, Search, Building2, BarChart3, House, Users,
@@ -221,16 +222,30 @@ export default function App() {
   const [openService, setOpenService] = useState<number | null>(null)
   const [activeServicePage, setActiveServicePage] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetch(apiUrl('/api/blog')).then(r => r.json()).then(d => { setPosts(Array.isArray(d) ? d : []); setPostsLoading(false) }).catch(() => setPostsLoading(false))
-    fetch(apiUrl('/api/reviews')).then(r => r.json()).then(d => { setReviews(Array.isArray(d) ? d : []); setReviewsLoading(false) }).catch(() => setReviewsLoading(false))
-    fetch(apiUrl('/api/google-reviews')).then(r => r.json()).then(d => { setGoogleReviews(Array.isArray(d.reviews) ? d.reviews : []); setGoogleLoading(false) }).catch(() => setGoogleLoading(false))
-  }, [])
+  // Content managed in /admin; each list is read again as soon as the admin changes it.
+  const liveBlog = useLiveVersion('blog')
+  const liveReviews = useLiveVersion('reviews', 'google-reviews')
+  const liveFaqs = useLiveVersion('faqs')
+  const livePortals = useLiveVersion('legal-portals')
 
   useEffect(() => {
-    if (subPage === 'faq' && faqs === null) fetch(apiUrl('/api/faqs')).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => setFaqs(Array.isArray(d) ? d : [])).catch(() => { setExtrasError(true); setFaqs([]) })
-    if (subPage === 'resources' && portals === null) fetch(apiUrl('/api/legal-portals')).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => setPortals(Array.isArray(d) ? d : [])).catch(() => { setExtrasError(true); setPortals([]) })
-  }, [subPage, faqs, portals])
+    fetch(apiUrl('/api/blog')).then(r => r.json()).then(d => { setPosts(Array.isArray(d) ? d : []); setPostsLoading(false) }).catch(() => setPostsLoading(false))
+  }, [liveBlog])
+
+  useEffect(() => {
+    fetch(apiUrl('/api/reviews')).then(r => r.json()).then(d => { setReviews(Array.isArray(d) ? d : []); setReviewsLoading(false) }).catch(() => setReviewsLoading(false))
+    fetch(apiUrl('/api/google-reviews')).then(r => r.json()).then(d => { setGoogleReviews(Array.isArray(d.reviews) ? d.reviews : []); setGoogleLoading(false) }).catch(() => setGoogleLoading(false))
+  }, [liveReviews])
+
+  useEffect(() => {
+    if (subPage !== 'faq') return
+    fetch(apiUrl('/api/faqs')).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => { setFaqs(Array.isArray(d) ? d : []); setExtrasError(false) }).catch(() => { setExtrasError(true); setFaqs(f => f ?? []) })
+  }, [subPage, liveFaqs])
+
+  useEffect(() => {
+    if (subPage !== 'resources') return
+    fetch(apiUrl('/api/legal-portals')).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => { setPortals(Array.isArray(d) ? d : []); setExtrasError(false) }).catch(() => { setExtrasError(true); setPortals(p => p ?? []) })
+  }, [subPage, livePortals])
 
   useEffect(() => {
     if (reviews.length === 0) return

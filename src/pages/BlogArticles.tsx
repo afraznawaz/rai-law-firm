@@ -1,6 +1,7 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
+import { useLiveVersion } from '../lib/live'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { ArrowRight, Calendar, Eye, PenLine } from 'lucide-react'
@@ -44,14 +45,32 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  function loadList() {
-    setLoading(true); setLoadError('')
+  function loadList(silent = false) {
+    if (!silent) { setLoading(true); setLoadError('') }
     fetch(apiUrl('/api/blog-articles'))
       .then(async r => { if (!r.ok) throw new Error('Could not load articles. Please try again.'); return r.json() })
-      .then(d => setArticles(Array.isArray(d) ? d : []))
-      .catch(e => setLoadError(e.message))
+      .then((d: Article[]) => {
+        const list = Array.isArray(d) ? d : []
+        setArticles(list); setLoadError('')
+        if (silent) {
+          // Keep an open article in step with the admin: updated, or gone if unpublished.
+          setSelected(prev => {
+            if (!prev) return prev
+            const fresh = list.find(a => a.id === prev.id)
+            if (!fresh) setNotFound(true)
+            return fresh ?? null
+          })
+        }
+      })
+      .catch(e => { if (!silent) setLoadError(e.message) })
       .finally(() => setLoading(false))
   }
+
+  // Re-read when the admin publishes, edits, hides or deletes an article.
+  const live = useLiveVersion('blog-articles')
+  useEffect(() => {
+    if (live) loadList(true)
+  }, [live])
 
   useSeo(articleSeo(selected, selected ? `/articles/${selected.slug}` : '/'))
 
@@ -183,7 +202,7 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
           ))}
         </div>
         {loadError ? (
-          <div className="ba-empty">{loadError} <Button variant="outline" onClick={loadList}>Try again</Button></div>
+          <div className="ba-empty">{loadError} <Button variant="outline" onClick={() => loadList()}>Try again</Button></div>
         ) : loading ? (
           <div className="ba-grid">{[1,2,3,4,5,6].map(i => <div key={i} className="ba-skeleton" />)}</div>
         ) : (

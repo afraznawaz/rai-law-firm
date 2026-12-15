@@ -4,6 +4,7 @@ import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { Calendar, FileText, MapPin, Newspaper, PlayCircle, Search, X } from 'lucide-react'
 import VideoEmbed from '../components/VideoEmbed'
+import { useLiveVersion } from '../lib/live'
 import { detectVideo, type VideoInfo } from '../lib/videoEmbed'
 
 interface NewsItem {
@@ -31,6 +32,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState('')
 
   const [reloadKey, setReloadKey] = useState(0)
+  const live = useLiveVersion('news-events')
   const load = () => { setLoading(true); setError(''); setReloadKey(k => k + 1) }
   useEffect(() => {
     fetch(apiUrl('/api/news-events'))
@@ -38,7 +40,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
       .then(d => setItems(Array.isArray(d) ? d : []))
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
-  }, [reloadKey])
+  }, [reloadKey, live])
 
   // Picture for a card: its photo, an image attachment, or the video's thumbnail.
   const isImage = (u?: string | null) => !!u && !/\.(pdf|mp4|webm|mov|ogv)($|\?)/i.test(u)

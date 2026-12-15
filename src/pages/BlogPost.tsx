@@ -1,5 +1,6 @@
 import { apiUrl } from '../lib/api'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useLiveVersion } from '../lib/live'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { Calendar, CircleCheck, Eye, MessageCircle, PenLine, Phone } from 'lucide-react'
@@ -28,19 +29,25 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
   const [commentSubmitted, setCommentSubmitted] = useState(false)
   const [commentLoading, setCommentLoading] = useState(false)
 
+  const live = useLiveVersion('blog')
+  const counted = useRef(false)
+
   // App renders this with key={slug}, so each post starts in the loading state.
+  // It is read again (without the loading state) whenever the admin changes a blog post.
   useEffect(() => {
     fetch(apiUrl(`/api/blog?slug=${encodeURIComponent(slug)}`))
       .then(async r => {
         if (r.status === 404) { setPost(null); return }
         if (!r.ok) throw new Error('Could not load this post. Please try again.')
         const d: Post = await r.json()
-        setPost(d)
+        setPost(d); setLoadError('')
+        if (counted.current) return
+        counted.current = true
         fetch(apiUrl('/api/article-views'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'blog_posts', id: d.id }) }).catch(() => {})
       })
       .catch(e => setLoadError(e.message))
       .finally(() => setLoading(false))
-  }, [slug])
+  }, [slug, live])
 
   useSeo(articleSeo(post, `/blog/${slug}`))
 

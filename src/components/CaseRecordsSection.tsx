@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Calendar, CircleCheck, FileText, Landmark, Scale, Search, Users } from 'lucide-react'
 import Button from './ui/Button'
 import { fetchPublic } from '../lib/cms'
+import { useLiveVersion } from '../lib/live'
 
 interface CaseRecord {
   id: number; title: string; court?: string; parties?: string; decision_date?: string; judges?: string
@@ -16,10 +17,11 @@ export default function CaseRecordsSection({ onOpenImage }: { onOpenImage: (src:
   const [error, setError] = useState('')
 
   const [reloadKey, setReloadKey] = useState(0)
+  const live = useLiveVersion('case-records')
   const load = () => { setLoading(true); setError(''); setReloadKey(k => k + 1) }
   useEffect(() => {
     fetchPublic<CaseRecord>('/api/case-records').then(setItems).catch(e => setError(e.message)).finally(() => setLoading(false))
-  }, [reloadKey])
+  }, [reloadKey, live])
 
   if (loading) return <div className="ra-caselaws__grid">{[1, 2, 3].map(i => <div key={i} className="ra-blog__skeleton" />)}</div>
   if (error) return <div className="ra-blog__empty">Could not load case records. <Button variant="outline" onClick={load}>Try again</Button></div>

@@ -71,6 +71,7 @@ For the frontend to use the local API, create `.env.local` in the project root w
 | `/api/blog-post` | GET `?slug=` |
 | `/api/admin-session` | GET (auth): confirms the token belongs to an admin |
 | `/api/admin-stats` | GET (auth): counts for the admin dashboard |
+| `/api/live` | GET: Server-Sent Events stream; sends `change` with a resource name after each successful admin change so open pages refresh that content |
 | `/api/faqs`, `/api/legal-portals` | GET (published; `?admin=1` all, auth); POST, PUT, DELETE (auth) |
 | `/api/article-views` | POST |
 | `/api/bookings` | POST; GET, PUT, DELETE (auth) |
