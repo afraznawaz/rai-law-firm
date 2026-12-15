@@ -15,9 +15,6 @@ import '../styles/cms.css'
 interface Message { id: number; name: string; email: string; phone: string; subject: string; message: string; read: boolean; created_at: string }
 interface Lawyer { id: number; name: string; email: string; phone: string; bar_number: string; specialization: string; experience: string; bio: string; status: string; created_at: string }
 
-// Show "Sign in with Google" only once the Google provider is enabled in Supabase.
-const GOOGLE_SIGNIN = import.meta.env.VITE_GOOGLE_SIGNIN === 'true'
-
 // ─── Sidebar nav items ────────────────────────────────────────────────────────
 const NAV = [
   { key: 'dashboard',    icon: <LayoutDashboard size={18} />, label: 'Dashboard' },
@@ -42,68 +39,7 @@ const NAV = [
   { key: 'chatbot',      icon: <Bot size={18} />,       label: 'Chat Assistant' },
 ] as const
 
-// ─── Login ────────────────────────────────────────────────────────────────────
-// Error from a Supabase email link (e.g. an expired password reset link), read once on load.
-const LINK_ERROR = (() => {
-  const p = new URLSearchParams(window.location.hash.slice(1))
-  if (!p.get('error_code')) return ''
-  return p.get('error_code') === 'otp_expired' ? 'That password reset link has expired or was already used. Enter your email and click "Forgot password?" for a new one.' : (p.get('error_description') || '')
-})()
 const RECOVERY_KEY = 'ra-password-recovery'
-
-function Login({ onLogin }: { onLogin: (u: any) => void }) {
-  const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [err, setErr] = useState(LINK_ERROR); const [loading, setLoading] = useState(false)
-  const [info, setInfo] = useState('')
-  // Sends a reset link that comes back to /admin, where SetPassword takes over.
-  const forgot = async () => {
-    setErr(''); setInfo('')
-    const addr = email.trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { setErr('Enter your email above first, then click "Forgot password?".'); return }
-    setLoading(true)
-    const { error } = await supabase.auth.resetPasswordForEmail(addr, { redirectTo: `${window.location.origin}/admin` })
-    setLoading(false)
-    if (error) setErr(error.message)
-    else setInfo(`If ${addr} has an account, a password reset link is on its way. Open it on this device.`)
-  }
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setLoading(true); setErr('')
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw })
-    if (error) {
-      // Supabase answers "Invalid login credentials" both for a wrong password and for an
-      // email that has no account in this Supabase project's Authentication > Users.
-      setErr(error.message === 'Invalid login credentials' ? 'Invalid email or password.' : error.message)
-      setLoading(false)
-    } else onLogin(data.user)
-  }
-  // Supabase Google sign-in: goes to Google and comes back to /admin signed in.
-  const google = async () => {
-    setLoading(true); setErr('')
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/admin`, queryParams: { prompt: 'select_account' } },
-    })
-    if (error) { setErr(error.message); setLoading(false) }
-  }
-  return (
-    <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'linear-gradient(135deg,#0a2a12,#0d3d1e,#155a2e)', padding:24 }}>
-      <div style={{ background:'#fff', borderRadius:16, padding:'44px 38px', width:'100%', maxWidth:400, boxShadow:'0 20px 60px rgba(0,0,0,.3)', textAlign:'center' }}>
-        <img src="/uploads/upload_1.PNG" alt="RAI" style={{ width:72, height:72, objectFit:'contain', margin:'0 auto 14px', display:'block' }} />
-        <h1 style={{ fontFamily:'Georgia,serif', fontSize:'1.5rem', color:'#0d3d1e', marginBottom:4 }}>Admin CMS</h1>
-        <p style={{ color:'#888', fontSize:'0.83rem', marginBottom:24 }}>RAI & Associates</p>
-        <form onSubmit={submit} style={{ textAlign:'left' }}>
-          <div style={S.grp}><label style={S.lbl}>Email</label><input style={S.inp} type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="your@email.com" /></div>
-          <div style={S.grp}><label style={S.lbl}>Password</label><input style={S.inp} type="password" required value={pw} onChange={e=>setPw(e.target.value)} placeholder="Password" /></div>
-          {err && <div style={{ padding:'9px 12px', background:'#fff0f0', border:'1px solid #fcc', color:'#c00', fontSize:'0.83rem', borderRadius:6, marginBottom:12 }}>{err}</div>}
-          {info && <div style={{ padding:'9px 12px', background:'#f0faf4', border:'1px solid #c6e8d0', color:'#0d3d1e', fontSize:'0.83rem', borderRadius:6, marginBottom:12 }}>{info}</div>}
-          <Button type="submit" variant="primary" fullWidth disabled={loading}>{loading ? 'Please wait...' : 'Sign In'}</Button>
-          <div style={{ textAlign:'right', marginTop:8 }}><button type="button" onClick={forgot} disabled={loading} style={{ background:'none', border:'none', color:'#1a6b3a', fontWeight:700, fontSize:'0.82rem', cursor:'pointer', textDecoration:'underline' }}>Forgot password?</button></div>
-        </form>
-        {GOOGLE_SIGNIN && <div style={{ marginTop:10 }}><Button variant="outline" fullWidth disabled={loading} onClick={google}>Sign in with Google</Button></div>}
-        <div style={{ marginTop:16, display:'flex', justifyContent:'center' }}><Button variant="outline" icon={<ArrowLeft />} href="/">Back to Website</Button></div>
-      </div>
-    </div>
-  )
-}
 
 // ─── Set a new password (after opening a reset link) ──────────────────────────
 function SetPassword({ email, onDone }: { email: string; onDone: () => void }) {
@@ -286,13 +222,24 @@ export default function Admin() {
   useEffect(() => { window.history.replaceState(null, '', `#${section}`) }, [section])
 
   useEffect(() => {
+    if (ready && !user && !pwSaved) window.location.replace('/?login=1')
+  }, [ready, user, pwSaved])
+
+  // A lawyer (not an admin) who just set a new password from a reset link: back to the site's login.
+  useEffect(() => {
+    if (access === 'denied' && pwSaved) supabase.auth.signOut().finally(() => window.location.replace('/?login=pwsaved'))
+  }, [access, pwSaved])
+
+  useEffect(() => {
     if (!token || access !== 'ok') return
     fetch(apiUrl('/api/messages'), { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => { if (Array.isArray(d)) setUnreadCount(d.filter((m: Message) => !m.read).length) }).catch(() => {})
   }, [token, section, access])
 
   if (!ready) return <div className="cms-gate"><Loader2 className="rbtn-spin" size={28} /></div>
-  if (!user) return <Login onLogin={(u) => { setAccess('checking'); setUser(u) }} />
+  // No separate admin login: signing in happens on the site's Login page, which sends
+  // admin accounts here.
+  if (!user) return <div className="cms-gate"><Loader2 className="rbtn-spin" size={28} /></div>
   if (recovery) return <SetPassword email={user.email} onDone={() => { try { sessionStorage.removeItem(RECOVERY_KEY) } catch { /* ignore */ } setRecovery(false); setPwSaved(true) }} />
   if (access !== 'ok') return (
     <div className="cms-gate">

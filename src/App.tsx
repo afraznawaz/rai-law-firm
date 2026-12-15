@@ -139,8 +139,8 @@ export default function App() {
   const [showCerts, setShowCerts] = useState(false)
   const [showBlogArticles, setShowBlogArticles] = useState(() => !!pathSlug('articles'))
   const [articleSlug, setArticleSlug] = useState<string | null>(() => pathSlug('articles'))
-  // Coming back from Google sign-in on the lawyer login/register page: reopen it.
-  const [showLawyerLogin, setShowLawyerLogin] = useState(() => { try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
+  // Coming back from Google sign-in, or sent here by /admin (?login=…): open the login page.
+  const [showLawyerLogin, setShowLawyerLogin] = useState(() => { if (new URLSearchParams(window.location.search).has('login')) return true; try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
   const [showLawyerRegister, setShowLawyerRegister] = useState(false)
   const [showLawyerList, setShowLawyerList] = useState(false)
   const [lawyerUser, setLawyerUser] = useState<any>(null)

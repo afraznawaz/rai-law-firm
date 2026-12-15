@@ -24,11 +24,33 @@ const COURT_LEVELS = ['District Courts', 'Sessions Courts', 'High Court', 'Supre
 const DEGREES = ['LLB', 'LLM', 'Barrister-at-Law', 'LLD', 'BCom LLB', 'BSc LLB', 'BBA LLB', 'Other']
 const LANGUAGES = ['Urdu', 'English', 'Punjabi', 'Sindhi', 'Pashto', 'Balochi', 'Saraiki']
 
+// One login for everyone: an account on the backend's admin list goes to the CMS.
+// Returns true when the browser is on its way to /admin.
+async function openAdminIfAdmin(token: string): Promise<boolean> {
+  let r: Response
+  try { r = await fetch(apiUrl('/api/admin-session'), { headers: { Authorization: `Bearer ${token}` } }) } catch { return false }
+  if (r.ok) { window.location.assign('/admin'); return true }
+  const d = await r.json().catch(() => ({}))
+  if (r.status === 403 && /google/i.test(d?.error || '')) {
+    await supabase.auth.signOut().catch(() => {})
+    throw new Error('Admin accounts sign in with Google. Please use "Continue with Google".')
+  }
+  return false
+}
+
+// Messages for /?login=… links (expired reset link, password just changed).
+const LOGIN_NOTE = (() => {
+  const v = new URLSearchParams(window.location.search).get('login')
+  return v === 'expired' ? { error: 'That password reset link has expired or was already used. Enter your email and click "Forgot password?" for a new one.' }
+    : v === 'pwsaved' ? { success: 'Your new password is saved. Sign in with it below.' }
+    : {}
+})()
+
 export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' | 'register'; onBack: () => void; onSuccess: (user: any) => void }) {
   const [isLogin, setIsLogin] = useState(mode === 'login')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [error, setError] = useState(LOGIN_NOTE.error || '')
+  const [success, setSuccess] = useState(LOGIN_NOTE.success || '')
   const [step, setStep] = useState(1)
   const [selectedCourts, setSelectedCourts] = useState<string[]>([])
   const [selectedLangs, setSelectedLangs] = useState<string[]>(['Urdu', 'English'])
@@ -71,9 +93,27 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
     }
   }
 
+  // Password reset for any account (lawyer or admin); the email link opens /admin's
+  // "set a new password" page.
+  const forgot = async () => {
+    setError(''); setSuccess('')
+    const addr = form.email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { setError('Enter your email above first, then click "Forgot password?".'); return }
+    setLoading(true)
+    const { error } = await supabase.auth.resetPasswordForEmail(addr, { redirectTo: `${window.location.origin}/admin` })
+    setLoading(false)
+    if (error) setError(error.message)
+    else setSuccess(`If ${addr} has an account, a password reset link is on its way. Open it on this device.`)
+  }
+
   const leaveGoogle = async () => {
     if (googleEmail) { await supabase.auth.signOut().catch(() => {}); setGoogleEmail(null); f('email', '') }
   }
+
+  // Drop ?login=… from the address bar once its message is shown.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('login')) window.history.replaceState({}, '', window.location.pathname)
+  }, [])
 
   // Back from Google: sign straight in, or finish registration if there is no profile yet.
   useEffect(() => {
@@ -86,6 +126,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
       try {
         const { data: { session } } = await supabase.auth.getSession()
         if (!session) throw new Error(urlError || 'Google sign-in was cancelled. Please try again.')
+        if (await openAdminIfAdmin(session.access_token)) return
         const res = await fetch(apiUrl('/api/lawyer-auth'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
@@ -139,6 +180,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
         // so the dashboard can load data and the token refreshes automatically.
         if (data.session?.access_token && data.session?.refresh_token) {
           await supabase.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token })
+          if (await openAdminIfAdmin(data.session.access_token)) return
         }
         onSuccess(data)
       } else {
@@ -209,8 +251,9 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 <input type="password" required placeholder="Your password" value={form.password} onChange={e => f('password', e.target.value)} />
               </div>
               <Button type="submit" variant="primary" fullWidth disabled={loading}>
-                {loading ? 'Signing in...' : 'Sign In'}
+                {loading ? 'Please wait...' : 'Sign In'}
               </Button>
+              <div className="la-forgot"><button type="button" onClick={forgot} disabled={loading}>Forgot password?</button></div>
               <p className="la-switch">Don't have an account? <button type="button" onClick={() => setIsLogin(false)}>Register here</button></p>
             </form>
           )}
