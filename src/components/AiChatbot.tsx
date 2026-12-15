@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Scale, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
+import { useLiveVersion } from '../lib/live'
 
 interface Message {
   role: 'user' | 'bot'
@@ -64,18 +65,20 @@ export default function AiChatbot() {
   const [typing, setTyping] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const [enabled, setEnabled] = useState(true)
+  const live = useLiveVersion('chatbot-settings')
 
   // On/off switch and greeting are managed in /admin › Chat Assistant.
   useEffect(() => {
     let alive = true
     fetch(apiUrl('/api/chatbot-settings')).then(r => (r.ok ? r.json() : null)).then(d => {
       if (!alive || !d) return
-      if (d.enabled === false) setEnabled(false)
-      const welcome = typeof d.welcome_message === 'string' ? d.welcome_message.trim() : ''
-      if (welcome) setMessages(prev => (prev.length === 1 && prev[0].role === 'bot' ? [{ role: 'bot', text: welcome }] : prev))
+      setEnabled(d.enabled !== false)
+      const welcome = (typeof d.welcome_message === 'string' ? d.welcome_message.trim() : '') || BOT_RESPONSES.default
+      // Only swap the greeting while the visitor has not started chatting.
+      setMessages(prev => (prev.length === 1 && prev[0].role === 'bot' ? [{ role: 'bot', text: welcome }] : prev))
     }).catch(() => {})
     return () => { alive = false }
-  }, [])
+  }, [live])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })

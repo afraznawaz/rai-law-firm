@@ -1,6 +1,7 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect, Component, ReactNode } from 'react'
 import Button from '../components/ui/Button'
+import { useLiveVersion } from '../lib/live'
 import BackButton from '../components/ui/BackButton'
 import { Award, Calendar, FileText, Landmark, RotateCcw, TriangleAlert } from 'lucide-react'
 
@@ -56,7 +57,8 @@ function CertificatesPageInner({ onBack }: Props) {
       .catch(err => { setError(err.message); setLoading(false) })
   }
 
-  useEffect(() => { load() }, [])
+  const live = useLiveVersion('certificates')
+  useEffect(() => { load() }, [live])
 
   if (selected) {
     return (

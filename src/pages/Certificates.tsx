@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchPublic } from '../lib/cms'
+import { useLiveVersion } from '../lib/live'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { ArrowRight, Calendar, FileText, Landmark, Search, X } from 'lucide-react'
@@ -23,10 +24,11 @@ export default function Certificates({ onBack }: { onBack: () => void }) {
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [filter, setFilter] = useState('All')
   const [reloadKey, setReloadKey] = useState(0)
+  const live = useLiveVersion('certificates')
   const load = () => { setLoading(true); setError(''); setReloadKey(k => k + 1) }
   useEffect(() => {
     fetchPublic<Cert>('/api/certificates').then(setCerts).catch(e => setError(e.message)).finally(() => setLoading(false))
-  }, [reloadKey])
+  }, [reloadKey, live])
 
   const types = ['All', ...Array.from(new Set(CERTS.map(c => c.category || 'Other')))]
   const filtered = filter === 'All' ? CERTS : CERTS.filter(c => (c.category || 'Other') === filter)

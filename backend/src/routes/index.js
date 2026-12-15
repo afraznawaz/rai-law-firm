@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { requireUser, requireAdmin } from '../middleware/auth.js';
 import { methodNotAllowed } from '../middleware/errors.js';
 import { limiters } from '../middleware/rateLimit.js';
+import { liveStream, notifyLiveChanges } from '../lib/live.js';
 
 import * as blog from '../controllers/blog.controller.js';
 import * as cms from '../controllers/cms.controller.js';
@@ -26,6 +27,11 @@ const adminQuery = adminWhen((req) => !!req.query.admin);
 const uploadParser = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.uploadMaxMb * 1024 * 1024, files: 5 } });
 
 const router = Router();
+
+// Live updates: open pages listen on /api/live and re-read content when an
+// admin change succeeds (see lib/live.js).
+router.use(notifyLiveChanges);
+router.route('/live').get(liveStream).all(methodNotAllowed);
 
 // Every path keeps the same URL it had as a Vercel function: /api/<file name>.
 // Each route ends in .all(methodNotAllowed) so unsupported methods get 405.

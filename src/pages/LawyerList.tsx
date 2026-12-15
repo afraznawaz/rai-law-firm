@@ -1,6 +1,7 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import Button from '../components/ui/Button'
+import { useLiveVersion } from '../lib/live'
 import BackButton from '../components/ui/BackButton'
 import { ArrowRight, CircleCheck, Landmark, MapPin, MessageCircle, Phone, Plus, Scale, Search } from 'lucide-react'
 
@@ -33,13 +34,14 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
   const [areaFilter, setAreaFilter] = useState('All Areas')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Lawyer | null>(null)
+  const live = useLiveVersion('lawyer-auth')
 
   useEffect(() => {
     fetch(apiUrl('/api/lawyer-auth'))
       .then(r => r.json())
       .then(d => { setLawyers(Array.isArray(d) ? d : []); setLoading(false) })
       .catch(() => setLoading(false))
-  }, [])
+  }, [live])
 
   const filtered = lawyers.filter(l => {
     const matchCity = cityFilter === 'All Cities' || l.city === cityFilter
