@@ -4,17 +4,20 @@ import type React from 'react'
 // Inline styles shared by every admin screen (kept from the original admin panel).
 export const S: Record<string, any> = {
   root:      { display:'flex', minHeight:'100vh', fontFamily:'Lato,sans-serif', background:'#f5f5f0' },
-  sidebar:   { width:220, background:'#0d3d1e', display:'flex', flexDirection:'column', position:'sticky', top:0, height:'100vh', flexShrink:0 },
+  // Fixed to the viewport (position: sticky cannot work here because the site's
+  // global CSS sets overflow-x: hidden on html/body/#root), so it always fills
+  // the full height with no gap below it while the page scrolls.
+  sidebar:   { width:220, background:'#0d3d1e', display:'flex', flexDirection:'column', position:'fixed', top:0, left:0, bottom:0, height:'100vh', zIndex:50, borderRight:'1px solid #c9a84c' },
   sLogo:     { display:'flex', alignItems:'center', gap:10, padding:'18px 16px 14px', borderBottom:'1px solid rgba(255,255,255,.1)' },
   sLogoImg:  { width:36, height:36, objectFit:'contain' },
   sLogoTxt:  { color:'#c9a84c', fontFamily:'Georgia,serif', fontWeight:700, fontSize:'0.95rem' },
-  sNav:      { flex:1, padding:'12px 8px', display:'flex', flexDirection:'column', gap:3 },
-  sLink:     { display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:6, color:'rgba(255,255,255,.75)', fontSize:'0.88rem', cursor:'pointer', border:'none', background:'none', fontFamily:'inherit', textAlign:'left', width:'100%', transition:'all .2s' },
+  sNav:      { flex:1, padding:'8px 8px', display:'flex', flexDirection:'column', gap:2 },
+  sLink:     { display:'flex', alignItems:'center', gap:10, padding:'7px 12px', borderRadius:6, color:'rgba(255,255,255,.75)', fontSize:'0.88rem', cursor:'pointer', border:'none', background:'none', fontFamily:'inherit', textAlign:'left', width:'100%', transition:'all .2s' },
   sLinkA:    { background:'rgba(201,168,76,.18)', color:'#c9a84c' },
   sUser:     { padding:'14px 16px', borderTop:'1px solid rgba(255,255,255,.1)' },
   sEmail:    { fontSize:'0.72rem', color:'rgba(255,255,255,.45)', marginBottom:6, wordBreak:'break-all' },
   sLogout:   { fontSize:'0.78rem', color:'rgba(255,255,255,.45)', cursor:'pointer', border:'none', background:'none', fontFamily:'inherit' },
-  main:      { flex:1, padding:28, overflowY:'auto' },
+  main:      { flex:1, padding:28, marginLeft:220, minHeight:'100vh' },
   hdr:       { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:24 },
   hTitle:    { fontFamily:'Georgia,serif', fontSize:'1.7rem', fontWeight:900, color:'#0d3d1e' },
   hSub:      { fontSize:'0.82rem', color:'#888', marginTop:3 },

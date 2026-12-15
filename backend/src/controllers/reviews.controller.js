@@ -1,13 +1,9 @@
 import supabase from '../config/supabase.js';
 import { env } from '../config/env.js';
 import { methodNotAllowed } from '../middleware/errors.js';
+import { parseId } from '../lib/validate.js';
 
-// ── /api/reviews (was api/reviews.js) ───────────────────────────────────────
-export async function listReviews(req, res) {
-  const { data, error } = await supabase.from('reviews').select('*').order('created_at', { ascending: false });
-  if (error) throw error;
-  res.status(200).json(data);
-}
+// /api/reviews (client testimonials) is now a CMS resource: see cms.controller.js.
 
 // ── /api/google-reviews (was api/google-reviews.js) ─────────────────────────
 export async function listGoogleReviews(req, res) {
@@ -42,9 +38,14 @@ async function syncGoogleReviews(req, res) {
 }
 
 async function manualAddGoogleReview(req, res) {
-  const { author_name, rating, text, relative_time } = req.body;
+  const { author_name, text, relative_time } = req.body;
+  const rating = Number(req.body.rating);
+  if (!author_name || String(author_name).trim().length > 120) return res.status(400).json({ error: 'Reviewer name is required (120 characters or fewer)' });
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: 'Rating must be a whole number from 1 to 5' });
+  if (!text || String(text).length > 3000) return res.status(400).json({ error: 'Review text is required (3000 characters or fewer)' });
+  if (relative_time && String(relative_time).length > 60) return res.status(400).json({ error: 'Date label must be 60 characters or fewer' });
   const { data, error } = await supabase.from('google_reviews')
-    .insert({ google_review_id: `manual_${Date.now()}`, author_name, rating, text, relative_time: relative_time || 'Recently', time: Math.floor(Date.now() / 1000) })
+    .insert({ google_review_id: `manual_${Date.now()}`, author_name: String(author_name).trim(), rating, text: String(text).trim(), relative_time: relative_time || 'Recently', time: Math.floor(Date.now() / 1000) })
     .select().single();
   if (error) throw error;
   res.status(201).json(data);
@@ -57,4 +58,14 @@ export async function googleReviewsAction(req, res) {
   if (action === 'sync') return syncGoogleReviews(req, res);
   if (action === 'manual_add') return manualAddGoogleReview(req, res);
   methodNotAllowed(req, res);
+}
+
+// DELETE /api/google-reviews { id } (admin): remove a synced or manually added review.
+export async function deleteGoogleReview(req, res) {
+  const id = parseId(req.body?.id ?? req.query.id);
+  if (!id) return res.status(400).json({ error: 'A valid id is required' });
+  const { data, error } = await supabase.from('google_reviews').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data?.length) return res.status(404).json({ error: 'Not found' });
+  res.status(200).json({ ok: true });
 }

@@ -13,7 +13,7 @@ export type Item = { id: number; published: boolean; sort_order?: number; create
 export interface FieldDef {
   name: string
   label: string
-  type: 'text' | 'textarea' | 'select' | 'date' | 'media' | 'suggest'
+  type: 'text' | 'textarea' | 'select' | 'date' | 'media' | 'suggest' | 'color' | 'url'
   required?: boolean
   options?: { value: string; label: string }[]
   media?: MediaKind
@@ -37,7 +37,9 @@ export interface CollectionConfig {
   extra?: string[]
   /** at least one of these must be set */
   requireOneOf?: [string[], string]
-  card: (item: Item) => { title: string; lines: string[]; image?: string; file?: string; tag?: string }
+  card: (item: Item) => { title: string; lines: string[]; image?: string; file?: string; tag?: string; color?: string }
+  /** list rows without a picture column (e.g. FAQ) */
+  noThumb?: boolean
 }
 
 export default function CollectionManager({ token, config }: { token: string; config: CollectionConfig }) {
@@ -88,6 +90,8 @@ export default function CollectionManager({ token, config }: { token: string; co
       const v = String(f[fd.name] ?? '').trim()
       if (fd.required && !v) e[fd.name] = `${fd.label} is required`
       else if (fd.type === 'media' && v && !/^(https?:\/\/\S+|\/\S*)$/i.test(v)) e[fd.name] = 'Enter a valid link or upload a file'
+      else if (fd.type === 'url' && v && !/^https?:\/\/\S+$/i.test(v)) e[fd.name] = 'Enter a full link starting with https://'
+      else if (fd.type === 'color' && v && !/^#[0-9a-f]{6}$/i.test(v)) e[fd.name] = 'Pick a colour'
       else if (fd.max && v.length > fd.max) e[fd.name] = `${fd.label} must be ${fd.max} characters or fewer`
     }
     if (config.requireOneOf) {
@@ -156,6 +160,8 @@ export default function CollectionManager({ token, config }: { token: string; co
       case 'textarea': return <textarea style={{ ...st, resize: 'vertical' }} rows={5} maxLength={fd.max} value={v} onChange={e => set(fd.name, e.target.value)} />
       case 'select': return <select style={st} value={v} onChange={e => set(fd.name, e.target.value)}>{!fd.required && <option value="">None</option>}{fd.options!.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
       case 'date': return <input style={st} type="date" value={v} onChange={e => set(fd.name, e.target.value)} />
+      case 'url': return <input style={st} type="url" inputMode="url" placeholder="https://" value={v} maxLength={fd.max} onChange={e => set(fd.name, e.target.value)} />
+      case 'color': return <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="color" aria-label={fd.label} value={v || '#1a5276'} onChange={e => set(fd.name, e.target.value)} style={{ width: 44, height: 36, border: '1.5px solid #ddd', borderRadius: 6, padding: 2, background: '#fff' }} /><input style={st} value={v} maxLength={7} onChange={e => set(fd.name, e.target.value)} /></div>
       case 'suggest': {
         const opts = [...new Set([...(fd.options || []).map(o => o.value), ...items.map(i => i[fd.name]).filter(Boolean)])]
         return <><input style={st} list={`${config.folder}-${fd.name}`} value={v} maxLength={fd.max} onChange={e => set(fd.name, e.target.value)} /><datalist id={`${config.folder}-${fd.name}`}>{opts.map(o => <option key={o} value={o} />)}</datalist></>
@@ -215,7 +221,7 @@ export default function CollectionManager({ token, config }: { token: string; co
         const idx = items.indexOf(it)
         return (
           <div key={it.id} style={S.card} className="cms-row">
-            {c.image ? <img className="cms-row__thumb" src={c.image} alt="" onError={e => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
+            {config.noThumb ? null : c.color ? <div className="cms-row__thumb" style={{ background: c.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>{c.title.slice(0, 5)}</div> : c.image ? <img className="cms-row__thumb" src={c.image} alt="" onError={e => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
               : <div className="cms-row__thumb cms-row__thumb--empty">{c.file ? <FileText size={20} /> : <ImageIcon size={20} />}</div>}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><StatusBadge published={it.published} />{c.tag && <span style={S.tag}>{c.tag}</span>}</div>

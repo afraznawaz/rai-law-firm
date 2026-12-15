@@ -91,6 +91,11 @@ function checkField(name, rule, raw) {
       if (v.length > 2000 || !URL_RE.test(v)) return { error: `${label} must be a valid http(s) link` };
       return { value: v };
     }
+    case 'color': {
+      const v = String(raw).trim();
+      if (!/^#[0-9a-f]{6}$/i.test(v)) return { error: `${label} must be a hex colour like #1a5276` };
+      return { value: v.toLowerCase() };
+    }
     case 'slug': {
       const v = String(raw).trim().toLowerCase();
       if (!SLUG_RE.test(v) || v.length > 120) return { error: 'URL slug may only use lowercase letters, numbers and single dashes' };

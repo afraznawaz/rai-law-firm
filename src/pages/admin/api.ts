@@ -50,3 +50,8 @@ export async function uploadMedia(token: string, file: File, folder: string): Pr
 export function checkAdmin(token: string) {
   return call<{ email: string; admin: true }>(token, '/api/admin-session')
 }
+
+/** Any admin API call: adminFetch(token, '/api/bookings', { method: 'PUT', body: {...} }). */
+export function adminFetch<T>(token: string, path: string, opts: { method?: string; body?: unknown } = {}) {
+  return call<T>(token, path, { method: opts.method || 'GET', ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}) })
+}

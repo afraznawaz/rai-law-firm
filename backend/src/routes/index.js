@@ -65,6 +65,11 @@ cmsRoute('/case-records', cms.caseRecords);
 cmsRoute('/certificates', cms.certificates);
 cmsRoute('/news-events', cms.newsEvents);
 router.route('/admin-session').get(admin, cms.adminSession).all(methodNotAllowed);
+router.route('/admin-stats').get(admin, cms.adminStats).all(methodNotAllowed);
+
+// FAQ and Official Legal Portals (Explore menu)
+cmsRoute('/faqs', cms.faqs);
+cmsRoute('/legal-portals', cms.legalPortals);
 
 // Older collections kept for compatibility (no longer used by the admin panel)
 for (const [path, h] of [['/cases', crud.cases], ['/news', crud.news]]) {
@@ -116,10 +121,11 @@ router.route('/chatbot-settings')
   .all(methodNotAllowed);
 
 // Reviews
-router.route('/reviews').get(reviews.listReviews).all(methodNotAllowed);
+cmsRoute('/reviews', cms.reviews); // client testimonials
 router.route('/google-reviews')
   .get(reviews.listGoogleReviews)
   .post(admin, reviews.googleReviewsAction) // sync calls the paid Google Places API
+  .delete(admin, reviews.deleteGoogleReview)
   .all(methodNotAllowed);
 
 // System

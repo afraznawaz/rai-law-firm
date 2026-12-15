@@ -88,3 +88,42 @@ export const NEWS: CollectionConfig = {
   ],
   card: n => ({ title: n.title, lines: [[n.event_date, n.location].filter(Boolean).join(' · ')], image: n.image_url, file: n.file_url, tag: n.type === 'event' ? 'Event' : 'News' }),
 }
+
+export const FAQS: CollectionConfig = {
+  title: 'FAQ', noun: 'question', path: '/api/faqs', folder: 'faqs', ordered: true, noThumb: true,
+  publicHint: 'Shown on Explore › FAQ',
+  defaults: { published: true },
+  fields: [
+    { name: 'question', label: 'Question', type: 'text', required: true, max: 300 },
+    { name: 'answer', label: 'Answer', type: 'textarea', required: true, max: 4000 },
+  ],
+  card: f => ({ title: f.question, lines: [f.answer?.slice(0, 160) + (f.answer?.length > 160 ? '…' : '')] }),
+}
+
+export const PORTALS: CollectionConfig = {
+  title: 'Official Legal Portals', noun: 'portal', path: '/api/legal-portals', folder: 'portals', ordered: true,
+  publicHint: 'Shown on Explore › Official Legal Portals',
+  defaults: { color: '#1a5276', published: true },
+  fields: [
+    { name: 'name', label: 'Short name', type: 'text', required: true, max: 40, hint: 'e.g. FBR' },
+    { name: 'full_name', label: 'Full name', type: 'text', max: 200, hint: 'e.g. Federal Board of Revenue' },
+    { name: 'url', label: 'Website link', type: 'url', required: true, max: 2000 },
+    { name: 'description', label: 'What it is for', type: 'text', max: 200, hint: 'e.g. Tax filing, NTN, ATL status' },
+    { name: 'color', label: 'Card colour', type: 'color', side: true },
+  ],
+  card: p => ({ title: p.name, lines: [p.full_name, p.url], color: p.color }),
+}
+
+export const REVIEWS: CollectionConfig = {
+  title: 'Client Reviews', noun: 'review', path: '/api/reviews', folder: 'reviews', ordered: true, noThumb: true,
+  publicHint: 'Shown on Explore › Client Reviews (slider and grid)',
+  defaults: { rating: '5', published: true },
+  fields: [
+    { name: 'name', label: 'Client name', type: 'text', required: true, max: 120 },
+    { name: 'review', label: 'Review', type: 'textarea', required: true, max: 3000 },
+    { name: 'rating', label: 'Rating', type: 'select', side: true, required: true, options: ['5', '4', '3', '2', '1'].map(v => ({ value: v, label: '★'.repeat(Number(v)) + ` (${v})` })) },
+    { name: 'city', label: 'City', type: 'text', side: true, max: 120 },
+    { name: 'service', label: 'Service', type: 'suggest', side: true, max: 120, options: ['Tax Law', 'Corporate Law', 'Cybercrime & FIA', 'Civil Litigation', 'Family Law', 'Criminal Law', 'Intellectual Property'].map(v => ({ value: v, label: v })) },
+  ],
+  card: r => ({ title: `${r.name} · ${'★'.repeat(Number(r.rating) || 0)}`, lines: [[r.city, r.service].filter(Boolean).join(' · '), r.review?.slice(0, 160)] }),
+}
