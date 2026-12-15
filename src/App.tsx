@@ -14,6 +14,7 @@ import CertificatesPage from './pages/CertificatesPage'
 import BlogArticles from './pages/BlogArticles'
 import LawyerAuth from './pages/LawyerAuth'
 import LawyerDashboard from './pages/LawyerDashboard'
+import { LAWYER_OAUTH_KEY } from './lib/oauth'
 import './styles/dashboard.css'
 import './styles/ui-polish.css'
 import LawyerList from './pages/LawyerList'
@@ -138,7 +139,8 @@ export default function App() {
   const [showCerts, setShowCerts] = useState(false)
   const [showBlogArticles, setShowBlogArticles] = useState(() => !!pathSlug('articles'))
   const [articleSlug, setArticleSlug] = useState<string | null>(() => pathSlug('articles'))
-  const [showLawyerLogin, setShowLawyerLogin] = useState(false)
+  // Coming back from Google sign-in on the lawyer login/register page: reopen it.
+  const [showLawyerLogin, setShowLawyerLogin] = useState(() => { try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
   const [showLawyerRegister, setShowLawyerRegister] = useState(false)
   const [showLawyerList, setShowLawyerList] = useState(false)
   const [lawyerUser, setLawyerUser] = useState<any>(null)

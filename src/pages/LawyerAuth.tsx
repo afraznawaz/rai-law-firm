@@ -1,9 +1,21 @@
 import { apiUrl } from '../lib/api'
 import supabase from '../lib/supabase'
-import { useState } from 'react'
+import { LAWYER_OAUTH_KEY } from '../lib/oauth'
+import { useEffect, useState } from 'react'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
-import { ArrowLeft, ArrowRight, ClipboardList, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ClipboardList, TriangleAlert, CheckCircle2, Check } from 'lucide-react'
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
+    </svg>
+  )
+}
 
 const PRACTICE_AREAS = ['Tax Law', 'Criminal Law', 'Civil Litigation', 'Family Law', 'Corporate Law', 'Constitutional Law', 'Property & Revenue Law', 'Intellectual Property', 'Cybercrime & FIA', 'Environmental Law', 'Banking & Finance', 'Labour Law', 'Immigration Law', 'General Practice']
 const CITIES = ['Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Sialkot', 'Gujranwala', 'Hyderabad', 'Bahawalpur', 'Sargodha', 'Sukkur', 'Larkana', 'Abbottabad', 'Mardan', 'Dera Ghazi Khan', 'Other']
@@ -41,6 +53,58 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
 
   const f = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
 
+  // Email of the Google account, while a Google user finishes registering.
+  const [googleEmail, setGoogleEmail] = useState<string | null>(null)
+  // Busy from the start when the page opens on the way back from Google.
+  const [googleBusy, setGoogleBusy] = useState(() => { try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
+
+  const startGoogle = async () => {
+    setError(''); setSuccess(''); setGoogleBusy(true)
+    try { sessionStorage.setItem(LAWYER_OAUTH_KEY, isLogin ? 'login' : 'register') } catch { /* private mode */ }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/`, queryParams: { prompt: 'select_account' } },
+    })
+    if (error) {
+      try { sessionStorage.removeItem(LAWYER_OAUTH_KEY) } catch { /* ignore */ }
+      setError(error.message); setGoogleBusy(false)
+    }
+  }
+
+  const leaveGoogle = async () => {
+    if (googleEmail) { await supabase.auth.signOut().catch(() => {}); setGoogleEmail(null); f('email', '') }
+  }
+
+  // Back from Google: sign straight in, or finish registration if there is no profile yet.
+  useEffect(() => {
+    let intent: string | null = null
+    try { intent = sessionStorage.getItem(LAWYER_OAUTH_KEY); sessionStorage.removeItem(LAWYER_OAUTH_KEY) } catch { /* ignore */ }
+    if (!intent) return
+    const urlError = new URLSearchParams(window.location.hash.slice(1) || window.location.search).get('error_description')
+    if (window.location.hash || window.location.search) window.history.replaceState({}, '', window.location.pathname)
+    ;(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) throw new Error(urlError || 'Google sign-in was cancelled. Please try again.')
+        const res = await fetch(apiUrl('/api/lawyer-auth'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ action: 'google' }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || 'Google sign-in failed. Please try again.')
+        if (data.profile) { onSuccess({ user: session.user, session, profile: data.profile }); return }
+        const email = session.user.email || ''
+        setGoogleEmail(email)
+        setForm(p => ({ ...p, email, password: '', full_name: p.full_name || session.user.user_metadata?.full_name || '' }))
+        setIsLogin(false); setStep(1)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.')
+      } finally { setGoogleBusy(false) }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const toggleArr = (arr: string[], setArr: (a: string[]) => void, val: string) => {
     setArr(arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val])
   }
@@ -57,9 +121,15 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
         specialization: selectedAreas.join(', '),
         experience_years: parseInt(form.experience_years) || 0,
       }
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (!isLogin && googleEmail) {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) throw new Error('Your Google sign-in has expired. Please sign in with Google again.')
+        headers.Authorization = `Bearer ${session.access_token}`
+      }
       const res = await fetch(apiUrl('/api/lawyer-auth'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload)
       })
       const data = await res.json()
@@ -73,6 +143,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
         onSuccess(data)
       } else {
         setSuccess('Registration successful! Your profile is under review. You will be notified once approved.')
+        if (googleEmail) { await supabase.auth.signOut().catch(() => {}); setGoogleEmail(null) }
         setTimeout(() => setIsLogin(true), 4000)
       }
     } catch (err: any) {
@@ -84,23 +155,47 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
 
   return (
     <div className="la-page">
-      <BackButton onClick={onBack} />
       <div className="la-wrap">
 
         <div className="la-box">
-          <div className="la-header">
-            <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="la-logo" />
-            <h1 className="la-title">{isLogin ? 'Lawyer Login' : 'Register as a Lawyer'}</h1>
-            <p className="la-sub">RAI & Associates — Legal Professional Portal</p>
-          </div>
+          <aside className="la-aside">
+            <BackButton onClick={async () => { await leaveGoogle(); onBack() }} />
+            <div className="la-aside__brand">
+              <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="la-logo" />
+              <div className="la-aside__firm">RAI &amp; ASSOCIATES</div>
+              <div className="la-aside__sub">Legal Professional Portal</div>
+              <div className="la-aside__divider" />
+              <ul className="la-aside__list">
+                <li><CheckCircle2 size={15} aria-hidden="true" /> Get listed in our Lawyer Directory</li>
+                <li><CheckCircle2 size={15} aria-hidden="true" /> Manage your public profile</li>
+                <li><CheckCircle2 size={15} aria-hidden="true" /> Receive client enquiries once approved</li>
+              </ul>
+            </div>
+          </aside>
 
-          <div className="la-tabs">
-            <button className={`la-tab ${isLogin ? 'active' : ''}`} onClick={() => { setIsLogin(true); setStep(1) }}>Login</button>
-            <button className={`la-tab ${!isLogin ? 'active' : ''}`} onClick={() => { setIsLogin(false); setStep(1) }}>Register</button>
+          <div className="la-main">
+          <div className="la-header">
+            <h1 className="la-title">{isLogin ? 'Lawyer Login' : 'Register as a Lawyer'}</h1>
+            <div className="la-tabs">
+              <button className={`la-tab ${isLogin ? 'active' : ''}`} onClick={() => { void leaveGoogle(); setIsLogin(true); setStep(1) }}>Login</button>
+              <button className={`la-tab ${!isLogin ? 'active' : ''}`} onClick={() => { setIsLogin(false); setStep(1) }}>Register</button>
+            </div>
           </div>
 
           {error && <div className="la-error"><TriangleAlert size={16} aria-hidden="true" /> {error}</div>}
           {success && <div className="la-success">{success}</div>}
+
+          {(isLogin || (step === 1 && !googleEmail)) && (
+            <div className="la-google">
+              <button type="button" className="la-google__btn" onClick={startGoogle} disabled={googleBusy}>
+                <GoogleIcon /> {googleBusy ? 'Connecting to Google…' : isLogin ? 'Continue with Google' : 'Register with Google'}
+              </button>
+              <div className="la-or"><span>or {isLogin ? 'sign in' : 'register'} with email</span></div>
+            </div>
+          )}
+          {!isLogin && googleEmail && (
+            <div className="la-success">Signed in with Google as <strong>{googleEmail}</strong>. Complete the steps below to submit your profile.</div>
+          )}
 
           {/* ===== LOGIN FORM ===== */}
           {isLogin && (
@@ -127,7 +222,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
               <div className="la-steps">
                 {['Personal Info', 'Professional', 'Education', 'Profile'].map((s, i) => (
                   <div key={i} className={`la-step ${step > i + 1 ? 'done' : ''} ${step === i + 1 ? 'active' : ''}`}>
-                    <div className="la-step__num">{step > i + 1 ? '' : i + 1}</div>
+                    <div className="la-step__num">{step > i + 1 ? <Check size={14} aria-hidden="true" /> : i + 1}</div>
                     <div className="la-step__label">{s}</div>
                   </div>
                 ))}
@@ -187,6 +282,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                       <label>Office / Chamber Address</label>
                       <input placeholder="Room 5, District Courts, Lahore" value={form.address} onChange={e => f('address', e.target.value)} />
                     </div>
+                    {!googleEmail && (
                     <div className="la-form__row">
                       <div className="la-form__group">
                         <label>Email Address *</label>
@@ -194,9 +290,10 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                       </div>
                       <div className="la-form__group">
                         <label>Password *</label>
-                        <input type="password" required placeholder="Min 8 characters" value={form.password} onChange={e => f('password', e.target.value)} />
+                        <input type="password" required minLength={8} placeholder="Min 8 characters" value={form.password} onChange={e => f('password', e.target.value)} />
                       </div>
                     </div>
+                    )}
                   </div>
                 )}
 
@@ -305,7 +402,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                     <h3 className="la-step-title">Public Profile</h3>
                     <div className="la-form__group">
                       <label>Professional Bio *</label>
-                      <textarea required rows={5} placeholder="Write a brief professional bio — your experience, expertise, notable cases, and approach to law..." value={form.bio} onChange={e => f('bio', e.target.value)} />
+                      <textarea required rows={4} placeholder="Write a brief professional bio — your experience, expertise, notable cases, and approach to law..." value={form.bio} onChange={e => f('bio', e.target.value)} />
                     </div>
                     <div className="la-form__row">
                       <div className="la-form__group">
@@ -349,6 +446,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
               </form>
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>
