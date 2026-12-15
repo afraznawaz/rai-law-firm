@@ -123,7 +123,7 @@ export default function ArticleManager({ token, config }: { token: string; confi
     if (id && !body.published_at) delete payload.published_at
     // First publish of a draft: date it now, unless a date was picked or it is scheduled ahead.
     const wasPublished = !!items.find(i => i.id === id)?.published
-    if (publish && !wasPublished && !dateTouched && !(body.published_at && new Date(body.published_at).getTime() > Date.now())) payload.published_at = new Date().toISOString()
+    if (publish && !wasPublished && !dateTouched && !(body.published_at && new Date(body.published_at).getTime() > Date.now())) payload.published_at = 'now' // the server's clock, not this computer's
     try {
       const saved = id ? await api.update(id, payload) : await api.create(payload)
       setForm(toForm(saved)); setDirty(false); setSlugTouched(true)
@@ -141,7 +141,7 @@ export default function ArticleManager({ token, config }: { token: string; confi
     setBusyId(a.id); setFlash(null)
     try {
       const future = a.published_at && new Date(a.published_at).getTime() > Date.now()
-      await api.update(a.id, a.published ? { published: false } : { published: true, ...(future ? {} : { published_at: new Date().toISOString() }) })
+      await api.update(a.id, a.published ? { published: false } : { published: true, ...(future ? {} : { published_at: 'now' }) })
       setFlash({ kind: 'ok', text: a.published ? `“${a.title}” is unpublished and hidden from the website.` : `“${a.title}” is published.` })
       await load()
     } catch (e) { setFlash({ kind: 'err', text: (e as Error).message }) }
