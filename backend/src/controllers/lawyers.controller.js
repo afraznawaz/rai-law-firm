@@ -1,6 +1,7 @@
 import supabase, { createAuthClient } from '../config/supabase.js';
 import { methodNotAllowed } from '../middleware/errors.js';
 import { check, LAWYER_STATUSES } from '../lib/validate.js';
+import { getBearerToken } from '../middleware/auth.js';
 
 // ── /api/lawyers (was api/lawyers.js) ───────────────────────────────────────
 // Columns safe to show the public. CNIC, address, email, phone and WhatsApp
@@ -51,6 +52,13 @@ export async function deleteLawyer(req, res) {
 }
 
 // ── /api/lawyer-auth (was api/lawyer-auth.js) ───────────────────────────────
+async function userFromToken(req) {
+  const token = getBearerToken(req);
+  if (!token) return null;
+  const { data, error } = await supabase.auth.getUser(token);
+  return error ? null : data?.user || null;
+}
+
 export async function lawyerAuthAction(req, res) {
   const {
     action, email, password,
@@ -61,9 +69,25 @@ export async function lawyerAuthAction(req, res) {
     bio, profile_photo_url, linkedin, website, fee_range, available_for_consultation,
   } = req.body;
 
+  // Google sign-in: the browser already holds a Supabase session from Google
+  // and sends its access token. Say who it is and whether a profile exists yet.
+  if (action === 'google') {
+    const user = await userFromToken(req);
+    if (!user) return res.status(401).json({ error: 'Your Google sign-in has expired. Please try again.' });
+    const { data: profile, error } = await supabase.from('lawyer_profiles').select('*').eq('user_id', user.id).maybeSingle();
+    if (error) throw error;
+    return res.status(200).json({ user: { id: user.id, email: user.email }, profile: profile || null });
+  }
+
   if (action === 'register') {
+    // With a bearer token the lawyer signed in with Google: the profile is tied
+    // to that account and no password is needed.
+    const hasToken = !!getBearerToken(req);
+    const googleUser = hasToken ? await userFromToken(req) : null;
+    if (hasToken && !googleUser) return res.status(401).json({ error: 'Your Google sign-in has expired. Please sign in with Google again.' });
     const invalid = check(req.body, {
-      email: { required: true, type: 'email' }, password: { required: true, max: 72 },
+      email: googleUser ? { type: 'email' } : { required: true, type: 'email' },
+      password: googleUser ? { max: 72 } : { required: true, max: 72 },
       full_name: { required: true, max: 100 }, father_name: { max: 100 }, cnic: { max: 20 },
       dob: { max: 20 }, gender: { max: 20 }, phone: { type: 'phone' }, whatsapp: { type: 'phone' },
       city: { max: 100 }, address: { max: 300 }, bar_council: { max: 100 }, bar_reg_number: { max: 50 },
@@ -74,8 +98,32 @@ export async function lawyerAuthAction(req, res) {
       fee_range: { max: 100 },
     });
     if (invalid) return res.status(400).json({ error: invalid });
-    if (String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    if (!googleUser && String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
     if (cnic && !/^[0-9-]{13,15}$/.test(String(cnic))) return res.status(400).json({ error: 'Please enter a valid CNIC (e.g. 35202-1234567-1)' });
+
+    const profileRow = (userId, profileEmail) => ({
+      user_id: userId,
+      email: profileEmail,
+      full_name, father_name, cnic, dob, gender, phone, whatsapp, city, address,
+      bar_council, bar_number: bar_reg_number, enrollment_date,
+      experience_years: parseInt(experience_years) || 0,
+      current_firm, designation, specialization, court_levels, languages,
+      law_degree, university,
+      graduation_year: parseInt(graduation_year) || null,
+      additional_qualifications,
+      bio, profile_photo_url, linkedin, website, fee_range,
+      available_for_consultation: available_for_consultation === 'Yes',
+      approved: false,
+    });
+
+    if (googleUser) {
+      const { data: existing, error: findError } = await supabase.from('lawyer_profiles').select('id').eq('user_id', googleUser.id).maybeSingle();
+      if (findError) throw findError;
+      if (existing) return res.status(409).json({ error: 'This Google account already has a lawyer profile. Please log in instead.' });
+      const { error: insertError } = await supabase.from('lawyer_profiles').insert(profileRow(googleUser.id, googleUser.email));
+      if (insertError) throw insertError;
+      return res.status(201).json({ message: 'Registration successful. Awaiting approval.' });
+    }
 
     const { data, error } = await createAuthClient().auth.signUp({
       email, password,
@@ -87,20 +135,7 @@ export async function lawyerAuthAction(req, res) {
     // new sign-up so the form can't be used to discover registered emails.
     const isNewUser = !!data.user && (data.user.identities?.length ?? 1) > 0;
     if (isNewUser) {
-      const { error: profileError } = await supabase.from('lawyer_profiles').insert({
-        user_id: data.user.id,
-        email,
-        full_name, father_name, cnic, dob, gender, phone, whatsapp, city, address,
-        bar_council, bar_number: bar_reg_number, enrollment_date,
-        experience_years: parseInt(experience_years) || 0,
-        current_firm, designation, specialization, court_levels, languages,
-        law_degree, university,
-        graduation_year: parseInt(graduation_year) || null,
-        additional_qualifications,
-        bio, profile_photo_url, linkedin, website, fee_range,
-        available_for_consultation: available_for_consultation === 'Yes',
-        approved: false,
-      });
+      const { error: profileError } = await supabase.from('lawyer_profiles').insert(profileRow(data.user.id, email));
       if (profileError) {
         // Don't leave a login without a profile behind: remove the new auth user
         // so the lawyer can simply try again.

@@ -7,6 +7,17 @@
   padding: 0;
 }
 
+/* One scrollbar everywhere (page, admin, chat, menus): a thin gold line.
+   Chrome, Edge and Safari use the ::-webkit-scrollbar rules; Firefox, which
+   has no such selector, uses scrollbar-width and scrollbar-color. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(201, 168, 76, 0.85) transparent; }
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(201, 168, 76, 0.85); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #c9a84c; }
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;

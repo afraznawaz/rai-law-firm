@@ -71,11 +71,7 @@
 .cms-title-input { font-size: 1.1rem !important; font-weight: 700; }
 .cms-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 @media (max-width: 1100px) { .cms-editor-grid, .cms-form-grid { grid-template-columns: 1fr !important; } }
-/* Sidebar: thin gold edge, thin gold scrollbar, gold marker on the active item */
-.cms-sidebar nav { scrollbar-width: thin; scrollbar-color: rgba(201, 168, 76, 0.55) transparent; }
-.cms-sidebar nav::-webkit-scrollbar { width: 3px; }
-.cms-sidebar nav::-webkit-scrollbar-thumb { background: rgba(201, 168, 76, 0.55); border-radius: 3px; }
-.cms-sidebar nav::-webkit-scrollbar-track { background: transparent; }
+/* Sidebar: thin gold edge and gold marker on the active item (the gold scrollbar is site-wide, in index.css) */
 .cms-sidebar .cms-nav-active { box-shadow: inset 2px 0 0 #c9a84c; }
 .cms-topbar, .cms-scrim { display: none; }
 
