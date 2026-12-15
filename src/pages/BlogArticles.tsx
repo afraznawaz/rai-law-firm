@@ -1,23 +1,13 @@
-import DOMPurify from 'dompurify'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { ArrowRight, Calendar, Eye, PenLine } from 'lucide-react'
+import { type ArticleRecord, articleHtml, articleDate, articleSeo, formatDate, useSeo } from '../lib/cms'
+import { ArticleTags, AuthorBox, ArticleSocialLinks, FeaturedVideo } from '../components/ArticleExtras'
 
-interface Article {
-  id: number
-  title: string
-  slug: string
-  category: string
-  excerpt: string
-  content: string
-  author: string
-  cover_image: string
-  views: number
-  created_at: string
-}
+type Article = ArticleRecord
 
 const SOCIAL_LINKS = [
   { icon: 'fb', label: 'Facebook', href: 'https://www.facebook.com/61577203114572', color: '#1877f2', svg: <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg> },
@@ -26,19 +16,11 @@ const SOCIAL_LINKS = [
   { icon: 'wa', label: 'WhatsApp', href: 'https://wa.me/923394249807', color: '#25d366', svg: <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> },
 ]
 
-function renderContent(text: string) {
-  if (!text) return ''
-  const out = text.split('\n\n').map(para => {
-    const html = para.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')
-    return `<p>${html}</p>`
-  }).join('')
-  // Posts may contain admin-written HTML: keep formatting, strip scripts and event handlers.
-  return DOMPurify.sanitize(out, { ADD_ATTR: ['target'] })
-}
-
-export default function BlogArticles({ onBack }: { onBack: () => void }) {
+export default function BlogArticles({ onBack, initialSlug }: { onBack: () => void; initialSlug?: string | null }) {
   const [articles, setArticles] = useState<Article[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [notFound, setNotFound] = useState(false)
   const [selected, setSelected] = useState<Article | null>(null)
   const [filter, setFilter] = useState('All')
   const [user, setUser] = useState<any>(null)
@@ -48,14 +30,39 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    fetch(apiUrl('/api/blog-articles')).then(r => r.json()).then(d => { setArticles(Array.isArray(d) ? d : []); setLoading(false) }).catch(() => setLoading(false))
+    loadList()
+    if (initialSlug) {
+      fetch(apiUrl(`/api/blog-articles?slug=${encodeURIComponent(initialSlug)}`))
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { if (d?.id) openArticle(d); else setNotFound(true) })
+        .catch(() => setNotFound(true))
+    }
     supabase.auth.getSession().then((d: any) => { const s = d.data?.session; setUser(s?.user ?? null) })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, s: any) => setUser(s?.user ?? null))
     return () => subscription.unsubscribe()
+    // runs once per mount; App remounts this page when the article in the URL changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const openArticle = async (article: Article) => {
-    setSelected(article)
+  function loadList() {
+    setLoading(true); setLoadError('')
+    fetch(apiUrl('/api/blog-articles'))
+      .then(async r => { if (!r.ok) throw new Error('Could not load articles. Please try again.'); return r.json() })
+      .then(d => setArticles(Array.isArray(d) ? d : []))
+      .catch(e => setLoadError(e.message))
+      .finally(() => setLoading(false))
+  }
+
+  useSeo(articleSeo(selected, selected ? `/articles/${selected.slug}` : '/'))
+
+  const closeArticle = () => {
+    setSelected(null); setNotFound(false)
+    if (window.location.pathname.startsWith('/articles/')) window.history.pushState({}, '', '/')
+  }
+
+  async function openArticle(article: Article) {
+    setSelected(article); setNotFound(false)
+    if (window.location.pathname !== `/articles/${article.slug}`) window.history.pushState({}, '', `/articles/${article.slug}`)
     // increment views
     fetch(apiUrl('/api/article-views'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'blog_articles', id: article.id }) })
     // load comments
@@ -80,23 +87,37 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
   const categories = ['All', ...Array.from(new Set(articles.map(a => a.category)))]
   const filtered = filter === 'All' ? articles : articles.filter(a => a.category === filter)
 
+  if (notFound && !selected) {
+    return (
+      <div className="ba-detail">
+        <BackButton onClick={closeArticle} underNav>Back to Articles</BackButton>
+        <div className="cms-public-state"><h2>Article not found</h2><p>This article may have been moved or unpublished.</p></div>
+      </div>
+    )
+  }
+
   if (selected) {
     return (
       <div className="ba-detail">
-        <BackButton onClick={() => setSelected(null)} underNav>Back to Articles</BackButton>
+        <BackButton onClick={closeArticle} underNav>Back to Articles</BackButton>
         <div className="ba-detail__wrap">
           {selected.cover_image && <div className="ba-detail__img"><img src={selected.cover_image} alt={selected.title} onError={e => (e.target as HTMLImageElement).style.display = 'none'} /></div>}
           <div className="ba-detail__cat">{selected.category}</div>
           <h1 className="ba-detail__title">{selected.title}</h1>
           <div className="ba-detail__meta">
             <span><PenLine size={16} aria-hidden="true" /> {selected.author}</span>
-            <span><Calendar size={16} aria-hidden="true" /> {new Date(selected.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-            <span><Eye size={16} aria-hidden="true" /> {selected.views} views</span>
+            <span><Calendar size={16} aria-hidden="true" /> {formatDate(articleDate(selected), 'long')}</span>
+            <span><Eye size={16} aria-hidden="true" /> {(selected.views || 0).toLocaleString()} views</span>
           </div>
-          <div className="ba-detail__body" dangerouslySetInnerHTML={{ __html: renderContent(selected.content) }} />
+          <div className="ba-detail__body cms-content" dangerouslySetInnerHTML={{ __html: articleHtml(selected) }} />
 
-          {/* Follow Us */}
-          <div className="ba-detail__social">
+          <FeaturedVideo url={selected.video_url} />
+          <ArticleTags tags={selected.tags} />
+          <AuthorBox article={selected} />
+
+          {/* Follow Us: the article's own links if it has any, else the firm's accounts */}
+          <ArticleSocialLinks links={selected.social_links} />
+          {!selected.social_links?.some(l => l.url) && <div className="ba-detail__social">
             <h3>Follow Us on Social Media</h3>
             <div className="ba-detail__social-links">
               {SOCIAL_LINKS.map((s, i) => (
@@ -105,7 +126,7 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
                 </a>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* Comments */}
           <div className="ba-comments">
@@ -161,7 +182,9 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
             <button key={cat} className={`ba-filter ${filter === cat ? 'active' : ''}`} onClick={() => setFilter(cat)}>{cat}</button>
           ))}
         </div>
-        {loading ? (
+        {loadError ? (
+          <div className="ba-empty">{loadError} <Button variant="outline" onClick={loadList}>Try again</Button></div>
+        ) : loading ? (
           <div className="ba-grid">{[1,2,3,4,5,6].map(i => <div key={i} className="ba-skeleton" />)}</div>
         ) : (
           <div className="ba-grid">
@@ -174,7 +197,8 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
                   <p className="ba-card__excerpt">{article.excerpt?.substring(0, 120)}...</p>
                   <div className="ba-card__footer">
                     <span><PenLine size={16} aria-hidden="true" /> {article.author}</span>
-                    <span><Eye size={16} aria-hidden="true" /> {article.views} views</span>
+                    <span><Calendar size={16} aria-hidden="true" /> {formatDate(articleDate(article))}</span>
+                    <span><Eye size={16} aria-hidden="true" /> {(article.views || 0).toLocaleString()} views</span>
                   </div>
                   <Button variant="secondary" iconRight={<ArrowRight />}>Read Article</Button>
                 </div>
@@ -182,7 +206,7 @@ export default function BlogArticles({ onBack }: { onBack: () => void }) {
             ))}
           </div>
         )}
-        {!loading && filtered.length === 0 && <div className="ba-empty">No articles found.</div>}
+        {!loading && !loadError && filtered.length === 0 && <div className="ba-empty">No articles found.</div>}
       </div>
     </div>
   )

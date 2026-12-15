@@ -19,6 +19,34 @@ and the RLS policies the code needs, and it is safe to re-run. Then create the a
 **Authentication > Users > Add user** with an email listed in the backend's `ADMIN_EMAILS`
 (e.g. `admin@raiandassociates.com.pk`). Only those emails can use the admin panel's API.
 
+## Admin CMS
+
+Sign in at `/admin` with an account listed in the backend's `ADMIN_EMAILS`. Other signed-in accounts
+(e.g. registered lawyers) are refused by the panel and by every write endpoint.
+
+| Admin section | Public page (Explore menu) | Table | API |
+|---|---|---|---|
+| Blogs | Blog, `/blog/<slug>` | `blog_posts` | `/api/blog` |
+| Legal Articles | Legal Articles, `/articles/<slug>` | `blog_articles` | `/api/blog-articles` |
+| Memberships | Memberships & Case Record (top grid) | `memberships` | `/api/memberships` |
+| Case Records | Memberships & Case Record (Case Laws) | `case_records` | `/api/case-records` |
+| Certificate Gallery | Certificate Gallery | `certificates` | `/api/certificates` |
+| News & Events | News & Events | `news_events_v2` | `/api/news-events` |
+
+Every section supports create, edit, publish/unpublish and delete; public pages only ever receive
+published items. Blogs and Legal Articles use a rich editor (headings, formatting, lists, quotes, links,
+image/video upload, YouTube/Vimeo/Facebook/Instagram/TikTok embeds) plus featured image, featured video,
+author name/title/photo/bio, category, tags, publication date (a future date schedules the post), SEO title,
+meta description, keywords, share image and per-article social links. Article HTML is sanitised by the API
+on save (`backend/src/lib/sanitize.js`) and again in the browser before display. Uploads go through
+`/api/upload` (admin only; JPG/PNG/WebP/GIF/AVIF, MP4/WebM/MOV, PDF; max `UPLOAD_MAX_MB`, default 25)
+into the public `media` bucket.
+
+**Upgrading an existing database:** run [supabase/migrations/20261215_admin_cms.sql](supabase/migrations/20261215_admin_cms.sql)
+once in the SQL Editor. It adds the new columns and tables and copies the memberships, case records and
+certificate gallery that used to be hard-coded in the frontend into the database, so the pages look the
+same right after the upgrade. It is safe to run again.
+
 ## Local development
 
 ```bash

@@ -4,9 +4,9 @@
 import router from '../routes/index.js';
 
 const EXPECTED = [
-  'article-views', 'blog-articles', 'blog-post', 'blog', 'bookings', 'caselaws', 'cases',
+  'admin-session', 'article-views', 'blog-articles', 'blog-post', 'blog', 'bookings', 'case-records', 'caselaws', 'cases',
   'certificates', 'chat', 'chatbot-settings', 'contact',
-  'google-reviews', 'lawyer-auth', 'lawyer-dashboard', 'lawyers', 'messages',
+  'google-reviews', 'lawyer-auth', 'lawyer-dashboard', 'lawyers', 'memberships', 'messages',
   'news-events', 'news', 'reviews', 'sitemap', 'slots', 'upload',
 ];
 

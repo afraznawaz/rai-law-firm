@@ -18,6 +18,9 @@ import './styles/dashboard.css'
 import './styles/ui-polish.css'
 import LawyerList from './pages/LawyerList'
 import CertificatesSection from './components/CertificatesSection'
+import CaseRecordsSection from './components/CaseRecordsSection'
+import { articleDate, formatDate } from './lib/cms'
+import './styles/cms.css'
 import Button from './components/ui/Button'
 import BackButton from './components/ui/BackButton'
 import {
@@ -64,42 +67,6 @@ const PAGE_GROUPS: { title: string; items: { key: PageKey; label: string; desc: 
     { key: 'resources', label: 'Official Legal Portals', desc: 'FBR, SECP, courts and more' },
     { key: 'directory', label: 'Lawyer Directory', desc: 'Find a registered lawyer' },
   ] },
-]
-
-const CASE_LAWS = [
-  {
-    id: 1,
-    title: 'STR No. 115558 of 2017',
-    court: 'Lahore High Court, Lahore',
-    parties: 'Commissioner Inland Revenue, RTO Gujranwala vs. M/s Nadeem Silk Factory',
-    date: '09.09.2025',
-    judges: 'Malik Javid Iqbal Wains & Abid Aziz Sheikh',
-    outcome: 'Disposed of in favour of respondent-taxpayer',
-    category: 'Tax Law — Sales Tax',
-    image: '/certificates/certificate-1.jpg'
-  },
-  {
-    id: 2,
-    title: 'STR No. 112851 of 2017 — Judgment Page',
-    court: 'Lahore High Court, Lahore',
-    parties: 'Commissioner Inland Revenue, RTO Gujranwala vs. M/s Ashraf Silk Factory',
-    date: '23.04.2019 (LHC 1245)',
-    judges: 'Malik Javid Iqbal Wains & Abid Aziz Sheikh',
-    outcome: 'Reference applications disposed of — Sales Tax Act 1990 interpreted in favour of taxpayer',
-    category: 'Tax Law — Sales Tax Act 1990',
-    image: '/certificates/certificate-2.jpg'
-  },
-  {
-    id: 3,
-    title: 'STR No. 112851 of 2017',
-    court: 'Lahore High Court, Lahore',
-    parties: 'Commissioner Inland Revenue, RTO Gujranwala vs. M/s Ashraf Silk Factory Race Course',
-    date: '09.09.2025',
-    judges: 'Malik Javid Iqbal Wains & Abid Aziz Sheikh',
-    outcome: 'ATIR order held unsustainable — taxpayer rights upheld',
-    category: 'Tax Law — Sales Tax Act 1990',
-    image: '/certificates/certificate-3.jpg'
-  }
 ]
 
 const IMPORTANT_LINKS = [
@@ -178,7 +145,13 @@ const STATS = [
 interface Post {
   id: number; title: string; slug: string; category: string
   excerpt: string; author: string; published: boolean; created_at: string
-  image_url?: string; views?: number
+  published_at?: string | null; cover_image?: string | null; image_url?: string | null; views?: number
+}
+
+// Deep links: /blog/<slug> opens a blog post, /articles/<slug> a legal article.
+const pathSlug = (prefix: string) => {
+  const m = window.location.pathname.match(new RegExp(`^/${prefix}/([a-z0-9-]+)/?$`))
+  return m ? m[1] : null
 }
 
 export default function App() {
@@ -190,7 +163,8 @@ export default function App() {
 
   const [showNews, setShowNews] = useState(false)
   const [showCerts, setShowCerts] = useState(false)
-  const [showBlogArticles, setShowBlogArticles] = useState(false)
+  const [showBlogArticles, setShowBlogArticles] = useState(() => !!pathSlug('articles'))
+  const [articleSlug, setArticleSlug] = useState<string | null>(() => pathSlug('articles'))
   const [showLawyerLogin, setShowLawyerLogin] = useState(false)
   const [showLawyerRegister, setShowLawyerRegister] = useState(false)
   const [showLawyerList, setShowLawyerList] = useState(false)
@@ -204,7 +178,7 @@ export default function App() {
   const [scrolled, setScrolled] = useState(false)
   const [posts, setPosts] = useState<Post[]>([])
   const [postsLoading, setPostsLoading] = useState(true)
-  const [openPost, setOpenPost] = useState<string | null>(null)
+  const [openPost, setOpenPost] = useState<string | null>(() => pathSlug('blog'))
   const [openCerts, setOpenCerts] = useState(false)
   const [openNews, setOpenNews] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
@@ -248,6 +222,18 @@ export default function App() {
     setSubPage('blog')
   }
 
+  // Browser back/forward between the homepage and a blog post / legal article
+  useEffect(() => {
+    const onPop = () => {
+      const blog = pathSlug('blog'), article = pathSlug('articles')
+      setOpenPost(blog)
+      if (article) { setArticleSlug(article); setShowBlogArticles(true) }
+      else if (articleSlug) { setArticleSlug(null); setShowBlogArticles(false) }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [articleSlug])
+
   const [blogFilter, setBlogFilter] = useState('All')
   const [reviews, setReviews] = useState<any[]>([])
   const [reviewsLoading, setReviewsLoading] = useState(true)
@@ -289,7 +275,7 @@ export default function App() {
   // close whichever separate page is open
   const closeAllPages = () => {
     setShowNews(false); setOpenNews(false); setShowCerts(false); setOpenCerts(false)
-    setShowBlogArticles(false); setShowLawyerList(false); setShowLawyerLogin(false); setShowLawyerRegister(false)
+    setShowBlogArticles(false); setArticleSlug(null); setShowLawyerList(false); setShowLawyerLogin(false); setShowLawyerRegister(false)
     setActiveServicePage(null); setOpenPost(null); setSubPage(null)
   }
   const openPage = (key: PageKey) => {
@@ -442,7 +428,7 @@ export default function App() {
   if (showBlogArticles) return (
     <div className="ra-page-shell">
       {siteNav}
-      <BlogArticles onBack={() => setShowBlogArticles(false)} />
+      <BlogArticles key={articleSlug || 'list'} initialSlug={articleSlug} onBack={() => { setShowBlogArticles(false); setArticleSlug(null) }} />
     </div>
   )
 
@@ -471,7 +457,7 @@ export default function App() {
   if (openPost) return (
     <div className="ra-page-shell">
       {siteNav}
-      <BlogPost slug={openPost} onBack={closeBlogPost} />
+      <BlogPost key={openPost} slug={openPost} onBack={closeBlogPost} />
     </div>
   )
 
@@ -795,27 +781,7 @@ export default function App() {
               <div className="ra-divider ra-divider--center" />
               <p className="ra-section__subtitle">Actual Lahore High Court orders where Rai Afraz Kharal appeared as Advocate</p>
             </div>
-            <div className="ra-caselaws__grid">
-              {CASE_LAWS.map(c => (
-                <div key={c.id} className="ra-caselaw-card">
-                  <div className="ra-caselaw-card__img-wrap" onClick={() => setLightbox(c.image)}>
-                    <img src={c.image} alt={c.title} className="ra-caselaw-card__img" />
-                    <div className="ra-caselaw-card__overlay">
-                      <span className="ra-icon-text"><Search size={16} /> View Full Document</span>
-                    </div>
-                  </div>
-                  <div className="ra-caselaw-card__body">
-                    <div className="ra-caselaw-card__cat">{c.category}</div>
-                    <h3 className="ra-caselaw-card__title">{c.title}</h3>
-                    <div className="ra-caselaw-card__court ra-icon-text"><Landmark size={15} /> {c.court}</div>
-                    <div className="ra-caselaw-card__parties ra-icon-text"><Users size={15} /> {c.parties}</div>
-                    <div className="ra-caselaw-card__date ra-icon-text"><Calendar size={15} /> {c.date}</div>
-                    <div className="ra-caselaw-card__judges ra-icon-text"><Scale size={15} /> {c.judges}</div>
-                    <div className="ra-caselaw-card__outcome ra-icon-text"><CircleCheck size={15} /> {c.outcome}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CaseRecordsSection onOpenImage={setLightbox} />
           </div>
         </section>
         </>
@@ -853,19 +819,19 @@ export default function App() {
               <div className="ra-blog__grid">
                 {filteredPosts.map(post => (
                   <div key={post.id} className="ra-blog-card" onClick={() => openBlogPost(post.slug)}>
-                    {post.image_url && (
+                    {(post.cover_image || post.image_url) && (
                       <div className="ra-blog-card__img-wrap">
-                        <img src={post.image_url} alt={post.title} className="ra-blog-card__img" />
+                        <img src={(post.cover_image || post.image_url)!} alt={post.title} className="ra-blog-card__img" loading="lazy" />
                         <span className="ra-blog-card__cat-badge">{post.category}</span>
                       </div>
                     )}
-                    {!post.image_url && <div className="ra-blog-card__cat">{post.category}</div>}
+                    {!(post.cover_image || post.image_url) && <div className="ra-blog-card__cat">{post.category}</div>}
                     <div className="ra-blog-card__body">
                       <h3 className="ra-blog-card__title">{post.title}</h3>
                       <p className="ra-blog-card__excerpt">{post.excerpt}</p>
                       <div className="ra-blog-card__footer">
                         <span className="ra-blog-card__author ra-icon-text"><PenLine size={14} /> {post.author}</span>
-                        <span className="ra-blog-card__date">{new Date(post.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                        <span className="ra-blog-card__date">{formatDate(articleDate(post))}</span>
                       </div>
                       <div className="ra-blog-card__bottom">
                         <span className="ra-blog-card__views ra-icon-text"><Eye size={14} /> {(post.views || 0).toLocaleString()} views</span>

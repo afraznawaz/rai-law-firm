@@ -4,7 +4,9 @@ import { env } from '../config/env.js';
 
 // ── /api/sitemap (was api/sitemap.js) ───────────────────────────────────────
 export async function sitemap(req, res) {
-  const { data: posts } = await supabase.from('blog_posts').select('slug, updated_at').eq('published', true).order('updated_at', { ascending: false });
+  const now = new Date().toISOString();
+  const { data: posts } = await supabase.from('blog_posts').select('slug, updated_at').eq('published', true).lte('published_at', now).order('updated_at', { ascending: false });
+  const { data: articles } = await supabase.from('blog_articles').select('slug, updated_at').eq('published', true).lte('published_at', now).order('updated_at', { ascending: false });
   const baseUrl = env.siteUrl;
   const today = new Date().toISOString().split('T')[0];
   const staticPages = [
@@ -17,16 +19,17 @@ export async function sitemap(req, res) {
     { url: '/#contact', priority: '0.8', changefreq: 'monthly' },
   ];
   const blogUrls = (posts || []).map((p) => ({ url: `/blog/${p.slug}`, priority: '0.8', changefreq: 'monthly', lastmod: p.updated_at ? p.updated_at.split('T')[0] : today }));
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...staticPages, ...blogUrls].map((p) => `  <url>\n    <loc>${baseUrl}${p.url}</loc>\n    <lastmod>${p.lastmod || today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`).join('\n')}\n</urlset>`;
+  const articleUrls = (articles || []).map((p) => ({ url: `/articles/${p.slug}`, priority: '0.8', changefreq: 'monthly', lastmod: p.updated_at ? p.updated_at.split('T')[0] : today }));
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...staticPages, ...blogUrls, ...articleUrls].map((p) => `  <url>\n    <loc>${baseUrl}${p.url}</loc>\n    <lastmod>${p.lastmod || today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`).join('\n')}\n</urlset>`;
   res.setHeader('Content-Type', 'application/xml');
   res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate');
   res.status(200).send(xml);
 }
 
-// ── /api/upload (was api/upload.js) ─────────────────────────────────────────
-// Only images and PDFs, recognised by the file's first bytes (not its name).
-// SVG and HTML are refused: they can carry scripts. The stored Content-Type is
-// set by us, not taken from the client.
+// ── /api/upload (admin) ─────────────────────────────────────────────────────
+// Images, videos and PDFs only, recognised by the file's first bytes (not its
+// name or the browser's claimed type). SVG and HTML are refused: they can carry
+// scripts. The stored name, extension and Content-Type are set by the server.
 const startsWith = (buf, bytes, offset = 0) => bytes.every((b, i) => buf[offset + i] === b);
 const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
 const isJpeg = (b) => startsWith(b, [0xff, 0xd8, 0xff]);
@@ -38,31 +41,32 @@ const ALLOWED_UPLOADS = {
   webp: { mime: 'image/webp', magic: (b) => startsWith(b, ascii('RIFF')) && startsWith(b, ascii('WEBP'), 8) },
   avif: { mime: 'image/avif', magic: (b) => isIsoBmff(b, ['avif', 'avis']) },
   pdf: { mime: 'application/pdf', magic: (b) => startsWith(b, ascii('%PDF')) },
+  mov: { mime: 'video/quicktime', magic: (b) => isIsoBmff(b, ['qt  ']) },
+  mp4: { mime: 'video/mp4', magic: (b) => startsWith(b, ascii('ftyp'), 4) && !isIsoBmff(b, ['avif', 'avis', 'qt  ', 'heic', 'heix', 'mif1']) },
+  webm: { mime: 'video/webm', magic: (b) => startsWith(b, [0x1a, 0x45, 0xdf, 0xa3]) },
 };
 
-// multer (configured in the routes file) parses the multipart body; like the
-// original, the first part that carries a filename is the file.
+// multer (configured in the routes file) parses the multipart body; the first
+// part that carries a filename is the file.
 export async function upload(req, res) {
   const file = (req.files || []).find((f) => f.originalname);
   if (!file) return res.status(400).json({ error: 'No file found' });
 
-  // Trust the bytes, not the name: a PNG saved as .jpg still uploads, as .png.
   const detected = Object.entries(ALLOWED_UPLOADS).find(([, t]) => t.magic(file.buffer));
   if (!detected) {
-    return res.status(400).json({ error: 'Only JPG, PNG, GIF, WebP, AVIF images or PDF files can be uploaded' });
+    return res.status(415).json({ error: 'Only JPG, PNG, WebP, GIF or AVIF images, MP4/WebM/MOV videos and PDF files can be uploaded' });
   }
   const [ext, type] = detected;
 
-  // Keep storage paths predictable: no "../", slashes or odd characters from
-  // the query string or the uploaded file name.
-  const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  // Predictable storage paths: no "../", slashes or odd characters.
   const rawFolder = typeof req.query.folder === 'string' ? req.query.folder : '';
   const folder = /^[a-z0-9_-]{1,40}$/i.test(rawFolder) ? rawFolder : 'uploads';
+  const objectPath = `${folder}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
 
   const { error } = await supabase.storage.from('media')
-    .upload(`${folder}/${fileName}`, file.buffer, { contentType: type.mime, upsert: false });
+    .upload(objectPath, file.buffer, { contentType: type.mime, upsert: false });
   if (error) throw error;
 
-  const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(`${folder}/${fileName}`);
-  res.status(200).json({ url: publicUrl });
+  const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(objectPath);
+  res.status(200).json({ url: publicUrl, type: type.mime, name: file.originalname.slice(0, 200), size: file.size });
 }

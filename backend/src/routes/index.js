@@ -6,6 +6,7 @@ import { methodNotAllowed } from '../middleware/errors.js';
 import { limiters } from '../middleware/rateLimit.js';
 
 import * as blog from '../controllers/blog.controller.js';
+import * as cms from '../controllers/cms.controller.js';
 import * as bookings from '../controllers/bookings.controller.js';
 import * as crud from '../controllers/crud.controller.js';
 import * as messages from '../controllers/messages.controller.js';
@@ -29,15 +30,19 @@ const router = Router();
 // Every path keeps the same URL it had as a Vercel function: /api/<file name>.
 // Each route ends in .all(methodNotAllowed) so unsupported methods get 405.
 
-// Blog
-router.route('/blog')
-  .get(adminQuery, blog.listOrGetBlogPost)
-  .post(admin, blog.createBlogPost)
-  .put(admin, blog.updateBlogPost)
-  .delete(admin, blog.deleteBlogPost)
+// Admin CMS content. Public GETs return published items only; ?admin=1 returns
+// drafts and scheduled items too and requires an admin token. Writes are admin-only.
+const cmsRoute = (path, h) => router.route(path)
+  .get(adminQuery, h.list)
+  .post(admin, h.create)
+  .put(admin, h.update)
+  .delete(admin, h.remove)
   .all(methodNotAllowed);
+
+// Blog and Legal Articles
+cmsRoute('/blog', cms.blog);
 router.route('/blog-post').get(blog.getPublishedBlogPostBySlug).all(methodNotAllowed);
-router.route('/blog-articles').get(blog.listOrGetBlogArticle).all(methodNotAllowed);
+cmsRoute('/blog-articles', cms.articles);
 router.route('/article-views').post(limiters.views, blog.incrementArticleViews).all(methodNotAllowed);
 
 // Bookings and consultation slots
@@ -54,8 +59,15 @@ router.route('/slots')
   .delete(admin, bookings.deleteSlot)
   .all(methodNotAllowed);
 
-// Simple content collections
-for (const [path, h] of [['/cases', crud.cases], ['/certificates', crud.certificates], ['/news', crud.news], ['/news-events', crud.newsEvents]]) {
+// Memberships & Case Records, Certificate Gallery, News & Events
+cmsRoute('/memberships', cms.memberships);
+cmsRoute('/case-records', cms.caseRecords);
+cmsRoute('/certificates', cms.certificates);
+cmsRoute('/news-events', cms.newsEvents);
+router.route('/admin-session').get(admin, cms.adminSession).all(methodNotAllowed);
+
+// Older collections kept for compatibility (no longer used by the admin panel)
+for (const [path, h] of [['/cases', crud.cases], ['/news', crud.news]]) {
   router.route(path)
     .get(adminQuery, h.list)
     .post(admin, h.create)
