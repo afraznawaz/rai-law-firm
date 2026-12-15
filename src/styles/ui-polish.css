@@ -298,8 +298,10 @@ li.ra-icon-text { display: flex; }
 
 /* ===== Lawyer login / register: brand panel + form, sized to fit one screen ===== */
 .la-page { padding: 92px 24px 14px; align-items: flex-start; min-height: 100vh; }
-.la-page .la-wrap { max-width: 1120px; }
-.la-box { display: grid; grid-template-columns: 290px minmax(0, 1fr); padding: 0; overflow: hidden; border-radius: 18px; }
+.la-page .la-wrap { max-width: 980px; }
+.la-page--login .la-wrap { max-width: 800px; }
+@media (min-width: 861px) { .la-page--login { align-items: center; } }
+.la-box { display: grid; grid-template-columns: 260px minmax(0, 1fr); padding: 0; overflow: hidden; border-radius: 18px; }
 .la-aside {
   display: flex; flex-direction: column; gap: 20px; padding: 22px 24px 28px; color: #fff;
   background: linear-gradient(160deg, #0a2a12, #0d3d1e 60%, #155a2e);
@@ -314,7 +316,7 @@ li.ra-icon-text { display: flex; }
 .la-aside__list { list-style: none; display: flex; flex-direction: column; gap: 10px; text-align: left; font-size: 0.84rem; color: rgba(255,255,255,0.85); }
 .la-aside__list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
 .la-aside__list svg { color: var(--gold); flex-shrink: 0; margin-top: 2px; }
-.la-main { padding: 20px 32px 18px; min-width: 0; }
+.la-main { padding: 20px 28px 18px; min-width: 0; }
 .la-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; text-align: left; margin-bottom: 16px; }
 .la-title { font-size: 1.45rem; margin: 0; }
 .la-header .la-tabs { margin: 0; flex: 0 1 280px; }

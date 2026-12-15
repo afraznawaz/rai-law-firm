@@ -154,7 +154,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
   const totalSteps = 4
 
   return (
-    <div className="la-page">
+    <div className={`la-page ${isLogin ? 'la-page--login' : 'la-page--register'}`}>
       <div className="la-wrap">
 
         <div className="la-box">
