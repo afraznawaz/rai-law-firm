@@ -370,3 +370,6 @@ li.ra-icon-text { display: flex; }
 @media (max-width: 520px) {
   .la-aside__firm { display: none; }
 }
+
+.la-forgot { text-align: right; margin-top: 8px; }
+.la-forgot button { background: none; border: none; color: var(--green-mid); font-weight: 700; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
