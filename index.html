@@ -426,6 +426,19 @@
 </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Password reset links from Supabase land on the homepage (Site URL); send them to the
+      // admin page, which shows the "set a new password" form. Runs before the app loads.
+      (function () {
+        var h = location.hash;
+        var lawyerGoogle = false;
+        try { lawyerGoogle = !!sessionStorage.getItem('ra-lawyer-oauth'); } catch (e) {}
+        var recovery = /(^|[#&])type=recovery(&|$)/.test(h);
+        var expired = !lawyerGoogle && /(^|[#&])error_code=otp_expired(&|$)/.test(h);
+        if (recovery) { try { sessionStorage.setItem('ra-password-recovery', '1'); } catch (e) {} }
+        if ((recovery || expired) && location.pathname !== '/admin') location.replace('/admin' + h);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {
