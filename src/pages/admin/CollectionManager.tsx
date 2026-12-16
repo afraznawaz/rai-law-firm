@@ -176,7 +176,7 @@ export default function CollectionManager({ token, config }: { token: string; co
     const main = config.fields.filter(f => !f.side), side = config.fields.filter(f => f.side)
     return (
       <div>
-        <div style={S.hdr}>
+        <div style={S.hdr} className="cms-hdr">
           <div><h1 style={S.hTitle}>{form.id ? `Edit ${config.noun}` : `Add ${config.noun}`}</h1><p style={S.hSub}>{config.publicHint}</p></div>
           <Button variant="outline" icon={<ArrowLeft />} onClick={() => setForm(null)}>Back</Button>
         </div>
@@ -208,7 +208,7 @@ export default function CollectionManager({ token, config }: { token: string; co
 
   return (
     <div>
-      <div style={S.hdr}>
+      <div style={S.hdr} className="cms-hdr">
         <div><h1 style={S.hTitle}>{config.title}</h1><p style={S.hSub}>{config.publicHint}</p></div>
         <Button variant="primary" icon={<Plus />} onClick={() => open()}>Add {config.noun}</Button>
       </div>

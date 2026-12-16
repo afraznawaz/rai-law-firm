@@ -33,7 +33,8 @@ export default function CaseRecordsSection({ onOpenImage }: { onOpenImage: (src:
         <div key={c.id} className="ra-caselaw-card">
           {c.image_url && (
             <div className="ra-caselaw-card__img-wrap" onClick={() => onOpenImage(c.image_url!)}>
-              <img src={c.image_url} alt={c.title} className="ra-caselaw-card__img" loading="lazy" />
+              <img src={c.image_url} alt={c.title} className="ra-caselaw-card__img" loading="lazy"
+                onError={e => { const w = e.currentTarget.parentElement; if (w) w.style.display = 'none' }} />
               <div className="ra-caselaw-card__overlay">
                 <span className="ra-icon-text"><Search size={16} /> View Full Document</span>
               </div>
