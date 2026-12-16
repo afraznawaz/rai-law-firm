@@ -26,7 +26,7 @@ function useAdminData<T>(token: string, path: string, initial: T) {
 }
 
 function Header({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
-  return <div style={S.hdr}><div><h1 style={S.hTitle}>{title}</h1>{sub && <p style={S.hSub}>{sub}</p>}</div>{children}</div>
+  return <div style={S.hdr} className="cms-hdr"><div><h1 style={S.hTitle}>{title}</h1>{sub && <p style={S.hSub}>{sub}</p>}</div>{children}</div>
 }
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })

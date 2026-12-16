@@ -167,7 +167,7 @@ export default function ArticleManager({ token, config }: { token: string; confi
     const setSocial = (i: number, patch: Partial<SocialLink>) => set('social_links', socials.map((s, j) => (j === i ? { ...s, ...patch } : s)))
     return (
       <div>
-        <div style={S.hdr}>
+        <div style={S.hdr} className="cms-hdr">
           <div>
             <h1 style={S.hTitle}>{isNew ? `New ${config.noun}` : `Edit ${config.noun}`}</h1>
             <p style={S.hSub}>{dirty ? 'Unsaved changes' : isNew ? 'Not saved yet' : <>Last saved {formatDate(form.updated_at || form.created_at, 'long')} · <StatusBadge published={form.published} scheduledFor={form.published_at} /></>}</p>
@@ -291,7 +291,7 @@ export default function ArticleManager({ token, config }: { token: string; confi
 
   return (
     <div>
-      <div style={S.hdr}>
+      <div style={S.hdr} className="cms-hdr">
         <div><h1 style={S.hTitle}>{config.title}</h1><p style={S.hSub}>{counts.published} published · {counts.draft} drafts</p></div>
         <Button variant="primary" icon={<Plus />} onClick={() => openEditor()}>New {config.noun}</Button>
       </div>

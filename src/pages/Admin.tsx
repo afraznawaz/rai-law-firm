@@ -80,7 +80,7 @@ function MessagesSection({ token }: { token: string }) {
   const unread = msgs.filter(m => !m.read).length
   return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>Messages</h1><p style={S.hSub}>{msgs.length} total · <span style={{ color:'#ef4444', fontWeight:700 }}>{unread} unread</span></p></div></div>
+      <div style={S.hdr} className="cms-hdr"><div><h1 style={S.hTitle}>Messages</h1><p style={S.hSub}>{msgs.length} total · <span style={{ color:'#ef4444', fontWeight:700 }}>{unread} unread</span></p></div></div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : msgs.length === 0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No messages yet</div> : msgs.map(m => (
         <div key={m.id} style={{ ...S.card, borderLeft: m.read ? '3px solid #e8e8e0' : '3px solid #ef4444', cursor:'pointer' }} onClick={() => { setOpen(m); if(!m.read) markRead(m.id) }}>
           <div style={S.row}>
@@ -126,7 +126,7 @@ function LawyersSection({ token }: { token: string }) {
   const pending = lawyers.filter(l => l.status === 'pending').length
   return (
     <div>
-      <div style={S.hdr}><div><h1 style={S.hTitle}>Lawyer Accounts</h1><p style={S.hSub}>Approved accounts can see client leads in the lawyer dashboard · {lawyers.length} registered · <span style={{ color:'#ca8a04', fontWeight:700 }}>{pending} pending approval</span></p></div></div>
+      <div style={S.hdr} className="cms-hdr"><div><h1 style={S.hTitle}>Lawyer Accounts</h1><p style={S.hSub}>Approved accounts can see client leads in the lawyer dashboard · {lawyers.length} registered · <span style={{ color:'#ca8a04', fontWeight:700 }}>{pending} pending approval</span></p></div></div>
       {loading ? <p style={{color:'#888'}}>Loading...</p> : lawyers.length === 0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No lawyers registered yet</div> : lawyers.map(l => (
         <div key={l.id} style={{ ...S.card, borderLeft:`3px solid ${l.status==='approved'?'#16a34a':l.status==='pending'?'#ca8a04':'#dc2626'}` }}>
           <div style={S.row}>
