@@ -397,3 +397,59 @@ li.ra-icon-text { display: flex; }
   .ra-hero__content { animation: none; }
 }
 .ra-footer__bottom a.ra-footer__web { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ===== Chat assistant: always fits the window, whatever its size =====
+   The launcher button and the panel share the same right edge. The panel's
+   height is capped by the space above the launcher, and only the message list
+   shrinks, so the header, suggestions and input are always visible. */
+.ra-float-ai { right: 24px; bottom: 24px; }
+.ra-chatbot {
+  --chat-bottom: 96px;
+  right: 24px; bottom: var(--chat-bottom);
+  width: min(380px, calc(100vw - 32px));
+  max-height: none;
+  height: min(580px, calc(100vh - var(--chat-bottom) - 16px));
+  height: min(580px, calc(100dvh - var(--chat-bottom) - 16px));
+}
+.ra-chatbot__header { padding: 12px 16px; gap: 12px; flex-shrink: 0; }
+.ra-chatbot__header-left { min-width: 0; }
+.ra-chatbot__avatar { width: 40px; height: 40px; flex-shrink: 0; }
+.ra-chatbot__close {
+  width: 36px; height: 36px; padding: 0; flex-shrink: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ra-chatbot__close:hover { background: rgba(255,255,255,0.12); }
+.ra-chatbot__messages {
+  position: relative; flex: 1 1 0; min-height: 0; padding: 16px;
+  overscroll-behavior: contain;
+}
+.ra-chatbot__msg { flex-shrink: 0; }
+.ra-chatbot__msg-avatar {
+  width: 28px; height: 28px; margin: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--green-dark); color: var(--gold);
+}
+.ra-chatbot__msg-bubble { min-width: 0; overflow-wrap: anywhere; }
+/* Suggestions stay on one line and scroll sideways, leaving the room to the messages */
+.ra-chatbot__quick {
+  flex-wrap: nowrap; flex-shrink: 0; gap: 8px; padding: 10px 16px;
+  overflow-x: auto; overscroll-behavior-x: contain;
+}
+.ra-chatbot__quick .ra-chatbot__quick-btn { flex-shrink: 0; white-space: nowrap; padding: 6px 12px; }
+.ra-chatbot__quick .ra-chatbot__quick-btn:disabled { opacity: 0.55; cursor: default; }
+.ra-chatbot__input-wrap { align-items: center; flex-shrink: 0; padding: 10px 16px 12px; }
+.ra-chatbot__input { min-width: 0; }
+.ra-chatbot__close:focus-visible,
+.ra-chatbot__quick-btn:focus-visible,
+.ra-chatbot__send:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .ra-float-ai { right: 16px; }
+  .ra-chatbot { --chat-bottom: 88px; right: 16px; }
+  /* 16px stops iPhones zooming the page when the field is tapped */
+  .ra-chatbot__input { font-size: 16px; }
+}
+/* Very short windows (phones held sideways): sit beside the launcher, full height */
+@media (max-height: 480px) and (min-width: 520px) {
+  .ra-chatbot { --chat-bottom: 12px; right: 92px; height: calc(100vh - 24px); height: calc(100dvh - 24px); }
+}
