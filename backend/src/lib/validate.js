@@ -162,3 +162,54 @@ export function parseId(raw) {
   const n = Number(raw);
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
+
+// Lawyer registration: the same rules the form shows field by field, so a
+// request that skips the form gets the same answer. Returns a message or null.
+const PK_PHONE_RE = /^(?:\+92|0092|92|0)\d{9,10}$/;
+const NAME_RE = /^[A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF .'-]*$/;
+const HTTP_URL_RE = /^https?:\/\/[^\s<>"']+\.[^\s<>"']+$/i;
+const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const ageOn = (from, to) => {
+  const a = new Date(from), b = new Date(to);
+  let y = b.getUTCFullYear() - a.getUTCFullYear();
+  if (b.getUTCMonth() < a.getUTCMonth() || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate())) y--;
+  return y;
+};
+
+export function checkRegistration(b, now = new Date()) {
+  const str = (k) => (b[k] === undefined || b[k] === null ? '' : String(b[k]).trim());
+  const today = now.toISOString().slice(0, 10);
+  const phoneOk = (v) => /^[0-9+\-\s()]+$/.test(v) && PK_PHONE_RE.test(v.replace(/[\s\-()]/g, ''));
+
+  for (const [k, label] of [['full_name', 'Full name'], ['father_name', "Father's name"]]) {
+    const v = str(k);
+    if (!v) return `${label} is required`;
+    if (v.length < 3 || !NAME_RE.test(v)) return `Please enter a valid ${label.toLowerCase()}`;
+  }
+  if (!/^\d{5}-\d{7}-\d$/.test(str('cnic'))) return 'Please enter a valid CNIC (e.g. 35202-1234567-1)';
+  const dob = str('dob');
+  if (!isDate(dob) || dob > today) return 'Please enter a valid date of birth';
+  if (ageOn(dob, today) < 21) return 'You must be at least 21 years old to register';
+  if (!str('city')) return 'City is required';
+  if (!phoneOk(str('phone'))) return 'Please enter a valid phone number';
+  if (str('whatsapp') && !phoneOk(str('whatsapp'))) return 'Please enter a valid WhatsApp number';
+  if (b.password !== undefined && b.password !== '' && !(/[A-Za-z]/.test(String(b.password)) && /\d/.test(String(b.password)))) {
+    return 'Password must include at least one letter and one number';
+  }
+  if (!str('bar_council')) return 'Bar council is required';
+  if (!/^[A-Za-z0-9/\-\s]{2,50}$/.test(str('bar_reg_number'))) return 'Please enter a valid bar registration number';
+  const enr = str('enrollment_date');
+  if (enr && (!isDate(enr) || enr > today)) return 'Please enter a valid enrollment date';
+  const exp = str('experience_years');
+  if (!/^\d{1,2}$/.test(exp) || Number(exp) > 60) return 'Years of experience must be a whole number from 0 to 60';
+  if (!str('specialization')) return 'Select at least one practice area';
+  if (!str('law_degree')) return 'Law degree is required';
+  const gy = Number(str('graduation_year'));
+  if (!/^\d{4}$/.test(str('graduation_year')) || gy < 1950 || gy > now.getUTCFullYear()) return 'Please enter a valid graduation year';
+  if (str('university').length < 3) return 'University / law school is required';
+  if (str('bio').length < 50) return 'Professional bio must be at least 50 characters';
+  for (const [k, label] of [['linkedin', 'LinkedIn link'], ['website', 'Website link']]) {
+    if (str(k) && !HTTP_URL_RE.test(str(k))) return `${label} must start with https://`;
+  }
+  return null;
+}

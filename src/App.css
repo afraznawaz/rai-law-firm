@@ -3676,6 +3676,9 @@ ul { list-style: none; }
 .la-form__group label { font-size:0.8rem; font-weight:700; color:var(--text-dark); }
 .la-form__group input, .la-form__group select, .la-form__group textarea { padding:10px 12px; border:1.5px solid #ddd; border-radius:6px; font-family:var(--font-sans); font-size:0.9rem; outline:none; transition:border-color 0.2s; }
 .la-form__group input:focus, .la-form__group select:focus, .la-form__group textarea:focus { border-color:var(--green-mid); }
+.la-form__group .la-input--invalid, .la-form__group .la-input--invalid:focus { border-color:#dc2626; background:#fffafa; }
+.la-field-error { color:#b91c1c; font-size:0.76rem; font-weight:600; line-height:1.35; margin-top:-1px; }
+.la-form__group[data-field] .la-field-error { margin-top:4px; }
 .la-submit { width:100%; padding:13px; background:linear-gradient(135deg,var(--gold-light),var(--gold)); color:var(--green-dark); font-weight:900; font-size:0.95rem; border-radius:8px; border:none; cursor:pointer; transition:all 0.2s; margin-top:8px; }
 .la-submit:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(201,168,76,0.35); }
 .la-submit:disabled { opacity:0.6; cursor:not-allowed; transform:none; }

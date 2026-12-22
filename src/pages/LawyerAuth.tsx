@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { ArrowLeft, ArrowRight, ClipboardList, TriangleAlert, CheckCircle2, Check } from 'lucide-react'
+import { checkField, formatCnic, STEP_FIELDS, CURRENT_YEAR } from '../lib/lawyerValidation'
 
 function GoogleIcon() {
   return (
@@ -74,6 +75,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
   })
 
   const f = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
+  const totalSteps = 4
 
   // Email of the Google account, while a Google user finishes registering.
   const [googleEmail, setGoogleEmail] = useState<string | null>(null)
@@ -150,13 +152,68 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
     setArr(arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val])
   }
 
+  // ---- Registration field checks, shown under each field as the visitor goes ----
+  // A field shows its message once it has been left (blur) or its step's Next was pressed.
+  const [touched, setTouched] = useState<Record<string, boolean>>({})
+  const ctx = { google: !!googleEmail, areas: selectedAreas }
+  const fieldError = (k: string) => (touched[k] ? checkField(k, form, ctx) : '')
+  const touch = (k: string) => setTouched(t => (t[k] ? t : { ...t, [k]: true }))
+  const bind = (k: string) => {
+    const msg = fieldError(k)
+    return {
+      id: `la-${k}`,
+      name: k,
+      value: (form as Record<string, string>)[k],
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+        f(k, k === 'cnic' ? formatCnic(e.target.value) : e.target.value),
+      onBlur: () => touch(k),
+      'aria-invalid': msg ? true : undefined,
+      'aria-describedby': msg ? `la-${k}-err` : undefined,
+      className: msg ? 'la-input--invalid' : undefined,
+    }
+  }
+  const err = (k: string) => {
+    const msg = fieldError(k)
+    return msg ? <span id={`la-${k}-err`} className="la-field-error" role="alert">{msg}</span> : null
+  }
+  const stepErrors = (n: number) => STEP_FIELDS[n].filter(k => checkField(k, form, ctx))
+  // Shows every message on a step and moves focus to the first field to fix.
+  const flagStep = (n: number) => {
+    const bad = stepErrors(n)
+    setTouched(t => ({ ...t, ...Object.fromEntries(STEP_FIELDS[n].map(k => [k, true])) }))
+    if (bad.length) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`la-${bad[0]}`) || document.querySelector<HTMLElement>(`[data-field="${bad[0]}"] input`)
+        el?.focus()
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      })
+    }
+    return bad.length === 0
+  }
+  const nextStep = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (flagStep(step)) setStep(s => s + 1)
+  }
+  const submitRegistration = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    // Earlier steps are checked again in case something changed since.
+    for (let n = 1; n <= totalSteps; n++) {
+      if (stepErrors(n).length) { setStep(n); requestAnimationFrame(() => flagStep(n)); if (n !== step) setError('Please fix the highlighted fields on this step.'); return }
+    }
+    void handleSubmit(e)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true); setError(''); setSuccess('')
     try {
       const payload = {
         action: isLogin ? 'login' : 'register',
         ...form,
+        email: form.email.trim(),
         court_levels: selectedCourts.join(', '),
         languages: selectedLangs.join(', '),
         specialization: selectedAreas.join(', '),
@@ -192,8 +249,6 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
       setError(err.message)
     } finally { setLoading(false) }
   }
-
-  const totalSteps = 4
 
   return (
     <div className={`la-page ${isLogin ? 'la-page--login' : 'la-page--register'}`}>
@@ -271,7 +326,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 ))}
               </div>
 
-              <form onSubmit={step === totalSteps ? handleSubmit : (e) => { e.preventDefault(); setStep(s => s + 1) }} className="la-form">
+              <form noValidate onSubmit={step === totalSteps ? submitRegistration : nextStep} className="la-form">
 
                 {/* STEP 1 — Personal Info */}
                 {step === 1 && (
@@ -279,61 +334,71 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                     <h3 className="la-step-title">Personal Information</h3>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Full Name (as on CNIC) *</label>
-                        <input required placeholder="Muhammad Ali Khan" value={form.full_name} onChange={e => f('full_name', e.target.value)} />
+                        <label htmlFor="la-full_name">Full Name (as on CNIC) *</label>
+                        <input required autoComplete="name" placeholder="Muhammad Ali Khan" {...bind('full_name')} />
+                        {err('full_name')}
                       </div>
                       <div className="la-form__group">
-                        <label>Father's Name *</label>
-                        <input required placeholder="Muhammad Usman Khan" value={form.father_name} onChange={e => f('father_name', e.target.value)} />
-                      </div>
-                    </div>
-                    <div className="la-form__row">
-                      <div className="la-form__group">
-                        <label>CNIC Number *</label>
-                        <input required placeholder="35202-1234567-1" value={form.cnic} onChange={e => f('cnic', e.target.value)} />
-                      </div>
-                      <div className="la-form__group">
-                        <label>Date of Birth *</label>
-                        <input type="date" required value={form.dob} onChange={e => f('dob', e.target.value)} />
+                        <label htmlFor="la-father_name">Father's Name *</label>
+                        <input required placeholder="Muhammad Usman Khan" {...bind('father_name')} />
+                        {err('father_name')}
                       </div>
                     </div>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Gender *</label>
-                        <select value={form.gender} onChange={e => f('gender', e.target.value)}>
+                        <label htmlFor="la-cnic">CNIC Number *</label>
+                        <input required inputMode="numeric" maxLength={15} placeholder="35202-1234567-1" {...bind('cnic')} />
+                        {err('cnic')}
+                      </div>
+                      <div className="la-form__group">
+                        <label htmlFor="la-dob">Date of Birth *</label>
+                        <input type="date" required max={new Date().toISOString().slice(0, 10)} {...bind('dob')} />
+                        {err('dob')}
+                      </div>
+                    </div>
+                    <div className="la-form__row">
+                      <div className="la-form__group">
+                        <label htmlFor="la-gender">Gender *</label>
+                        <select {...bind('gender')}>
                           <option>Male</option><option>Female</option><option>Other</option>
                         </select>
-                      </div>
+                                              </div>
                       <div className="la-form__group">
-                        <label>City *</label>
-                        <select required value={form.city} onChange={e => f('city', e.target.value)}>
+                        <label htmlFor="la-city">City *</label>
+                        <select required {...bind('city')}>
                           {CITIES.map(c => <option key={c}>{c}</option>)}
                         </select>
+                        {err('city')}
                       </div>
                     </div>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Phone Number *</label>
-                        <input required placeholder="0300-1234567" value={form.phone} onChange={e => f('phone', e.target.value)} />
+                        <label htmlFor="la-phone">Phone Number *</label>
+                        <input type="tel" required autoComplete="tel" placeholder="0300-1234567" {...bind('phone')} />
+                        {err('phone')}
                       </div>
                       <div className="la-form__group">
-                        <label>WhatsApp Number</label>
-                        <input placeholder="03394249807" value={form.whatsapp} onChange={e => f('whatsapp', e.target.value)} />
+                        <label htmlFor="la-whatsapp">WhatsApp Number</label>
+                        <input type="tel" placeholder="e.g. 0321-7654321" {...bind('whatsapp')} />
+                        {err('whatsapp')}
                       </div>
                     </div>
                     <div className="la-form__group">
-                      <label>Office / Chamber Address</label>
-                      <input placeholder="Room 5, District Courts, Lahore" value={form.address} onChange={e => f('address', e.target.value)} />
+                      <label htmlFor="la-address">Office / Chamber Address</label>
+                      <input placeholder="Room 5, District Courts, Lahore" {...bind('address')} />
+                      {err('address')}
                     </div>
                     {!googleEmail && (
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Email Address *</label>
-                        <input type="email" required placeholder="lawyer@email.com" value={form.email} onChange={e => f('email', e.target.value)} />
+                        <label htmlFor="la-email">Email Address *</label>
+                        <input type="email" required autoComplete="email" placeholder="lawyer@email.com" {...bind('email')} />
+                        {err('email')}
                       </div>
                       <div className="la-form__group">
-                        <label>Password *</label>
-                        <input type="password" required minLength={8} placeholder="Min 8 characters" value={form.password} onChange={e => f('password', e.target.value)} />
+                        <label htmlFor="la-password">Password *</label>
+                        <input type="password" required minLength={8} autoComplete="new-password" placeholder="Min 8, letters + numbers" {...bind('password')} />
+                        {err('password')}
                       </div>
                     </div>
                     )}
@@ -346,46 +411,53 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                     <h3 className="la-step-title">Professional Information</h3>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Bar Council / Association *</label>
-                        <select required value={form.bar_council} onChange={e => f('bar_council', e.target.value)}>
+                        <label htmlFor="la-bar_council">Bar Council / Association *</label>
+                        <select required {...bind('bar_council')}>
                           {BAR_COUNCILS.map(b => <option key={b}>{b}</option>)}
                         </select>
+                        {err('bar_council')}
                       </div>
                       <div className="la-form__group">
-                        <label>Bar Registration Number *</label>
-                        <input required placeholder="e.g. 144840" value={form.bar_reg_number} onChange={e => f('bar_reg_number', e.target.value)} />
+                        <label htmlFor="la-bar_reg_number">Bar Registration Number *</label>
+                        <input required placeholder="e.g. 144840" {...bind('bar_reg_number')} />
+                        {err('bar_reg_number')}
                       </div>
                     </div>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Enrollment Date</label>
-                        <input type="date" value={form.enrollment_date} onChange={e => f('enrollment_date', e.target.value)} />
+                        <label htmlFor="la-enrollment_date">Enrollment Date</label>
+                        <input type="date" {...bind('enrollment_date')} />
+                        {err('enrollment_date')}
                       </div>
                       <div className="la-form__group">
-                        <label>Years of Experience *</label>
-                        <input type="number" required min="0" max="60" placeholder="e.g. 10" value={form.experience_years} onChange={e => f('experience_years', e.target.value)} />
+                        <label htmlFor="la-experience_years">Years of Experience *</label>
+                        <input type="number" required min="0" max="60" placeholder="e.g. 10" {...bind('experience_years')} />
+                        {err('experience_years')}
                       </div>
                     </div>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Current Law Firm / Chamber</label>
-                        <input placeholder="e.g. RAI & Associates" value={form.current_firm} onChange={e => f('current_firm', e.target.value)} />
+                        <label htmlFor="la-current_firm">Current Law Firm / Chamber</label>
+                        <input placeholder="e.g. RAI & Associates" {...bind('current_firm')} />
+                        {err('current_firm')}
                       </div>
                       <div className="la-form__group">
-                        <label>Designation</label>
-                        <input placeholder="e.g. Senior Advocate" value={form.designation} onChange={e => f('designation', e.target.value)} />
+                        <label htmlFor="la-designation">Designation</label>
+                        <input placeholder="e.g. Senior Advocate" {...bind('designation')} />
+                        {err('designation')}
                       </div>
                     </div>
-                    <div className="la-form__group">
-                      <label>Practice Areas * (Select all that apply)</label>
-                      <div className="la-checkboxes">
+                    <div className="la-form__group" data-field="practice_areas">
+                      <label id="la-practice_areas-label">Practice Areas * (Select all that apply)</label>
+                      <div className="la-checkboxes" role="group" aria-labelledby="la-practice_areas-label" aria-describedby={fieldError('practice_areas') ? 'la-practice_areas-err' : undefined}>
                         {PRACTICE_AREAS.map(a => (
                           <label key={a} className={`la-checkbox ${selectedAreas.includes(a) ? 'checked' : ''}`}>
-                            <input type="checkbox" checked={selectedAreas.includes(a)} onChange={() => toggleArr(selectedAreas, setSelectedAreas, a)} />
+                            <input type="checkbox" checked={selectedAreas.includes(a)} onChange={() => { touch('practice_areas'); toggleArr(selectedAreas, setSelectedAreas, a) }} />
                             {a}
                           </label>
                         ))}
                       </div>
+                      {err('practice_areas')}
                     </div>
                     <div className="la-form__group">
                       <label>Court Levels (Select all that apply)</label>
@@ -407,23 +479,27 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                     <h3 className="la-step-title">Education & Qualifications</h3>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Law Degree *</label>
-                        <select required value={form.law_degree} onChange={e => f('law_degree', e.target.value)}>
+                        <label htmlFor="la-law_degree">Law Degree *</label>
+                        <select required {...bind('law_degree')}>
                           {DEGREES.map(d => <option key={d}>{d}</option>)}
                         </select>
+                        {err('law_degree')}
                       </div>
                       <div className="la-form__group">
-                        <label>Graduation Year *</label>
-                        <input type="number" required min="1970" max="2025" placeholder="e.g. 2010" value={form.graduation_year} onChange={e => f('graduation_year', e.target.value)} />
+                        <label htmlFor="la-graduation_year">Graduation Year *</label>
+                        <input type="number" required min="1970" max={CURRENT_YEAR} placeholder="e.g. 2010" {...bind('graduation_year')} />
+                        {err('graduation_year')}
                       </div>
                     </div>
                     <div className="la-form__group">
-                      <label>University / Law School *</label>
-                      <input required placeholder="e.g. University of Punjab, Lahore" value={form.university} onChange={e => f('university', e.target.value)} />
+                      <label htmlFor="la-university">University / Law School *</label>
+                      <input required placeholder="e.g. University of Punjab, Lahore" {...bind('university')} />
+                      {err('university')}
                     </div>
                     <div className="la-form__group">
-                      <label>Additional Qualifications / Certifications</label>
-                      <textarea rows={3} placeholder="e.g. LLM from University of London, HarvardX Contract Law Certificate..." value={form.additional_qualifications} onChange={e => f('additional_qualifications', e.target.value)} />
+                      <label htmlFor="la-additional_qualifications">Additional Qualifications / Certifications</label>
+                      <textarea rows={3} placeholder="e.g. LLM from University of London, HarvardX Contract Law Certificate..." {...bind('additional_qualifications')} />
+                      {err('additional_qualifications')}
                     </div>
                     <div className="la-form__group">
                       <label>Languages (Select all that apply)</label>
@@ -444,29 +520,33 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                   <div className="la-step-content">
                     <h3 className="la-step-title">Public Profile</h3>
                     <div className="la-form__group">
-                      <label>Professional Bio *</label>
-                      <textarea required rows={4} placeholder="Write a brief professional bio — your experience, expertise, notable cases, and approach to law..." value={form.bio} onChange={e => f('bio', e.target.value)} />
+                      <label htmlFor="la-bio">Professional Bio *</label>
+                      <textarea required rows={4} placeholder="Write a brief professional bio — your experience, expertise, notable cases, and approach to law..." {...bind('bio')} />
+                      {err('bio')}
                     </div>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>Consultation Fee Range</label>
-                        <input placeholder="e.g. Rs. 2,000 - 5,000 per session" value={form.fee_range} onChange={e => f('fee_range', e.target.value)} />
+                        <label htmlFor="la-fee_range">Consultation Fee Range</label>
+                        <input placeholder="e.g. Rs. 2,000 - 5,000 per session" {...bind('fee_range')} />
+                        {err('fee_range')}
                       </div>
                       <div className="la-form__group">
-                        <label>Available for Online Consultation?</label>
-                        <select value={form.available_for_consultation} onChange={e => f('available_for_consultation', e.target.value)}>
+                        <label htmlFor="la-available_for_consultation">Available for Online Consultation?</label>
+                        <select {...bind('available_for_consultation')}>
                           <option>Yes</option><option>No</option>
                         </select>
-                      </div>
+                                              </div>
                     </div>
                     <div className="la-form__row">
                       <div className="la-form__group">
-                        <label>LinkedIn Profile URL</label>
-                        <input placeholder="https://linkedin.com/in/yourname" value={form.linkedin} onChange={e => f('linkedin', e.target.value)} />
+                        <label htmlFor="la-linkedin">LinkedIn Profile URL</label>
+                        <input placeholder="https://linkedin.com/in/yourname" {...bind('linkedin')} />
+                        {err('linkedin')}
                       </div>
                       <div className="la-form__group">
-                        <label>Personal Website</label>
-                        <input placeholder="https://yourwebsite.com" value={form.website} onChange={e => f('website', e.target.value)} />
+                        <label htmlFor="la-website">Personal Website</label>
+                        <input placeholder="https://yourwebsite.com" {...bind('website')} />
+                        {err('website')}
                       </div>
                     </div>
                     <div className="la-notice">
@@ -476,7 +556,9 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 )}
 
                 {/* Navigation Buttons */}
-                <div className="la-nav-btns">
+                {/* Keep focus in the field on mouse press, so a message appearing on blur
+                    can't shift the button away before the click lands. */}
+                <div className="la-nav-btns" onMouseDown={e => e.preventDefault()}>
                   {step > 1 && (
                     <Button type="button" variant="outline" onClick={() => setStep(s => s - 1)} icon={<ArrowLeft />}>Previous</Button>
                   )}
