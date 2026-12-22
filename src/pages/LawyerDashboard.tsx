@@ -2,6 +2,7 @@ import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 import Button from '../components/ui/Button'
+import { checkField, PRACTICE_AREAS, CITIES } from '../lib/lawyerValidation'
 import { ArrowRight, Bell, Calendar, CircleCheck, CircleX, Eye, Gem, Globe, Inbox, Landmark, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Moon, Pencil, Phone, Save, Scale, Settings, Star, Sun, User, type LucideIcon } from 'lucide-react'
 
 const NAV_ITEMS: { id: string; icon: LucideIcon; label: string }[] = [
@@ -26,13 +27,23 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
   const [availability, setAvailability] = useState('Yes')
   const [editProfile, setEditProfile] = useState<any>(null)
   const [saving, setSaving] = useState(false)
-  const [saveMsg, setSaveMsg] = useState('')
-  const [notifications] = useState([
-    { id: 1, text: 'New client inquiry received', time: '2 min ago', read: false },
-    { id: 2, text: 'Profile verification pending', time: '1 hour ago', read: false },
-    { id: 3, text: 'Membership renewal in 7 days', time: '1 day ago', read: true },
-  ])
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [touched, setTouched] = useState<Record<string, boolean>>({})
+  const [settingsMsg, setSettingsMsg] = useState('')
   const [showNotif, setShowNotif] = useState(false)
+
+  const approved = !!profile?.approved
+  const statusLabel = approved ? 'Approved' : profile?.status === 'rejected' ? 'Not approved' : profile?.status === 'suspended' ? 'Suspended' : 'Pending review'
+  // Notifications come from the account's real state, newest first.
+  const notifications = [
+    ...(leads[0] ? [{ id: 'lead', text: `Latest client enquiry from ${leads[0].name || 'a client'}`, time: new Date(leads[0].created_at).toLocaleDateString('en-PK'), read: false }] : []),
+    approved
+      ? { id: 'status', text: 'Your profile is approved and listed in the Lawyer Directory', time: '', read: true }
+      : profile?.status === 'suspended' || profile?.status === 'rejected'
+        ? { id: 'status', text: `Your profile is ${profile.status}. Contact the firm for details.`, time: '', read: false }
+        : { id: 'status', text: 'Your profile is waiting for approval by the firm', time: '', read: false },
+  ]
 
   useEffect(() => {
     supabase.auth.getSession().then((d: any) => {
@@ -49,41 +60,89 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
         fetch(apiUrl('/api/lawyer-dashboard?action=profile'), { headers: { Authorization: `Bearer ${token}` } }),
         fetch(apiUrl('/api/lawyer-dashboard?action=leads'), { headers: { Authorization: `Bearer ${token}` } }),
       ])
-      const profileData = await profileRes.json()
-      const leadsData = await leadsRes.json()
+      const profileData = await profileRes.json().catch(() => ({}))
+      const leadsData = await leadsRes.json().catch(() => [])
+      if (!profileRes.ok) { setLoadError(profileData?.error || 'Your profile could not be loaded. Please try again.'); return }
       setProfile(profileData)
-      setEditProfile({ ...profileData })
-      setAvailability(profileData?.available_for_consultation || 'Yes')
-      setLeads(Array.isArray(leadsData) ? leadsData : [])
-    } catch (e) { console.error(e) }
-    setLoading(false)
+      setEditProfile(toEdit(profileData))
+      setAvailability(profileData?.available_for_consultation ? 'Yes' : 'No')
+      setLeads(leadsRes.ok && Array.isArray(leadsData) ? leadsData : [])
+    } catch (e) { console.error(e); setLoadError('Your profile could not be loaded. Check your connection and try again.') }
+    finally { setLoading(false) }
   }
 
+  // The profile form works on strings, like the registration form.
+  const toEdit = (p: any) => ({
+    phone: p?.phone || '', whatsapp: p?.whatsapp || '', city: p?.city || '', address: p?.address || '',
+    bio: p?.bio || '', experience_years: p?.experience_years != null ? String(p.experience_years) : '',
+    current_firm: p?.current_firm || '', designation: p?.designation || '', fee_range: p?.fee_range || '',
+    profile_photo_url: p?.profile_photo_url || '', linkedin: p?.linkedin || '', website: p?.website || '',
+    available_for_consultation: p?.available_for_consultation ? 'Yes' : 'No', dob: p?.dob || '',
+  })
+  const areas: string[] = (editProfile?.specialization ?? profile?.specialization ?? '').split(',').map((a: string) => a.trim()).filter(Boolean)
+  const setAreas = (next: string[]) => { setTouched(t => ({ ...t, practice_areas: true })); setEditProfile((e: any) => ({ ...e, specialization: next.join(', ') })) }
+  const EDIT_FIELDS = ['phone', 'whatsapp', 'city', 'address', 'experience_years', 'current_firm', 'designation', 'practice_areas', 'bio', 'fee_range', 'linkedin', 'website', 'profile_photo_url']
+  const fieldMsg = (k: string) => {
+    if (!editProfile || !touched[k]) return ''
+    if (k === 'profile_photo_url') { const v = (editProfile.profile_photo_url || '').trim(); return v && !/^https?:\/\/[^\s<>"']+\.[^\s<>"']+$/i.test(v) ? 'Enter a full link starting with https://' : '' }
+    if (k === 'city') return (editProfile.city || '').trim() ? '' : 'City is required'
+    return checkField(k, editProfile, { google: true, areas })
+  }
+  const edit = (k: string) => {
+    const msg = fieldMsg(k)
+    return {
+      id: `ld-${k}`, value: editProfile?.[k] ?? '',
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setEditProfile((p: any) => ({ ...p, [k]: e.target.value })),
+      onBlur: () => setTouched(t => (t[k] ? t : { ...t, [k]: true })),
+      'aria-invalid': msg ? true : undefined,
+      'aria-describedby': msg ? `ld-${k}-err` : undefined,
+      className: msg ? 'la-input--invalid' : undefined,
+    }
+  }
+  const fieldErr = (k: string) => { const m = fieldMsg(k); return m ? <span id={`ld-${k}-err`} className="la-field-error" role="alert">{m}</span> : null }
+
   const handleSaveProfile = async () => {
-    setSaving(true); setSaveMsg('')
+    setTouched(Object.fromEntries(EDIT_FIELDS.map(k => [k, true])))
+    const bad = EDIT_FIELDS.find(k => {
+      if (k === 'profile_photo_url') { const v = (editProfile.profile_photo_url || '').trim(); return v && !/^https?:\/\/[^\s<>"']+\.[^\s<>"']+$/i.test(v) }
+      if (k === 'city') return !(editProfile.city || '').trim()
+      return !!checkField(k, editProfile, { google: true, areas })
+    })
+    if (bad) {
+      setSaveMsg({ ok: false, text: 'Please fix the highlighted fields.' })
+      requestAnimationFrame(() => { const el = document.getElementById(`ld-${bad}`) || document.querySelector<HTMLElement>('[data-field="practice_areas"] input'); el?.focus(); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }) })
+      return
+    }
+    setSaving(true); setSaveMsg(null)
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const res = await fetch(apiUrl('/api/lawyer-dashboard'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-        body: JSON.stringify({ action: 'profile', ...editProfile })
+        body: JSON.stringify({ action: 'profile', ...editProfile, specialization: areas.join(', ') })
       })
-      if (res.ok) { setSaveMsg('Profile saved!'); setProfile({ ...editProfile }) }
-      else setSaveMsg('Save failed')
-    } catch { setSaveMsg('Error saving') }
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) { setSaveMsg({ ok: true, text: 'Profile saved.' }); setProfile(data); setEditProfile(toEdit(data)); setAvailability(data.available_for_consultation ? 'Yes' : 'No'); setTouched({}) }
+      else setSaveMsg({ ok: false, text: data.error || 'Your changes could not be saved. Please try again.' })
+    } catch { setSaveMsg({ ok: false, text: 'Your changes could not be saved. Check your connection and try again.' }) }
     setSaving(false)
-    setTimeout(() => setSaveMsg(''), 3000)
   }
 
   const toggleAvailability = async () => {
-    const newStatus = availability === 'Yes' ? 'No' : 'Yes'
+    const prev = availability
+    const newStatus = prev === 'Yes' ? 'No' : 'Yes'
     setAvailability(newStatus)
-    const { data: { session } } = await supabase.auth.getSession()
-    await fetch(apiUrl('/api/lawyer-dashboard'), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ action: 'availability', status: newStatus })
-    })
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch(apiUrl('/api/lawyer-dashboard'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ action: 'availability', status: newStatus })
+      })
+      if (!res.ok) throw new Error()
+      setProfile((p: any) => ({ ...p, available_for_consultation: newStatus === 'Yes' }))
+      setEditProfile((p: any) => (p ? { ...p, available_for_consultation: newStatus } : p))
+    } catch { setAvailability(prev) }
   }
 
   const unreadCount = notifications.filter(n => !n.read).length
@@ -91,6 +150,15 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
   if (loading) return (
     <div className={`ld-root ${darkMode ? 'dark' : ''}`}>
       <div className="ld-loading"><div className="ld-spinner" /><p>Loading dashboard...</p></div>
+    </div>
+  )
+
+  if (loadError) return (
+    <div className={`ld-root ${darkMode ? 'dark' : ''}`}>
+      <div className="ld-loading">
+        <p>{loadError}</p>
+        <Button variant="outline" icon={<LogOut />} onClick={async () => { await supabase.auth.signOut(); onLogout() }}>Back to website</Button>
+      </div>
     </div>
   )
 
@@ -135,7 +203,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               <span className="ld-sidebar__link-icon"><item.icon size={18} /></span>
               <span>{item.label}</span>
               {item.id === 'leads' && leads.length > 0 && <span className="ld-badge">{leads.length}</span>}
-              {item.id === 'verification' && profile?.verification_status !== 'verified' && <span className="ld-badge ld-badge--warn">!</span>}
+              {item.id === 'verification' && !approved && <span className="ld-badge ld-badge--warn">!</span>}
             </button>
           ))}
         </nav>
@@ -204,8 +272,8 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               <div className="ld-stats">
                 <div className="ld-stat-card">
                   <div className="ld-stat-card__icon"><Eye size={24} aria-hidden="true" /></div>
-                  <div className="ld-stat-card__num">{profile?.profile_views || 0}</div>
-                  <div className="ld-stat-card__label">Profile Views</div>
+                  <div className="ld-stat-card__num ld-stat-card__num--text">{statusLabel}</div>
+                  <div className="ld-stat-card__label">Profile Status</div>
                 </div>
                 <div className="ld-stat-card">
                   <div className="ld-stat-card__icon"><Inbox size={24} aria-hidden="true" /></div>
@@ -219,7 +287,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                 </div>
                 <div className="ld-stat-card">
                   <div className="ld-stat-card__icon"><Landmark size={24} aria-hidden="true" /></div>
-                  <div className="ld-stat-card__num">{profile?.bar_reg_number || 'N/A'}</div>
+                  <div className="ld-stat-card__num ld-stat-card__num--text">{profile?.bar_number || 'N/A'}</div>
                   <div className="ld-stat-card__label">Bar Reg. No.</div>
                 </div>
               </div>
@@ -227,19 +295,19 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
               {/* Verification Status */}
               <div className="ld-verify-banner">
                 <div className="ld-verify-banner__left">
-                  <span className={`ld-verify-badge ${profile?.verification_status === 'verified' ? 'verified' : 'pending'}`}>
-                    {profile?.verification_status === 'verified' ? 'Verified' : 'Verification Pending'}
+                  <span className={`ld-verify-badge ${approved ? 'verified' : 'pending'}`}>
+                    {approved ? 'Verified' : statusLabel}
                   </span>
                   <div>
                     <div className="ld-verify-banner__title">Profile Verification</div>
                     <div className="ld-verify-banner__sub">
-                      {profile?.verification_status === 'verified'
+                      {approved
                         ? 'Your profile is verified and visible to clients'
-                        : 'Submit your bar license to get verified badge'}
+                        : profile?.status === 'suspended' || profile?.status === 'rejected' ? `Your profile is ${profile.status}. Contact the firm for details.` : 'The firm is reviewing your registration. Send your bar license to speed this up.'}
                     </div>
                   </div>
                 </div>
-                {profile?.verification_status !== 'verified' && (
+                {!approved && (
                   <Button variant="outline" iconRight={<ArrowRight />} onClick={() => setActiveTab('verification')}>Complete Verification</Button>
                 )}
               </div>
@@ -261,7 +329,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                     <a href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank" rel="noopener noreferrer" className="ld-lead-item__wa"><MessageCircle size={16} aria-hidden="true" /></a>
                   </div>
                 ))}
-                {leads.length === 0 && <p className="ld-empty">No leads yet. Complete your profile to attract clients.</p>}
+                {leads.length === 0 && <p className="ld-empty">{approved ? 'No leads yet. Keep your profile complete to attract clients.' : 'Client inquiries appear here once the firm approves your profile.'}</p>}
               </div>
             </div>
           )}
@@ -270,27 +338,43 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
           {activeTab === 'profile' && editProfile && (
             <div className="ld-profile">
               <div className="ld-section">
-                <h3 className="ld-section__title">Personal Information</h3>
+                <h3 className="ld-section__title">Verified Details</h3>
+                <p className="ld-section__note">These were checked by the firm when your profile was reviewed. To change them, contact the firm.</p>
+                <div className="ld-form-grid">
+                  {[['Full Name', profile?.full_name], ['CNIC', profile?.cnic], ['Bar Council', profile?.bar_council], ['Bar Reg. Number', profile?.bar_number], ['Email', profile?.email || user?.email], ['Law Degree', [profile?.law_degree, profile?.university].filter(Boolean).join(', ')]].map(([label, value]) => (
+                    <div key={label} className="ld-form__group">
+                      <label>{label}</label>
+                      <input value={value || 'Not provided'} readOnly aria-readonly="true" className="ld-input--readonly" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="ld-section">
+                <h3 className="ld-section__title">Contact Details</h3>
                 <div className="ld-form-grid">
                   <div className="ld-form__group">
-                    <label>Full Name</label>
-                    <input value={editProfile.full_name || ''} onChange={e => setEditProfile({...editProfile, full_name: e.target.value})} />
+                    <label htmlFor="ld-phone">Phone *</label>
+                    <input type="tel" placeholder="0300-1234567" {...edit('phone')} />
+                    {fieldErr('phone')}
                   </div>
                   <div className="ld-form__group">
-                    <label>Phone</label>
-                    <input value={editProfile.phone || ''} onChange={e => setEditProfile({...editProfile, phone: e.target.value})} />
+                    <label htmlFor="ld-whatsapp">WhatsApp</label>
+                    <input type="tel" placeholder="e.g. 0321-7654321" {...edit('whatsapp')} />
+                    {fieldErr('whatsapp')}
                   </div>
                   <div className="ld-form__group">
-                    <label>WhatsApp</label>
-                    <input value={editProfile.whatsapp || ''} onChange={e => setEditProfile({...editProfile, whatsapp: e.target.value})} />
+                    <label htmlFor="ld-city">City *</label>
+                    <select {...edit('city')}>
+                      {!CITIES.includes(editProfile.city) && editProfile.city && <option>{editProfile.city}</option>}
+                      {CITIES.map(c => <option key={c}>{c}</option>)}
+                    </select>
+                    {fieldErr('city')}
                   </div>
                   <div className="ld-form__group">
-                    <label>City</label>
-                    <input value={editProfile.city || ''} onChange={e => setEditProfile({...editProfile, city: e.target.value})} />
-                  </div>
-                  <div className="ld-form__group ld-form__group--full">
-                    <label>Office Address</label>
-                    <input value={editProfile.address || ''} onChange={e => setEditProfile({...editProfile, address: e.target.value})} />
+                    <label htmlFor="ld-address">Office Address</label>
+                    <input placeholder="Room 5, District Courts, Lahore" {...edit('address')} />
+                    {fieldErr('address')}
                   </div>
                 </div>
               </div>
@@ -299,28 +383,41 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                 <h3 className="ld-section__title">Professional Details</h3>
                 <div className="ld-form-grid">
                   <div className="ld-form__group">
-                    <label>Bar Council</label>
-                    <input value={editProfile.bar_council || ''} onChange={e => setEditProfile({...editProfile, bar_council: e.target.value})} />
+                    <label htmlFor="ld-experience_years">Experience (Years) *</label>
+                    <input type="number" min="0" max="60" inputMode="numeric" {...edit('experience_years')} />
+                    {fieldErr('experience_years')}
                   </div>
                   <div className="ld-form__group">
-                    <label>Bar Reg. Number</label>
-                    <input value={editProfile.bar_reg_number || ''} onChange={e => setEditProfile({...editProfile, bar_reg_number: e.target.value})} />
+                    <label htmlFor="ld-fee_range">Consultation Fee Range</label>
+                    <input placeholder="e.g. Rs. 2,000 - 5,000 per session" {...edit('fee_range')} />
+                    {fieldErr('fee_range')}
                   </div>
                   <div className="ld-form__group">
-                    <label>Experience (Years)</label>
-                    <input type="number" value={editProfile.experience_years || ''} onChange={e => setEditProfile({...editProfile, experience_years: e.target.value})} />
+                    <label htmlFor="ld-current_firm">Current Law Firm / Chamber</label>
+                    <input placeholder="e.g. RAI & Associates" {...edit('current_firm')} />
+                    {fieldErr('current_firm')}
                   </div>
                   <div className="ld-form__group">
-                    <label>Consultation Fee Range</label>
-                    <input value={editProfile.fee_range || ''} placeholder="e.g. Rs. 2,000 - 5,000" onChange={e => setEditProfile({...editProfile, fee_range: e.target.value})} />
+                    <label htmlFor="ld-designation">Designation</label>
+                    <input placeholder="e.g. Senior Advocate" {...edit('designation')} />
+                    {fieldErr('designation')}
+                  </div>
+                  <div className="ld-form__group ld-form__group--full" data-field="practice_areas">
+                    <label id="ld-practice_areas-label">Practice Areas *</label>
+                    <div className="la-checkboxes" role="group" aria-labelledby="ld-practice_areas-label">
+                      {PRACTICE_AREAS.map(a => (
+                        <label key={a} className={`la-checkbox ${areas.includes(a) ? 'checked' : ''}`}>
+                          <input type="checkbox" checked={areas.includes(a)} onChange={() => setAreas(areas.includes(a) ? areas.filter(x => x !== a) : [...areas, a])} />
+                          {a}
+                        </label>
+                      ))}
+                    </div>
+                    {fieldErr('practice_areas')}
                   </div>
                   <div className="ld-form__group ld-form__group--full">
-                    <label>Practice Areas</label>
-                    <input value={editProfile.practice_areas || ''} placeholder="Tax Law, Corporate Law, Civil Litigation..." onChange={e => setEditProfile({...editProfile, practice_areas: e.target.value})} />
-                  </div>
-                  <div className="ld-form__group ld-form__group--full">
-                    <label>Professional Bio</label>
-                    <textarea rows={4} value={editProfile.bio || ''} onChange={e => setEditProfile({...editProfile, bio: e.target.value})} placeholder="Describe your expertise and experience..." />
+                    <label htmlFor="ld-bio">Professional Bio *</label>
+                    <textarea rows={5} placeholder="Describe your expertise and experience..." {...edit('bio')} />
+                    {fieldErr('bio')}
                   </div>
                 </div>
               </div>
@@ -329,29 +426,31 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                 <h3 className="ld-section__title">Online Presence</h3>
                 <div className="ld-form-grid">
                   <div className="ld-form__group">
-                    <label>LinkedIn URL</label>
-                    <input value={editProfile.linkedin || ''} onChange={e => setEditProfile({...editProfile, linkedin: e.target.value})} placeholder="https://linkedin.com/in/..." />
+                    <label htmlFor="ld-linkedin">LinkedIn URL</label>
+                    <input placeholder="https://linkedin.com/in/yourname" {...edit('linkedin')} />
+                    {fieldErr('linkedin')}
                   </div>
                   <div className="ld-form__group">
-                    <label>Website URL</label>
-                    <input value={editProfile.website || ''} onChange={e => setEditProfile({...editProfile, website: e.target.value})} placeholder="https://..." />
+                    <label htmlFor="ld-website">Website URL</label>
+                    <input placeholder="https://yourwebsite.com" {...edit('website')} />
+                    {fieldErr('website')}
                   </div>
                   <div className="ld-form__group">
-                    <label>Profile Photo URL</label>
-                    <input value={editProfile.profile_photo_url || ''} onChange={e => setEditProfile({...editProfile, profile_photo_url: e.target.value})} placeholder="https://..." />
+                    <label htmlFor="ld-profile_photo_url">Profile Photo URL</label>
+                    <input placeholder="https://..." {...edit('profile_photo_url')} />
+                    {fieldErr('profile_photo_url')}
                   </div>
                   <div className="ld-form__group">
-                    <label>Availability</label>
-                    <select value={editProfile.available_for_consultation || 'Yes'} onChange={e => setEditProfile({...editProfile, available_for_consultation: e.target.value})}>
-                      <option value="Yes">Available for Consultation</option>
-                      <option value="No">Not Available</option>
-                      <option value="Limited">Limited Availability</option>
+                    <label htmlFor="ld-available_for_consultation">Availability</label>
+                    <select {...edit('available_for_consultation')}>
+                      <option value="Yes">Available for consultation</option>
+                      <option value="No">Not available</option>
                     </select>
                   </div>
                 </div>
               </div>
 
-              {saveMsg && <div className="ld-save-msg">{saveMsg}</div>}
+              {saveMsg && <div className={saveMsg.ok ? 'ld-save-msg' : 'ld-save-msg ld-save-msg--error'} role="status">{saveMsg.text}</div>}
               <Button variant="primary" icon={<Save />} onClick={handleSaveProfile} disabled={saving}>
                 {saving ? 'Saving...' : 'Save Profile'}
               </Button>
@@ -366,8 +465,13 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                 {leads.length === 0 ? (
                   <div className="ld-empty-state">
                     <div><Inbox size={40} aria-hidden="true" /></div>
-                    <p>No client inquiries yet.</p>
-                    <p>Complete your profile to start receiving leads.</p>
+                    {approved ? <>
+                      <p>No client inquiries yet.</p>
+                      <p>Keep your profile complete to start receiving leads.</p>
+                    </> : <>
+                      <p>Client inquiries appear here once the firm approves your profile.</p>
+                      <p>Your profile status: {statusLabel}.</p>
+                    </>}
                   </div>
                 ) : (
                   <div className="ld-leads-list">
@@ -480,11 +584,11 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
             <div className="ld-section">
               <h3 className="ld-section__title">Professional Verification</h3>
               <div className="ld-verify-steps">
-                <div className={`ld-verify-step ${profile?.bar_reg_number ? 'done' : ''}`}>
-                  <div className="ld-verify-step__num">{profile?.bar_reg_number ? '' : '1'}</div>
+                <div className={`ld-verify-step ${profile?.bar_number ? 'done' : ''}`}>
+                  <div className="ld-verify-step__num">{profile?.bar_number ? '' : '1'}</div>
                   <div>
                     <div className="ld-verify-step__title">Bar Registration Number</div>
-                    <div className="ld-verify-step__sub">{profile?.bar_reg_number || 'Not provided — update in Profile'}</div>
+                    <div className="ld-verify-step__sub">{profile?.bar_number || 'Not provided — update in Profile'}</div>
                   </div>
                 </div>
                 <div className={`ld-verify-step ${profile?.cnic ? 'done' : ''}`}>
@@ -494,24 +598,24 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                     <div className="ld-verify-step__sub">{profile?.cnic ? `CNIC: ${profile.cnic}` : 'Not provided'}</div>
                   </div>
                 </div>
-                <div className={`ld-verify-step ${profile?.verification_status === 'verified' ? 'done' : ''}`}>
-                  <div className="ld-verify-step__num">{profile?.verification_status === 'verified' ? '' : '3'}</div>
+                <div className={`ld-verify-step ${approved ? 'done' : ''}`}>
+                  <div className="ld-verify-step__num">{approved ? '' : '3'}</div>
                   <div>
                     <div className="ld-verify-step__title">Admin Approval</div>
                     <div className="ld-verify-step__sub">
-                      {profile?.verification_status === 'verified' ? 'Approved' : 'Pending review by admin'}
+                      {approved ? 'Approved' : 'Pending review by admin'}
                     </div>
                   </div>
                 </div>
-                <div className={`ld-verify-step ${profile?.verification_status === 'verified' ? 'done' : ''}`}>
-                  <div className="ld-verify-step__num">{profile?.verification_status === 'verified' ? '' : '4'}</div>
+                <div className={`ld-verify-step ${approved ? 'done' : ''}`}>
+                  <div className="ld-verify-step__num">{approved ? '' : '4'}</div>
                   <div>
                     <div className="ld-verify-step__title">Verified Badge on Profile</div>
                     <div className="ld-verify-step__sub">Visible to all clients on your profile</div>
                   </div>
                 </div>
               </div>
-              {profile?.verification_status !== 'verified' && (
+              {!approved && (
                 <div className="ld-verify-action">
                   <p>To complete verification, send your Bar License document to:</p>
                   <Button variant="primary" icon={<MessageCircle />} href="https://wa.me/923394249807?text=I want to submit documents for lawyer verification" target="_blank">Send Documents via WhatsApp</Button>
@@ -525,6 +629,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
           {activeTab === 'settings' && (
             <div className="ld-section">
               <h3 className="ld-section__title">Settings</h3>
+              {settingsMsg && <div className="ld-save-msg" role="status">{settingsMsg}</div>}
               <div className="ld-settings">
                 <div className="ld-settings__item">
                   <div>
@@ -556,8 +661,8 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                     <div className="ld-settings__sub">Update your login password</div>
                   </div>
                   <Button variant="outline" onClick={async () => {
-                    await supabase.auth.resetPasswordForEmail(user?.email || '')
-                    alert('Password reset email sent!')
+                    const { error } = await supabase.auth.resetPasswordForEmail(user?.email || '', { redirectTo: `${window.location.origin}/admin` })
+                    setSettingsMsg(error ? error.message : `A password reset link was sent to ${user?.email}.`)
                   }}>Reset Password</Button>
                 </div>
                 <div className="ld-settings__item">

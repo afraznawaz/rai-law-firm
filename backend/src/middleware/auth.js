@@ -21,7 +21,7 @@ export function requireUser({ missing = 'Unauthorized', invalid = 'Invalid token
   };
 }
 
-const isAdminEmail = (email) => !!email && env.adminEmails.includes(email.toLowerCase());
+export const isAdminEmail = (email) => !!email && env.adminEmails.includes(email.toLowerCase());
 
 // True when this session was created by an OAuth sign-in (Google is the only
 // OAuth provider enabled). Read from the token's "amr" claim, which Supabase

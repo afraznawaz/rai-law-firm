@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { ArrowLeft, ArrowRight, ClipboardList, TriangleAlert, CheckCircle2, Check } from 'lucide-react'
-import { checkField, formatCnic, STEP_FIELDS, CURRENT_YEAR } from '../lib/lawyerValidation'
+import { checkField, formatCnic, STEP_FIELDS, CURRENT_YEAR, PRACTICE_AREAS, CITIES } from '../lib/lawyerValidation'
 
 function GoogleIcon() {
   return (
@@ -18,8 +18,6 @@ function GoogleIcon() {
   )
 }
 
-const PRACTICE_AREAS = ['Tax Law', 'Criminal Law', 'Civil Litigation', 'Family Law', 'Corporate Law', 'Constitutional Law', 'Property & Revenue Law', 'Intellectual Property', 'Cybercrime & FIA', 'Environmental Law', 'Banking & Finance', 'Labour Law', 'Immigration Law', 'General Practice']
-const CITIES = ['Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Sialkot', 'Gujranwala', 'Hyderabad', 'Bahawalpur', 'Sargodha', 'Sukkur', 'Larkana', 'Abbottabad', 'Mardan', 'Dera Ghazi Khan', 'Other']
 const BAR_COUNCILS = ['Punjab Bar Council', 'Sindh Bar Council', 'KPK Bar Council', 'Balochistan Bar Council', 'Islamabad Bar Council', 'Lahore High Court Bar Association', 'Karachi High Court Bar', 'Supreme Court Bar Association', 'Lahore Tax Bar Association', 'District Bar Lahore', 'District Bar Karachi', 'Other']
 const COURT_LEVELS = ['District Courts', 'Sessions Courts', 'High Court', 'Supreme Court', 'Tax Tribunals', 'Banking Courts', 'Family Courts', 'Labour Courts', 'Environmental Tribunal', 'Accountability Courts']
 const DEGREES = ['LLB', 'LLM', 'Barrister-at-Law', 'LLD', 'BCom LLB', 'BSc LLB', 'BBA LLB', 'Other']
