@@ -189,6 +189,12 @@ export default function Admin() {
   // Opened from a password reset link: ask for a new password before anything else.
   const [recovery, setRecovery] = useState(() => { try { return !!sessionStorage.getItem(RECOVERY_KEY) } catch { return false } })
   const [pwSaved, setPwSaved] = useState(false)
+  // Keep the admin area out of search results.
+  useEffect(() => {
+    const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex, nofollow'
+    document.head.appendChild(m)
+    return () => { m.remove() }
+  }, [])
   const go = (key: string) => { setSection(key as SectionKey); setMenuOpen(false); window.scrollTo({ top: 0 }) }
 
   useEffect(() => {
