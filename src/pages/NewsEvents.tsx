@@ -44,7 +44,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
 
   // Picture for a card: its photo, an image attachment, or the video's thumbnail.
   const isImage = (u?: string | null) => !!u && !/\.(pdf|mp4|webm|mov|ogv)($|\?)/i.test(u)
-  const thumbOf = (i: NewsItem) => i.image_url || (isImage(i.file_url) ? i.file_url : '') || (i.video_url ? (detectVideo(i.video_url) as VideoInfo).thumbnailUrl : '') || '/uploads/upload_1.PNG'
+  const thumbOf = (i: NewsItem) => i.image_url || (isImage(i.file_url) ? i.file_url : '') || (i.video_url ? (detectVideo(i.video_url) as VideoInfo).thumbnailUrl : '') || '/uploads/logo-256.webp'
   const isPdfFile = (i: NewsItem) => !!i.file_url && /\.pdf($|\?)/i.test(i.file_url)
 
   const filtered = filter === 'all' ? items : items.filter(i => i.type === filter)
@@ -115,7 +115,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
                       alt={item.title}
                       className="ne-gallery-card__img"
                       loading="lazy"
-                      onError={e => { (e.target as HTMLImageElement).src = '/uploads/upload_1.PNG' }}
+                      onError={e => { (e.target as HTMLImageElement).src = '/uploads/logo-256.webp' }}
                     />
                     <div className="ne-gallery-card__overlay">
                       <span className="ne-gallery-card__type">{item.type === 'event' ? 'Event' : 'Certificate/News'}</span>
@@ -150,7 +150,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
                 src={thumbOf(lightbox)}
                 alt={lightbox.title}
                 className="cert-lightbox__img"
-                onError={e => { (e.target as HTMLImageElement).src = '/uploads/upload_1.PNG' }}
+                onError={e => { (e.target as HTMLImageElement).src = '/uploads/logo-256.webp' }}
               />
             )}
             <div className="cert-lightbox__info">

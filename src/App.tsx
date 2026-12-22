@@ -1,23 +1,9 @@
 import { apiUrl } from './lib/api'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import './App.css'
-import ServiceDetail from './pages/ServiceDetail'
-import Admin from './pages/Admin'
-import BlogPost from './pages/BlogPost'
-import AiChatbot from './components/AiChatbot'
-import PrivacyPolicy from './pages/PrivacyPolicy'
-import TermsOfService from './pages/TermsOfService'
-import Disclaimer from './pages/Disclaimer'
-import NewsEvents from './pages/NewsEvents'
-import Certificates from './pages/Certificates'
-import CertificatesPage from './pages/CertificatesPage'
-import BlogArticles from './pages/BlogArticles'
-import LawyerAuth from './pages/LawyerAuth'
-import LawyerDashboard from './pages/LawyerDashboard'
 import { LAWYER_OAUTH_KEY } from './lib/oauth'
 import './styles/dashboard.css'
 import './styles/ui-polish.css'
-import LawyerList from './pages/LawyerList'
 import CertificatesSection from './components/CertificatesSection'
 import CaseRecordsSection from './components/CaseRecordsSection'
 import { articleDate, formatDate } from './lib/cms'
@@ -28,8 +14,41 @@ import BackButton from './components/ui/BackButton'
 import {
   Scale, Landmark, ClipboardList, Zap, Lock, Globe, FileText, Search, Building2, BarChart3, House, Users,
   ShieldCheck, PenLine, Copyright, Laptop, Leaf, ScrollText, MapPin, Phone, MessageCircle, Mail, Clock, Eye,
-  ArrowRight, ChevronDown, Calendar, Award, GraduationCap, Briefcase, Download, Star, CircleCheck, Plus, Check, X, type LucideIcon,
+  ArrowRight, ChevronDown, Calendar, Award, GraduationCap, Briefcase, Download, Star, CircleCheck, Plus, Check, X, UserCog, type LucideIcon,
 } from 'lucide-react'
+
+// Pages that are not part of the homepage load on demand, so phones download less up front.
+const loadServiceDetail = () => import('./pages/ServiceDetail')
+const ServiceDetail = lazy(loadServiceDetail)
+const loadAdmin = () => import('./pages/Admin')
+const Admin = lazy(loadAdmin)
+const loadBlogPost = () => import('./pages/BlogPost')
+const BlogPost = lazy(loadBlogPost)
+const loadAiChatbot = () => import('./components/AiChatbot')
+const AiChatbot = lazy(loadAiChatbot)
+const loadPrivacyPolicy = () => import('./pages/PrivacyPolicy')
+const PrivacyPolicy = lazy(loadPrivacyPolicy)
+const loadTermsOfService = () => import('./pages/TermsOfService')
+const TermsOfService = lazy(loadTermsOfService)
+const loadDisclaimer = () => import('./pages/Disclaimer')
+const Disclaimer = lazy(loadDisclaimer)
+const loadNewsEvents = () => import('./pages/NewsEvents')
+const NewsEvents = lazy(loadNewsEvents)
+const loadCertificates = () => import('./pages/Certificates')
+const Certificates = lazy(loadCertificates)
+const loadCertificatesPage = () => import('./pages/CertificatesPage')
+const CertificatesPage = lazy(loadCertificatesPage)
+const loadBlogArticles = () => import('./pages/BlogArticles')
+const BlogArticles = lazy(loadBlogArticles)
+const loadLawyerAuth = () => import('./pages/LawyerAuth')
+const LawyerAuth = lazy(loadLawyerAuth)
+const loadLawyerDashboard = () => import('./pages/LawyerDashboard')
+const LawyerDashboard = lazy(loadLawyerDashboard)
+const loadLawyerList = () => import('./pages/LawyerList')
+const LawyerList = lazy(loadLawyerList)
+// Fetch them in the background once the homepage is idle, so opening a page stays instant.
+// (the admin panel and the lawyer dashboard are left out: few visitors open them)
+const PRELOAD = [loadAiChatbot, loadServiceDetail, loadBlogPost, loadBlogArticles, loadNewsEvents, loadCertificatesPage, loadCertificates, loadLawyerAuth, loadLawyerList]
 
 // Homepage sections, shown directly in the navbar (id = element id on the page)
 const SECTION_LINKS = [
@@ -128,7 +147,19 @@ const pathSlug = (prefix: string) => {
   return m ? m[1] : null
 }
 
+const PageFallback = () => <div className="ra-page-loading" role="status" aria-label="Loading"><span /></div>
+
 export default function App() {
+  useEffect(() => {
+    const run = () => PRELOAD.forEach(l => l().catch(() => {}))
+    const w = window as any
+    const id = w.requestIdleCallback ? w.requestIdleCallback(run, { timeout: 4000 }) : window.setTimeout(run, 2500)
+    return () => { if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id) }
+  }, [])
+  return <Suspense fallback={<PageFallback />}><AppRoutes /></Suspense>
+}
+
+function AppRoutes() {
   const path = window.location.pathname
   if (path === '/admin') return <Admin />
   if (path === '/privacy-policy') return <PrivacyPolicy />
@@ -326,7 +357,7 @@ export default function App() {
             {/* LEFT — Est. badge */}
             <div className="ra-nav__left">
               <div className="ra-nav__logo" onClick={() => scrollTo('home')}>
-                <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="ra-nav__logo-img" />
+                <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-nav__logo-img" />
                 <div className="ra-nav__logo-text">
                   <span className="ra-nav__logo-name">RAI & ASSOCIATES</span>
                   <span className="ra-nav__logo-sub">Law Firm — Est. 1993</span>
@@ -365,6 +396,7 @@ export default function App() {
             <div className="ra-nav__right">
               <Button variant="outline-light" className="ra-nav__action" onClick={() => openPage('lawyer-login')}>Login</Button>
               <Button variant="primary" className="ra-nav__action" onClick={() => openPage('lawyer-register')}>Register</Button>
+              <a href="/admin" className="ra-nav__admin" aria-label="Admin login" title="Admin login"><UserCog size={20} aria-hidden="true" /></a>
               <button className={`ra-nav__burger ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
                 <span /><span /><span />
               </button>
@@ -375,7 +407,7 @@ export default function App() {
               <div className="ra-nav__backdrop" onClick={() => setMenuOpen(false)} />
               <div className="ra-nav__mobile">
                 <div className="ra-nav__mobile-logo">
-                  <img src="/uploads/upload_1.PNG" alt="RAI" className="ra-nav__mobile-logo-img" />
+                  <img src="/uploads/logo-256.webp" alt="RAI" className="ra-nav__mobile-logo-img" />
                   <span>RAI & Associates</span>
                 </div>
                 {SECTION_LINKS.map(link => (
@@ -392,6 +424,7 @@ export default function App() {
                 <div className="ra-nav__mobile-actions">
                   <Button variant="outline-light" fullWidth onClick={() => openPage('lawyer-login')}>Login</Button>
                   <Button variant="primary" fullWidth onClick={() => openPage('lawyer-register')}>Register</Button>
+                  <Button variant="outline-light" fullWidth icon={<UserCog />} href="/admin">Admin Login</Button>
                   <Button variant="whatsapp" fullWidth icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
                 </div>
               </div>
@@ -474,7 +507,7 @@ export default function App() {
             <div className="ra-hero3d__ring ra-hero3d__ring--mid" />
             <div className="ra-hero3d__card">
               <div className="ra-hero3d__card-glow" />
-              <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="ra-hero3d__logo" />
+              <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-hero3d__logo" />
               <div className="ra-hero3d__firm">RAI & ASSOCIATES</div>
               <div className="ra-hero3d__est">Est. 1993</div>
               <div className="ra-hero3d__divider" />
@@ -512,7 +545,7 @@ export default function App() {
           <div className="ra-about__grid">
             <div className="ra-about__img-col">
               <div className="ra-about__logo-wrap">
-                <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="ra-about__logo" />
+                <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-about__logo" width={220} height={220} loading="lazy" decoding="async" />
                 <div className="ra-about__est">EST. 1993</div>
               </div>
             </div>
@@ -581,8 +614,8 @@ export default function App() {
             <div className="ra-expert-solo ra-expert-solo--founder">
               <div className="ra-expert-solo__photo-wrap">
                 <div className="ra-expert-solo__photo-bg">
-                  <img src="/images/expert-bg.png" alt="Legal Background" className="ra-expert-solo__bg-img" loading="eager" decoding="async" />
-                  <img src="/uploads/rai-haq-nawaz-final.jpeg" alt="Rai Haq Nawaz Kharal" className="ra-expert-solo__photo" loading="eager" decoding="async" />
+                  <img src="/images/expert-bg.webp" alt="" className="ra-expert-solo__bg-img" loading="lazy" decoding="async" />
+                  <img src="/uploads/rai-haq-nawaz-final.webp" alt="Rai Haq Nawaz Kharal" className="ra-expert-solo__photo" loading="lazy" decoding="async" />
                   <div className="ra-expert-solo__name-overlay">Rai Haq Nawaz</div>
                 </div>
               </div>
@@ -622,8 +655,8 @@ export default function App() {
             <div className="ra-expert-solo">
               <div className="ra-expert-solo__photo-wrap">
                 <div className="ra-expert-solo__photo-bg">
-                  <img src="/images/expert-bg.png" alt="Legal Background" className="ra-expert-solo__bg-img" loading="eager" decoding="async" />
-                  <img src="/uploads/rai-afraz-final.jpeg" alt="Rai Afraz" className="ra-expert-solo__photo" loading="eager" decoding="async" />
+                  <img src="/images/expert-bg.webp" alt="" className="ra-expert-solo__bg-img" loading="lazy" decoding="async" />
+                  <img src="/uploads/rai-afraz-final.webp" alt="Rai Afraz" className="ra-expert-solo__photo" loading="lazy" decoding="async" />
                   <div className="ra-expert-solo__name-overlay">Rai Afraz</div>
                 </div>
               </div>
@@ -1061,7 +1094,7 @@ export default function App() {
                   </div>
                   <div className="ra-form__group"><label>Email Address</label><input type="email" placeholder="your@email.com" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} /></div>
                   <div className="ra-form__group"><label>Subject *</label>
-                    <select required value={formData.subject} onChange={e => setFormData({ ...formData, subject: e.target.value })}>
+                    <select required aria-label="Subject" value={formData.subject} onChange={e => setFormData({ ...formData, subject: e.target.value })}>
                       <option value="">Select a service</option>
                       <option>Tax Law</option><option>Civil Litigation</option><option>Corporate Law</option>
                       <option>Property & Real Estate</option><option>Family Law</option><option>Criminal Defense</option>
@@ -1107,7 +1140,7 @@ export default function App() {
         <div className="ra-container">
           <div className="ra-footer__grid">
             <div className="ra-footer__brand">
-              <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="ra-footer__logo" />
+              <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-footer__logo" />
               <p className="ra-footer__brand-text">Committed to Justice since 1993. Trusted legal advocates serving Lahore and all of Pakistan.</p>
 
             </div>
@@ -1198,7 +1231,7 @@ export default function App() {
           <div className="ra-install-modal" onClick={e => e.stopPropagation()}>
             <button className="ra-install-modal__close" aria-label="Close" onClick={() => setShowInstallModal(false)}><X size={20} /></button>
             <div className="ra-install-modal__logo">
-              <img src="/uploads/upload_1.PNG" alt="RAI" />
+              <img src="/uploads/logo-256.webp" alt="RAI" />
             </div>
             <h3 className="ra-install-modal__title">Install RAI & Associates App</h3>
             {installModalType === 'ios' && (
@@ -1239,17 +1272,19 @@ export default function App() {
       </a>
 
       {/* AI CHATBOT FLOATING BUTTON */}
-      <AiChatbot />
+      <Suspense fallback={null}><AiChatbot /></Suspense>
 
       {/* SERVICE DETAIL PAGE OVERLAY */}
       {activeServicePage && (
         <div className="svc-overlay">
           {siteNav}
-          <ServiceDetail
-            serviceKey={activeServicePage}
-            onBack={() => setActiveServicePage(null)}
-            onContact={() => { setActiveServicePage(null); setTimeout(() => scrollTo('contact'), 100) }}
-          />
+          <Suspense fallback={<PageFallback />}>
+            <ServiceDetail
+              serviceKey={activeServicePage}
+              onBack={() => setActiveServicePage(null)}
+              onContact={() => { setActiveServicePage(null); setTimeout(() => scrollTo('contact'), 100) }}
+            />
+          </Suspense>
         </div>
       )}
     </div>

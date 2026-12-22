@@ -1,9 +1,11 @@
-import { StrictMode, lazy, Suspense, Component, ReactNode } from 'react'
+import { StrictMode, Component, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { registerSW, initPWA } from './pwa'
 import { TriangleAlert, RefreshCw, RotateCcw } from 'lucide-react'
 import Button from './components/ui/Button'
+// Loaded with the entry file (not lazily) so the homepage paints without an extra round trip.
+import App from './App'
 
 // Register service worker & init PWA install prompt
 registerSW()
@@ -74,45 +76,11 @@ class GlobalErrorBoundary extends Component<
   }
 }
 
-// ── Loading Spinner ───────────────────────────────────────────────────────────
-const LoadingScreen = () => (
-  <div style={{
-    minHeight: '100vh', background: '#0d3d1e',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    flexDirection: 'column', gap: '16px'
-  }}>
-    <img
-      src="/uploads/upload_1.PNG"
-      alt="RAI & Associates"
-      width="80" height="80"
-      style={{ borderRadius: '8px', objectFit: 'contain' }}
-    />
-    <div style={{
-      width: '40px', height: '40px',
-      border: '3px solid rgba(201,168,76,0.3)',
-      borderTop: '3px solid #c9a84c',
-      borderRadius: '50%',
-      animation: 'spin 0.8s linear infinite'
-    }} />
-    <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-  </div>
-)
-
-// ── App (lazy) ────────────────────────────────────────────────────────────────
-const App = lazy(() =>
-  import('./App').catch(err => {
-    console.error('[App] Failed to load App module:', err)
-    throw err
-  })
-)
-
 // ── Mount ─────────────────────────────────────────────────────────────────────
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GlobalErrorBoundary>
-      <Suspense fallback={<LoadingScreen />}>
-        <App />
-      </Suspense>
+      <App />
     </GlobalErrorBoundary>
   </StrictMode>,
 )

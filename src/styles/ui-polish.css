@@ -373,3 +373,27 @@ li.ra-icon-text { display: flex; }
 
 .la-forgot { text-align: right; margin-top: 8px; }
 .la-forgot button { background: none; border: none; color: var(--green-mid); font-weight: 700; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
+
+/* Admin login icon beside Login / Register (kept visible next to the burger on phones) */
+.ra-nav__admin { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; color: #c9a84c; background: rgba(201,168,76,0.12); border: 1.5px solid rgba(201,168,76,0.45); transition: background 0.2s, color 0.2s, transform 0.2s; }
+.ra-nav__admin:hover, .ra-nav__admin:focus-visible { background: #c9a84c; color: #0d3d1e; transform: translateY(-1px); }
+@media (max-width: 1040px) { .ra-nav__admin { width: 40px; height: 40px; } }
+@media (max-width: 860px) { .ra-nav__admin { width: 44px; height: 44px; border-radius: 8px; } }
+
+/* Shown for a moment while a page's code loads */
+.ra-page-loading { min-height: 60vh; display: flex; align-items: center; justify-content: center; }
+.ra-page-loading span { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(201,168,76,0.25); border-top-color: #c9a84c; animation: ra-spin 0.8s linear infinite; }
+@keyframes ra-spin { to { transform: rotate(360deg); } }
+
+/* Accessibility: text colours with enough contrast (WCAG AA) */
+.ra-section__label, .ra-about__tagline { color: #7a5a1c; }
+.ra-experts .ra-section__label, .ra-reviews .ra-section__label, .ra-signature .ra-section__label, .ra-gallery .ra-section__label { color: var(--gold-light); }
+.ra-sig-card__title { color: var(--gold-light); }
+.ra-sig-card__team { color: rgba(255,255,255,0.72); }
+.ra-footer__bottom > span { color: #9ca29c; }
+
+/* Phones: show the hero text straight away instead of fading it in (faster first paint) */
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .ra-hero__content { animation: none; }
+}
+.ra-footer__bottom a.ra-footer__web { text-decoration: underline; text-underline-offset: 2px; }

@@ -203,7 +203,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
           <aside className="la-aside">
             <BackButton onClick={async () => { await leaveGoogle(); onBack() }} />
             <div className="la-aside__brand">
-              <img src="/uploads/upload_1.PNG" alt="RAI & Associates" className="la-logo" />
+              <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="la-logo" />
               <div className="la-aside__firm">RAI &amp; ASSOCIATES</div>
               <div className="la-aside__sub">Legal Professional Portal</div>
               <div className="la-aside__divider" />
