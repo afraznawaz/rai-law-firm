@@ -32,15 +32,17 @@ const BOT_RESPONSES: Record<string, string> = {
 
 function getBotResponse(input: string): string {
   const msg = input.toLowerCase()
+  // Short keywords must match a whole word: "firm" or "confirm" is not an FIR.
+  const word = (w: string) => new RegExp(`\\b${w}\\b`).test(msg)
   if (msg.includes('tax') || msg.includes('fbr') || msg.includes('tribunal') || msg.includes('income')) return BOT_RESPONSES.tax
-  if (msg.includes('fia') || msg.includes('cyber') || msg.includes('peca') || msg.includes('digital') || msg.includes('online')) return BOT_RESPONSES.fia
-  if (msg.includes('trademark') || msg.includes('ipo') || msg.includes('brand') || msg.includes('patent') || msg.includes('copyright')) return BOT_RESPONSES.trademark
+  if (word('fia') || msg.includes('cyber') || msg.includes('peca') || msg.includes('digital') || msg.includes('online')) return BOT_RESPONSES.fia
+  if (msg.includes('trademark') || word('ipo') || msg.includes('brand') || msg.includes('patent') || msg.includes('copyright')) return BOT_RESPONSES.trademark
   if (msg.includes('property') || msg.includes('zameen') || msg.includes('mutation') || msg.includes('fard') || msg.includes('revenue')) return BOT_RESPONSES.property
   if (msg.includes('family') || msg.includes('divorce') || msg.includes('custody') || msg.includes('talaq') || msg.includes('khula') || msg.includes('nikah')) return BOT_RESPONSES.family
-  if (msg.includes('criminal') || msg.includes('fir') || msg.includes('arrest') || msg.includes('bail') || msg.includes('jail')) return BOT_RESPONSES.criminal
-  if (msg.includes('company') || msg.includes('corporate') || msg.includes('secp') || msg.includes('smc') || msg.includes('business')) return BOT_RESPONSES.corporate
+  if (msg.includes('criminal') || word('fir') || msg.includes('arrest') || msg.includes('bail') || msg.includes('jail')) return BOT_RESPONSES.criminal
+  if (msg.includes('company') || msg.includes('corporate') || msg.includes('secp') || word('smc') || msg.includes('business')) return BOT_RESPONSES.corporate
   if (msg.includes('consultation') || msg.includes('free') || msg.includes('consult') || msg.includes('milna') || msg.includes('meet')) return BOT_RESPONSES.consultation
-  if (msg.includes('fee') || msg.includes('cost') || msg.includes('price') || msg.includes('charge') || msg.includes('kitna')) return BOT_RESPONSES.fees
+  if (word('fees?') || msg.includes('cost') || msg.includes('price') || msg.includes('charge') || msg.includes('kitna')) return BOT_RESPONSES.fees
   if (msg.includes('contact') || msg.includes('number') || msg.includes('address') || msg.includes('office') || msg.includes('call')) return BOT_RESPONSES.contact
   return `Aapka masla samajh aa gaya. Rai Afraz sahab se seedha baat karein:\n\nCall: **0304-4840937**\nWhatsApp: **03394249807**\n\nYa apna masla thoda detail mein likhein — main help karunga!`
 }
@@ -63,7 +65,10 @@ export default function AiChatbot() {
   ])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const launcherRef = useRef<HTMLButtonElement>(null)
+  const replyTimer = useRef<number | undefined>(undefined)
   const [enabled, setEnabled] = useState(true)
   const live = useLiveVersion('chatbot-settings')
 
@@ -80,16 +85,31 @@ export default function AiChatbot() {
     return () => { alive = false }
   }, [live])
 
+  // Scroll only the message list (never the page) to the newest message. A reply
+  // taller than the list is shown from its first line, not its last.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, typing])
+    const list = listRef.current
+    const last = list?.lastElementChild as HTMLElement | null | undefined
+    if (!open || !list || !last) return
+    list.scrollTo({ top: Math.min(last.offsetTop - 12, list.scrollHeight - list.clientHeight), behavior: 'smooth' })
+  }, [messages, typing, open])
 
-  const sendMessage = (text: string) => {
-    if (!text.trim()) return
+  // Ready to type on open, except on touch screens where it would pop up the keyboard.
+  useEffect(() => {
+    if (open && window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputRef.current?.focus({ preventScroll: true })
+  }, [open])
+
+  useEffect(() => () => window.clearTimeout(replyTimer.current), [])
+
+  const close = () => { setOpen(false); launcherRef.current?.focus({ preventScroll: true }) }
+
+  const sendMessage = (raw: string) => {
+    const text = raw.trim()
+    if (!text || typing) return
     setMessages(prev => [...prev, { role: 'user', text }])
     setInput('')
     setTyping(true)
-    setTimeout(() => {
+    replyTimer.current = window.setTimeout(() => {
       setTyping(false)
       setMessages(prev => [...prev, { role: 'bot', text: getBotResponse(text) }])
     }, 900)
@@ -100,7 +120,7 @@ export default function AiChatbot() {
   return (
     <>
       {/* Floating AI Button */}
-      <button className={`ra-float-ai ${open ? 'ra-float-ai--open' : ''}`} onClick={() => setOpen(!open)} title="Ask RAI AI">
+      <button ref={launcherRef} type="button" className={`ra-float-ai ${open ? 'ra-float-ai--open' : ''}`} onClick={() => setOpen(!open)} title={open ? 'Close chat' : 'Ask RAI AI'} aria-label={open ? 'Close chat' : 'Ask RAI AI'} aria-expanded={open}>
         {open ? (
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="ra-float-ai__icon">
             <path d="M18 6L6 18M6 6l12 12"/>
@@ -119,7 +139,7 @@ export default function AiChatbot() {
 
       {/* Chat Window */}
       {open && (
-        <div className="ra-chatbot">
+        <div className="ra-chatbot" role="dialog" aria-label="RAI AI Assistant" onKeyDown={e => { if (e.key === 'Escape') close() }}>
           {/* Header */}
           <div className="ra-chatbot__header">
             <div className="ra-chatbot__header-left">
@@ -131,11 +151,11 @@ export default function AiChatbot() {
                 <div className="ra-chatbot__status"><span className="ra-chatbot__dot" />Online — Rai & Associates</div>
               </div>
             </div>
-            <button className="ra-chatbot__close" aria-label="Close" onClick={() => setOpen(false)}><X size={18} /></button>
+            <button className="ra-chatbot__close" type="button" aria-label="Close chat" onClick={close}><X size={18} /></button>
           </div>
 
           {/* Messages */}
-          <div className="ra-chatbot__messages">
+          <div className="ra-chatbot__messages" ref={listRef} role="log">
             {messages.map((msg, i) => (
               <div key={i} className={`ra-chatbot__msg ra-chatbot__msg--${msg.role}`}>
                 {msg.role === 'bot' && (
@@ -154,26 +174,27 @@ export default function AiChatbot() {
                 </div>
               </div>
             )}
-            <div ref={bottomRef} />
           </div>
 
           {/* Quick Questions */}
           <div className="ra-chatbot__quick">
             {QUICK_QUESTIONS.map((q, i) => (
-              <button key={i} className="ra-chatbot__quick-btn" onClick={() => sendMessage(q)}>{q}</button>
+              <button key={i} type="button" className="ra-chatbot__quick-btn" disabled={typing} onClick={() => sendMessage(q)}>{q}</button>
             ))}
           </div>
 
           {/* Input */}
           <div className="ra-chatbot__input-wrap">
             <input
+              ref={inputRef}
+              aria-label="Type your message"
               className="ra-chatbot__input"
               placeholder="Apna legal masla likhein..."
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && sendMessage(input)}
             />
-            <button className="ra-chatbot__send" onClick={() => sendMessage(input)} disabled={!input.trim()}>
+            <button type="button" className="ra-chatbot__send" aria-label="Send message" onClick={() => sendMessage(input)} disabled={typing || !input.trim()}>
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
             </button>
           </div>
