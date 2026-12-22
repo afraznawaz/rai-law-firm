@@ -213,3 +213,21 @@ export function checkRegistration(b, now = new Date()) {
   }
   return null;
 }
+
+// A lawyer editing their own profile from the dashboard: the registration rules
+// for the fields they can change.
+export function checkProfileEdit(p) {
+  const str = (k) => (p[k] === undefined || p[k] === null ? '' : String(p[k]).trim());
+  const phoneOk = (v) => /^[0-9+\-\s()]+$/.test(v) && PK_PHONE_RE.test(v.replace(/[\s\-()]/g, ''));
+  if (!phoneOk(str('phone'))) return 'Please enter a valid phone number';
+  if (str('whatsapp') && !phoneOk(str('whatsapp'))) return 'Please enter a valid WhatsApp number';
+  if (!str('city')) return 'City is required';
+  const exp = str('experience_years');
+  if (!/^\d{1,2}$/.test(exp) || Number(exp) > 60) return 'Years of experience must be a whole number from 0 to 60';
+  if (!str('specialization')) return 'Select at least one practice area';
+  if (str('bio').length < 50) return 'Professional bio must be at least 50 characters';
+  for (const [k, label] of [['linkedin', 'LinkedIn link'], ['website', 'Website link'], ['profile_photo_url', 'Photo link']]) {
+    if (str(k) && !HTTP_URL_RE.test(str(k))) return `${label} must start with https://`;
+  }
+  return null;
+}

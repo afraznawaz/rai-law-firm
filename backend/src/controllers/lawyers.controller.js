@@ -1,7 +1,7 @@
 import supabase, { createAuthClient } from '../config/supabase.js';
 import { methodNotAllowed } from '../middleware/errors.js';
-import { check, checkRegistration, LAWYER_STATUSES } from '../lib/validate.js';
-import { getBearerToken } from '../middleware/auth.js';
+import { check, checkRegistration, checkProfileEdit, LAWYER_STATUSES } from '../lib/validate.js';
+import { getBearerToken, isAdminEmail } from '../middleware/auth.js';
 
 // ── /api/lawyers (was api/lawyers.js) ───────────────────────────────────────
 // Columns safe to show the public. CNIC, address, email, phone and WhatsApp
@@ -149,9 +149,19 @@ export async function lawyerAuthAction(req, res) {
 
   if (action === 'login') {
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
-    const { data, error } = await createAuthClient().auth.signInWithPassword({ email, password });
+    let { data, error } = await createAuthClient().auth.signInWithPassword({ email, password });
+    if (error && error.code === 'email_not_confirmed') {
+      // Profiles approved before approval also confirmed the email (see
+      // confirmApprovedEmail) still have an unconfirmed login: confirm it now.
+      const { data: p } = await supabase.from('lawyer_profiles').select('user_id,approved').ilike('email', String(email).trim().replace(/[%_\\]/g, '\\$&')).maybeSingle();
+      if (p?.approved && await confirmApprovedEmail(p.user_id)) {
+        ({ data, error } = await createAuthClient().auth.signInWithPassword({ email, password }));
+      } else {
+        return res.status(401).json({ error: 'Please confirm your email first, using the link we sent you. If it has not arrived, your login will work once the firm approves your profile.' });
+      }
+    }
     if (error) return res.status(401).json({ error: error.message || 'Invalid login credentials' });
-    const { data: profile } = await supabase.from('lawyer_profiles').select('*').eq('user_id', data.user.id).single();
+    const { data: profile } = await supabase.from('lawyer_profiles').select('*').eq('user_id', data.user.id).maybeSingle();
     return res.status(200).json({ user: data.user, session: data.session, profile });
   }
 
@@ -184,64 +194,86 @@ export async function setLawyerProfileStatus(req, res) {
   const approved = status === 'approved';
   const { data, error } = await supabase.from('lawyer_profiles').update({ status, approved }).eq('id', id).select().single();
   if (error) throw error;
+  if (approved && data?.user_id) await confirmApprovedEmail(data.user_id);
   res.status(200).json(data);
+}
+
+// An admin approving a lawyer has checked who they are, so their login no
+// longer waits for the confirmation email. Never for an address on the admin
+// list: admin rights are given by confirmed email (SECURITY_AUDIT SEC-01).
+async function confirmApprovedEmail(userId) {
+  try {
+    const { data: { user } = {} } = await supabase.auth.admin.getUserById(userId);
+    if (!user) return false;
+    if (user.email_confirmed_at) return true;
+    if (isAdminEmail(user.email)) return false;
+    const { error } = await supabase.auth.admin.updateUserById(userId, { email_confirm: true });
+    if (error) { console.error('[lawyers] confirm email failed:', error.message); return false; }
+    return true;
+  } catch (e) {
+    console.error('[lawyers] confirm email failed:', e.message);
+    return false;
+  }
 }
 
 // ── /api/lawyer-dashboard (was api/lawyer-dashboard.js) ─────────────────────
 // All routes require a logged-in user (req.user set by requireUser).
+// The signed-in lawyer's own registration (lawyer_profiles), found by login id.
+const ownProfile = (req, columns = '*') =>
+  supabase.from('lawyer_profiles').select(columns).eq('user_id', req.user.id).maybeSingle();
+
 export async function lawyerDashboardGet(req, res) {
   const { action } = req.query;
-  const email = req.user.email;
 
   if (action === 'profile') {
-    const { data, error } = await supabase.from('lawyers').select('*').eq('email', email).single();
+    const { data, error } = await ownProfile(req);
     if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'No lawyer profile is linked to this account. Please register as a lawyer first.' });
     return res.status(200).json(data);
   }
   if (action === 'leads') {
     // Leads are client contact details: only lawyers an admin has approved may
-    // see them. Anyone can create a pending "lawyers" row and a matching login.
-    const { data: lawyer } = await supabase.from('lawyers').select('id,status').eq('email', email).maybeSingle();
+    // see them. Anyone can register and get a pending profile.
+    const { data: lawyer } = await ownProfile(req, 'id,approved');
     if (!lawyer) return res.status(404).json({ error: 'Lawyer not found' });
-    if (lawyer.status !== 'approved') return res.status(403).json({ error: 'Your profile is awaiting approval' });
-    const { data, error } = await supabase.from('contact_submissions').select('*').order('created_at', { ascending: false }).limit(20);
+    if (!lawyer.approved) return res.status(403).json({ error: 'Your profile is awaiting approval' });
+    const { data, error } = await supabase.from('contact_submissions').select('id,name,email,phone,subject,message,created_at').order('created_at', { ascending: false }).limit(20);
     if (error) throw error;
-    return res.status(200).json(data || []);
-  }
-  if (action === 'stats') {
-    const { data: lawyer } = await supabase.from('lawyers').select('id,profile_views,consultation_count').eq('email', email).single();
-    return res.status(200).json(lawyer || {});
-  }
-  if (action === 'blogs') {
-    const { data } = await supabase.from('blog_posts').select('id,title,category,published,created_at').eq('author', email).order('created_at', { ascending: false });
     return res.status(200).json(data || []);
   }
   methodNotAllowed(req, res);
 }
 
+// Fields a lawyer may change themselves. Identity fields checked by the firm
+// (name on CNIC, CNIC, bar council and number, date of birth) stay as approved.
+const SELF_EDITABLE = ['phone', 'whatsapp', 'city', 'address', 'bio', 'specialization', 'experience_years',
+  'current_firm', 'designation', 'fee_range', 'available_for_consultation', 'profile_photo_url', 'linkedin', 'website'];
+
 export async function lawyerDashboardPut(req, res) {
   const { action, ...body } = req.body;
-  const email = req.user.email;
 
   if (action === 'profile') {
-    const allowed = ['full_name', 'phone', 'whatsapp', 'city', 'address', 'bio', 'practice_areas', 'bar_council', 'experience_years', 'fee_range', 'available_for_consultation', 'profile_photo_url', 'linkedin', 'website'];
+    const { data: current, error: findError } = await ownProfile(req);
+    if (findError) throw findError;
+    if (!current) return res.status(404).json({ error: 'Lawyer not found' });
     const update = {};
-    allowed.forEach((k) => { if (body[k] !== undefined) update[k] = body[k]; });
+    SELF_EDITABLE.forEach((k) => { if (body[k] !== undefined) update[k] = body[k]; });
+    if (update.available_for_consultation !== undefined) update.available_for_consultation = update.available_for_consultation === true || update.available_for_consultation === 'Yes';
     const invalid = check(update, {
-      full_name: { max: 100 }, phone: { max: 30 }, whatsapp: { max: 30 }, city: { max: 100 }, address: { max: 300 },
-      bio: { max: 3000 }, practice_areas: { max: 500 }, bar_council: { max: 100 }, experience_years: { type: 'int' },
-      fee_range: { max: 100 }, profile_photo_url: { max: 500 }, linkedin: { max: 300 }, website: { max: 300 },
-    });
+      city: { max: 100 }, address: { max: 300 }, bio: { max: 3000 }, specialization: { max: 500 },
+      current_firm: { max: 150 }, designation: { max: 100 }, fee_range: { max: 100 },
+      profile_photo_url: { max: 500 }, linkedin: { max: 300 }, website: { max: 300 },
+    }) || checkProfileEdit({ ...current, ...update });
     if (invalid) return res.status(400).json({ error: invalid });
-    update.updated_at = new Date().toISOString();
-    const { data, error } = await supabase.from('lawyers').update(update).eq('email', email).select().single();
+    if (update.experience_years !== undefined) update.experience_years = Number(update.experience_years);
+    const { data, error } = await supabase.from('lawyer_profiles').update(update).eq('user_id', req.user.id).select().single();
     if (error) throw error;
     return res.status(200).json(data);
   }
   if (action === 'availability') {
-    const { data, error } = await supabase.from('lawyers')
-      .update({ available_for_consultation: body.status, updated_at: new Date().toISOString() })
-      .eq('email', email).select('available_for_consultation').single();
+    const { data, error } = await supabase.from('lawyer_profiles')
+      .update({ available_for_consultation: body.status === true || body.status === 'Yes' })
+      .eq('user_id', req.user.id).select('available_for_consultation').single();
     if (error) throw error;
     return res.status(200).json(data);
   }
