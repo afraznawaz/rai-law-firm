@@ -129,7 +129,7 @@ router.route('/chatbot-settings')
 // Reviews
 cmsRoute('/reviews', cms.reviews); // client testimonials
 router.route('/google-reviews')
-  .get(reviews.listGoogleReviews)
+  .get(adminWhen((req) => !!req.headers.authorization), reviews.listGoogleReviews) // admin panel sends a token
   .post(admin, reviews.googleReviewsAction) // sync calls the paid Google Places API
   .delete(admin, reviews.deleteGoogleReview)
   .all(methodNotAllowed);

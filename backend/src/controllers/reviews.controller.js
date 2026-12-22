@@ -9,7 +9,10 @@ import { parseId } from '../lib/validate.js';
 export async function listGoogleReviews(req, res) {
   const { data, error } = await supabase.from('google_reviews').select('*').order('time', { ascending: false });
   if (error) throw error;
-  res.status(200).json({ reviews: data, place_id: env.googlePlaceId, has_api_key: !!env.googlePlacesApiKey });
+  const body = { reviews: data, place_id: env.googlePlaceId };
+  // Whether the server holds a Google API key is shown to admins only.
+  if (req.user) body.has_api_key = !!env.googlePlacesApiKey;
+  res.status(200).json(body);
 }
 
 async function syncGoogleReviews(req, res) {

@@ -276,3 +276,19 @@ Same mock-Supabase setup, `NODE_ENV=production`:
 | `npm run lint`: identical problem list to Phase 1 (no new problems) | pass |
 
 Not testable here: a real Google sign-in (needs the Google provider enabled in your Supabase project), real Supabase/Railway/Vercel, and how existing blog posts look after sanitizing (normal text and bold are unchanged; only scripts/event handlers are removed).
+
+## 6. Phase 3 (2026-12-22)
+
+| Item | Result |
+|---|---|
+| Route access | Every API route probed as signed out / lawyer / admin (35 paths × 4 methods). Writes and private reads answer 401 signed out and 403 for lawyers; admin-only lists (`?admin=1`, messages, bookings, lawyer accounts, stats) answer 200 only for admins. `/admin` shows only the admin sign-in page until an admin account is verified by the API; the lawyer dashboard only opens after a lawyer signs in. |
+| SEC-11 (live database) | Checked against the live Supabase project with the public key, the way an attacker would: all 21 tables return no rows, storage listing is empty and uploads are refused by row-level security. |
+| SEC-14 (CSP) | `Content-Security-Policy` is now **enforced** (was report-only), with `media-src`, Instagram/TikTok frames, Google Analytics endpoints, `worker-src`, `manifest-src` and `upgrade-insecure-requests` added. Tested on a production build: home, all Explore pages, blog post with embedded video, lawyer login, admin sign-in and every admin section: no violations. |
+| HSTS / COOP | `Strict-Transport-Security` (2 years) and `Cross-Origin-Opener-Policy` on the site and API. The API also sends `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and a `Permissions-Policy`. |
+| SEC-20 (service worker) | Caches only this site's own files; never API data, other sites' responses, `/admin`, or requests with an Authorization header. Cache version bumped so old caches are cleared. |
+| Info leak | Public `GET /api/google-reviews` no longer says whether the server holds a Google API key (admins still see it). |
+| Q-03 | The hard-coded fallback to the old Supabase project is removed; the client uses `VITE_SUPABASE_*` only (set on Vercel, confirmed from the live bundle). |
+| Admin area | `noindex, nofollow` while the admin panel is open (also disallowed in `robots.txt`). |
+| Dependencies | `npm audit --omit=dev`: 0 vulnerabilities (frontend and backend). |
+
+Still open (need a database migration, so not done without the owner's go-ahead): link the `lawyers` table to the auth user id instead of email (SEC-12 / Q-08).
