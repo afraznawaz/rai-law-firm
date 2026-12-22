@@ -124,7 +124,7 @@ export default function AiChatbot() {
           <div className="ra-chatbot__header">
             <div className="ra-chatbot__header-left">
               <div className="ra-chatbot__avatar">
-                <img src="/uploads/upload_1.PNG" alt="RAI" />
+                <img src="/uploads/logo-256.webp" alt="RAI" />
               </div>
               <div>
                 <div className="ra-chatbot__name">RAI AI Assistant</div>

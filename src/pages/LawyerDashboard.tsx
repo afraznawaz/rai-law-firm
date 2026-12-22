@@ -102,7 +102,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
       {/* SIDEBAR */}
       <aside className={`ld-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="ld-sidebar__logo">
-          <img src="/uploads/upload_1.PNG" alt="R&A" />
+          <img src="/uploads/logo-256.webp" alt="R&A" />
           <div>
             <div className="ld-sidebar__firm">R&A Law Firm</div>
             <div className="ld-sidebar__portal">Lawyer Portal</div>

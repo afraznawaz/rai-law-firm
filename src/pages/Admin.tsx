@@ -9,6 +9,7 @@ import ArticleManager from './admin/ArticleManager'
 import CollectionManager from './admin/CollectionManager'
 import { BLOG, ARTICLES, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
 import { Dashboard, GoogleReviewsSection, DirectorySection, ChatbotSection } from './admin/OpsSections'
+import AdminLogin from './admin/AdminLogin'
 import '../styles/cms.css'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -56,7 +57,7 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => void }) {
   return (
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'linear-gradient(135deg,#0a2a12,#0d3d1e,#155a2e)', padding:24 }}>
       <div style={{ background:'#fff', borderRadius:16, padding:'44px 38px', width:'100%', maxWidth:400, boxShadow:'0 20px 60px rgba(0,0,0,.3)', textAlign:'center' }}>
-        <img src="/uploads/upload_1.PNG" alt="RAI" style={{ width:72, height:72, objectFit:'contain', margin:'0 auto 14px', display:'block' }} />
+        <img src="/uploads/logo-256.webp" alt="RAI" style={{ width:72, height:72, objectFit:'contain', margin:'0 auto 14px', display:'block' }} />
         <h1 style={{ fontFamily:'Georgia,serif', fontSize:'1.5rem', color:'#0d3d1e', marginBottom:4 }}>Set a new password</h1>
         <p style={{ color:'#888', fontSize:'0.83rem', marginBottom:24 }}>{email}</p>
         <form onSubmit={submit} style={{ textAlign:'left' }}>
@@ -221,10 +222,6 @@ export default function Admin() {
 
   useEffect(() => { window.history.replaceState(null, '', `#${section}`) }, [section])
 
-  useEffect(() => {
-    if (ready && !user && !pwSaved) window.location.replace('/?login=1')
-  }, [ready, user, pwSaved])
-
   // A lawyer (not an admin) who just set a new password from a reset link: back to the site's login.
   useEffect(() => {
     if (access === 'denied' && pwSaved) supabase.auth.signOut().finally(() => window.location.replace('/?login=pwsaved'))
@@ -237,9 +234,8 @@ export default function Admin() {
   }, [token, section, access])
 
   if (!ready) return <div className="cms-gate"><Loader2 className="rbtn-spin" size={28} /></div>
-  // No separate admin login: signing in happens on the site's Login page, which sends
-  // admin accounts here.
-  if (!user) return <div className="cms-gate"><Loader2 className="rbtn-spin" size={28} /></div>
+  // Signed out: the admin sign-in page (opened from the admin icon in the site's navbar).
+  if (!user) return <AdminLogin onLogin={(u) => { setAccess('checking'); setUser(u) }} />
   if (recovery) return <SetPassword email={user.email} onDone={() => { try { sessionStorage.removeItem(RECOVERY_KEY) } catch { /* ignore */ } setRecovery(false); setPwSaved(true) }} />
   if (access !== 'ok') return (
     <div className="cms-gate">
@@ -269,7 +265,7 @@ export default function Admin() {
       {/* Sidebar: fixed to the viewport, full height, thin gold edge */}
       <aside style={S.sidebar} className={`cms-sidebar${menuOpen ? ' open' : ''}`}>
         <div style={S.sLogo}>
-          <img src="/uploads/upload_1.PNG" alt="RAI" style={S.sLogoImg} />
+          <img src="/uploads/logo-256.webp" alt="RAI" style={S.sLogoImg} />
           <span style={S.sLogoTxt}>Admin CMS</span>
         </div>
         <nav style={S.sNav} aria-label="Admin sections">

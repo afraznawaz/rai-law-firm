@@ -1,10 +1,9 @@
-const CACHE_NAME = 'rai-associates-v1';
+const CACHE_NAME = 'rai-associates-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/uploads/upload_1.PNG',
-  '/favicon.svg',
-  '/images/legal-bg.png'
+  '/uploads/logo-256.webp',
+  '/favicon.svg'
 ];
 
 self.addEventListener('install', (event) => {
