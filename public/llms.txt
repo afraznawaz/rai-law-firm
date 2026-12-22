@@ -1,0 +1,24 @@
+# RAI & Associates Law Firm
+
+> Law firm in Lahore, Pakistan, established in 1993. Advocates Rai Haq Nawaz Kharal and Rai Afraz practise tax, corporate, civil, criminal, family and constitutional law before the Lahore High Court, the Supreme Court of Pakistan, tax tribunals and district courts.
+
+## Practice areas
+
+- Tax law: FBR notices, Sales Tax, Income Tax, appeals before the Appellate Tribunal Inland Revenue (ATIR)
+- Civil litigation, property and real estate
+- Corporate law, company registration and SECP matters
+- Criminal defence, bail and FIA cybercrime (PECA 2016) cases
+- Family law, contract drafting, intellectual property and trademarks
+- Constitutional writ petitions before the High Court
+
+## Pages
+
+- [Home](https://raiandassociates.com.pk/): overview of the firm, practice areas, legal team and contact details
+- [Sitemap](https://raiandassociates.com.pk/api/sitemap): every published page, including blog posts (/blog/<slug>) and legal articles (/articles/<slug>)
+
+## Contact
+
+- Office: R&A Law Firm, 3-Fane Road, Tehreem Building, Lahore
+- Phone: +92 304 484 0937
+- WhatsApp: +92 339 424 9807
+- Website: https://raiandassociates.com.pk

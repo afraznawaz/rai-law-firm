@@ -2,13 +2,23 @@
 <html lang="en-PK" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7B7M0C3SN1"></script>
+    <!-- Google tag (gtag.js): the page view is queued now; the library itself loads once the
+         page has finished loading, so it never competes with the site for bandwidth. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-7B7M0C3SN1');
+      (function () {
+        function loadTag() {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-7B7M0C3SN1';
+          document.head.appendChild(s);
+        }
+        function later() { ('requestIdleCallback' in window) ? requestIdleCallback(loadTag, { timeout: 3000 }) : setTimeout(loadTag, 1500); }
+        if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+      })();
     </script>
     <!-- Favicons - All devices & browsers -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />

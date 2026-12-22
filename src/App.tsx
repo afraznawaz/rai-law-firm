@@ -46,7 +46,7 @@ const loadLawyerDashboard = () => import('./pages/LawyerDashboard')
 const LawyerDashboard = lazy(loadLawyerDashboard)
 const loadLawyerList = () => import('./pages/LawyerList')
 const LawyerList = lazy(loadLawyerList)
-// Fetch them in the background once the homepage is idle, so opening a page stays instant.
+// Fetch them in the background once the visitor starts using the page, so opening a page stays instant.
 // (the admin panel and the lawyer dashboard are left out: few visitors open them)
 const PRELOAD = [loadAiChatbot, loadServiceDetail, loadBlogPost, loadBlogArticles, loadNewsEvents, loadCertificatesPage, loadCertificates, loadLawyerAuth, loadLawyerList]
 
@@ -151,10 +151,18 @@ const PageFallback = () => <div className="ra-page-loading" role="status" aria-l
 
 export default function App() {
   useEffect(() => {
-    const run = () => PRELOAD.forEach(l => l().catch(() => {}))
-    const w = window as any
-    const id = w.requestIdleCallback ? w.requestIdleCallback(run, { timeout: 4000 }) : window.setTimeout(run, 2500)
-    return () => { if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id) }
+    // Start on the visitor's first interaction (tap, scroll, key or pointer), so the homepage
+    // itself never downloads code it doesn't use.
+    const events = ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove'] as const
+    let done = false
+    const run = () => {
+      if (done) return
+      done = true
+      events.forEach(e => window.removeEventListener(e, run))
+      PRELOAD.forEach(l => l().catch(() => {}))
+    }
+    events.forEach(e => window.addEventListener(e, run, { once: true, passive: true }))
+    return () => events.forEach(e => window.removeEventListener(e, run))
   }, [])
   return <Suspense fallback={<PageFallback />}><AppRoutes /></Suspense>
 }
@@ -438,46 +446,58 @@ function AppRoutes() {
   if (showNews || openNews) return (
     <div className="ra-page-shell">
       {siteNav}
-      <NewsEvents onBack={() => { setShowNews(false); setOpenNews(false) }} />
+      <main>
+        <NewsEvents onBack={() => { setShowNews(false); setOpenNews(false) }} />
+      </main>
     </div>
   )
 
   if (showCerts) return (
     <div className="ra-page-shell">
       {siteNav}
-      <CertificatesPage onBack={() => setShowCerts(false)} />
+      <main>
+        <CertificatesPage onBack={() => setShowCerts(false)} />
+      </main>
     </div>
   )
 
   if (openCerts) return (
     <div className="ra-page-shell">
       {siteNav}
-      <Certificates onBack={() => setOpenCerts(false)} />
+      <main>
+        <Certificates onBack={() => setOpenCerts(false)} />
+      </main>
     </div>
   )
 
   if (showBlogArticles) return (
     <div className="ra-page-shell">
       {siteNav}
-      <BlogArticles key={articleSlug || 'list'} initialSlug={articleSlug} onBack={() => { setShowBlogArticles(false); setArticleSlug(null) }} />
+      <main>
+        <BlogArticles key={articleSlug || 'list'} initialSlug={articleSlug} onBack={() => { setShowBlogArticles(false); setArticleSlug(null) }} />
+      </main>
     </div>
   )
 
   if (showLawyerList) return (
     <div className="ra-page-shell">
       {siteNav}
-      <LawyerList onBack={() => setShowLawyerList(false)} onRegister={() => { setShowLawyerList(false); setShowLawyerRegister(true) }} />
+      <main>
+        <LawyerList onBack={() => setShowLawyerList(false)} onRegister={() => { setShowLawyerList(false); setShowLawyerRegister(true) }} />
+      </main>
     </div>
   )
 
   if (showLawyerLogin || showLawyerRegister) return (
     <div className="ra-page-shell">
       {siteNav}
-      <LawyerAuth
-        mode={showLawyerLogin ? 'login' : 'register'}
-        onBack={() => { setShowLawyerLogin(false); setShowLawyerRegister(false) }}
-        onSuccess={(data) => { setLawyerUser(data); setShowLawyerLogin(false); setShowLawyerRegister(false) }}
-      />
+      <main>
+        <LawyerAuth
+          mode={showLawyerLogin ? 'login' : 'register'}
+          onBack={() => { setShowLawyerLogin(false); setShowLawyerRegister(false) }}
+          onSuccess={(data) => { setLawyerUser(data); setShowLawyerLogin(false); setShowLawyerRegister(false) }}
+        />
+      </main>
     </div>
   )
 
@@ -488,13 +508,16 @@ function AppRoutes() {
   if (openPost) return (
     <div className="ra-page-shell">
       {siteNav}
-      <BlogPost key={openPost} slug={openPost} onBack={closeBlogPost} />
+      <main>
+        <BlogPost key={openPost} slug={openPost} onBack={closeBlogPost} />
+      </main>
     </div>
   )
 
   return (
     <div className="ra-root">
       {siteNav}
+      <main id="main-content">
 
       {!subPage && (<>
       {/* HERO */}
@@ -1134,6 +1157,8 @@ function AppRoutes() {
         </div>
       </section>
       )}
+
+      </main>
 
       {/* FOOTER */}
       <footer className="ra-footer">
