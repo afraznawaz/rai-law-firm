@@ -1,6 +1,6 @@
 import supabase, { createAuthClient } from '../config/supabase.js';
 import { methodNotAllowed } from '../middleware/errors.js';
-import { check, LAWYER_STATUSES } from '../lib/validate.js';
+import { check, checkRegistration, LAWYER_STATUSES } from '../lib/validate.js';
 import { getBearerToken } from '../middleware/auth.js';
 
 // ── /api/lawyers (was api/lawyers.js) ───────────────────────────────────────
@@ -99,7 +99,8 @@ export async function lawyerAuthAction(req, res) {
     });
     if (invalid) return res.status(400).json({ error: invalid });
     if (!googleUser && String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
-    if (cnic && !/^[0-9-]{13,15}$/.test(String(cnic))) return res.status(400).json({ error: 'Please enter a valid CNIC (e.g. 35202-1234567-1)' });
+    const badField = checkRegistration(req.body);
+    if (badField) return res.status(400).json({ error: badField });
 
     const profileRow = (userId, profileEmail) => ({
       user_id: userId,
