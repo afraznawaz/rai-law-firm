@@ -2,22 +2,27 @@
 <html lang="en-PK" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
-    <!-- Google tag (gtag.js): the page view is queued now; the library itself loads once the
-         page has finished loading, so it never competes with the site for bandwidth. -->
+    <!-- Google tag (gtag.js): the page view is queued right away; the library itself loads on the
+         visitor's first interaction (tap, scroll, key, mouse move) or 10 s after the page has loaded,
+         so its ~180 KB never competes with the page while it is starting up. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-7B7M0C3SN1');
       (function () {
+        var done = false, events = ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove'];
         function loadTag() {
+          if (done) return; done = true;
+          events.forEach(function (e) { window.removeEventListener(e, loadTag); });
           var s = document.createElement('script');
           s.async = true;
           s.src = 'https://www.googletagmanager.com/gtag/js?id=G-7B7M0C3SN1';
           document.head.appendChild(s);
         }
-        function later() { ('requestIdleCallback' in window) ? requestIdleCallback(loadTag, { timeout: 3000 }) : setTimeout(loadTag, 1500); }
-        if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+        events.forEach(function (e) { window.addEventListener(e, loadTag, { once: true, passive: true }); });
+        function timer() { setTimeout(loadTag, 10000); }
+        if (document.readyState === 'complete') timer(); else window.addEventListener('load', timer);
       })();
     </script>
     <!-- Favicons - All devices & browsers -->
