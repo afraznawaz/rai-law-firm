@@ -453,3 +453,6 @@ li.ra-icon-text { display: flex; }
 @media (max-height: 480px) and (min-width: 520px) {
   .ra-chatbot { --chat-bottom: 12px; right: 92px; height: calc(100vh - 24px); height: calc(100dvh - 24px); }
 }
+
+/* Active / hovered nav link: lighter gold so it keeps AA contrast on the green bar */
+.ra-nav__link:hover, .ra-nav__link--active { color: var(--gold-light); }
