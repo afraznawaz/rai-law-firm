@@ -10,7 +10,7 @@ const SERVICES = ['Tax Law', 'Corporate Law', 'Cybercrime & FIA', 'Civil Litigat
 type Errors = Partial<Record<'name' | 'rating' | 'review' | 'email' | 'form', string>>
 
 export default function ReviewForm({ onClose }: { onClose: () => void }) {
-  const [form, setForm] = useState({ name: '', city: '', service: '', rating: 0, review: '', email: '', website: '' })
+  const [form, setForm] = useState({ name: '', city: '', service: '', rating: 0, review: '', email: '', hp_check: '' })
   const [hover, setHover] = useState(0)
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
@@ -111,8 +111,9 @@ export default function ReviewForm({ onClose }: { onClose: () => void }) {
               <input type="email" value={form.email} maxLength={254} onChange={e => set('email', e.target.value)} aria-invalid={!!errors.email} autoComplete="email" />
               {errors.email && <span className="rf-err">{errors.email}</span>}
             </label>
-            {/* Left empty by people; bots fill it in. */}
-            <input className="rf-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={e => set('website', e.target.value)} name="website" />
+            {/* Left empty by people; bots fill it in. Its name matches nothing a
+                browser autofills (a field called "website" got autofilled). */}
+            <input className="rf-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.hp_check} onChange={e => set('hp_check', e.target.value)} name="hp_check" />
 
             {errors.form && <div className="rf-err rf-err--form" role="alert">{errors.form}</div>}
             <Button type="submit" variant="primary" fullWidth icon={busy ? <Loader2 className="rbtn-spin" /> : <Send />} disabled={busy}>{busy ? 'Sending…' : 'Send review'}</Button>
