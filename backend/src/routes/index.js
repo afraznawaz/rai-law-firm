@@ -86,11 +86,7 @@ for (const [path, h] of [['/cases', crud.cases], ['/news', crud.news]]) {
     .delete(admin, h.remove)
     .all(methodNotAllowed);
 }
-router.route('/caselaws')
-  .get(crud.listCaseLaws)
-  .post(admin, crud.createCaseLaw)
-  .delete(admin, crud.deleteCaseLaw)
-  .all(methodNotAllowed);
+cmsRoute('/caselaws', cms.caseLaws);
 
 // Contact form and admin inbox
 router.route('/contact').post(limiters.publicWrite, messages.submitContact).all(methodNotAllowed);

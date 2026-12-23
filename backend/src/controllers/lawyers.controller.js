@@ -1,4 +1,5 @@
 import supabase, { createAuthClient } from '../config/supabase.js';
+import { env } from '../config/env.js';
 import { methodNotAllowed } from '../middleware/errors.js';
 import { check, checkRegistration, checkProfileEdit, LAWYER_STATUSES } from '../lib/validate.js';
 import { getBearerToken, isAdminEmail } from '../middleware/auth.js';
@@ -128,7 +129,7 @@ export async function lawyerAuthAction(req, res) {
 
     const { data, error } = await createAuthClient().auth.signUp({
       email, password,
-      options: { data: { full_name, role: 'lawyer' } },
+      options: { data: { full_name, role: 'lawyer' }, emailRedirectTo: `${env.siteUrl}/?login=confirmed` },
     });
     if (error) throw error;
     // With email confirmation on, Supabase answers an already-registered email
@@ -151,13 +152,12 @@ export async function lawyerAuthAction(req, res) {
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
     let { data, error } = await createAuthClient().auth.signInWithPassword({ email, password });
     if (error && error.code === 'email_not_confirmed') {
-      // Profiles approved before approval also confirmed the email (see
-      // confirmApprovedEmail) still have an unconfirmed login: confirm it now.
+      // Profiles approved before approval required a confirmed email.
       const { data: p } = await supabase.from('lawyer_profiles').select('user_id,approved').ilike('email', String(email).trim().replace(/[%_\\]/g, '\\$&')).maybeSingle();
       if (p?.approved && await confirmApprovedEmail(p.user_id)) {
         ({ data, error } = await createAuthClient().auth.signInWithPassword({ email, password }));
       } else {
-        return res.status(401).json({ error: 'Please confirm your email first, using the link we sent you. If it has not arrived, your login will work once the firm approves your profile.' });
+        return res.status(401).json({ error: 'Please confirm your email first, using the link in the email we sent you. Check your spam folder if it has not arrived.' });
       }
     }
     if (error) return res.status(401).json({ error: error.message || 'Invalid login credentials' });
@@ -174,10 +174,17 @@ export async function listLawyerProfiles(req, res) {
   if (req.query.action === 'list') {
     const { data, error } = await supabase
       .from('lawyer_profiles')
-      .select('id,full_name,phone,email,city,specialization,experience_years,bar_council,bar_number,bio,profile_photo_url,status,approved,created_at')
+      .select('id,user_id,full_name,phone,email,city,specialization,experience_years,bar_council,bar_number,bio,profile_photo_url,status,approved,created_at')
       .order('created_at', { ascending: false });
     if (error) throw error;
-    return res.status(200).json(data);
+    // A registration reaches the admin's "pending" list once its email is
+    // confirmed (link in the confirmation email, or Google sign-in).
+    const confirmed = await confirmedUserIds();
+    return res.status(200).json((data || []).map(({ user_id, ...p }) => ({
+      ...p,
+      // null: unknown, or a profile without a login (added by hand).
+      email_confirmed: confirmed === null || !user_id ? null : confirmed.has(user_id),
+    })));
   }
   const { data, error } = await supabase
     .from('lawyer_profiles')
@@ -188,19 +195,50 @@ export async function listLawyerProfiles(req, res) {
   res.status(200).json(data);
 }
 
+// Ids of logins whose email is confirmed, or null if Supabase can't be asked.
+async function confirmedUserIds() {
+  const ids = new Set();
+  try {
+    for (let page = 1; page <= 50; page++) {
+      const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw error;
+      const users = data?.users || [];
+      users.forEach((u) => { if (u.email_confirmed_at || u.confirmed_at) ids.add(u.id); });
+      if (users.length < 1000) break;
+    }
+    return ids;
+  } catch (e) {
+    console.error('[lawyers] could not read email confirmation:', e.message);
+    return null;
+  }
+}
+
+async function isEmailConfirmed(userId) {
+  if (!userId) return null;
+  const { data, error } = await supabase.auth.admin.getUserById(userId);
+  if (error || !data?.user) return null;
+  return !!(data.user.email_confirmed_at || data.user.confirmed_at);
+}
+
 export async function setLawyerProfileStatus(req, res) {
   const { id, status } = req.body;
   if (!LAWYER_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const approved = status === 'approved';
+  if (approved) {
+    const { data: row } = await supabase.from('lawyer_profiles').select('user_id').eq('id', id).maybeSingle();
+    if (row && (await isEmailConfirmed(row.user_id)) === false) {
+      return res.status(409).json({ error: 'This lawyer has not confirmed their email yet. They can be approved once they click the link in the confirmation email.' });
+    }
+  }
   const { data, error } = await supabase.from('lawyer_profiles').update({ status, approved }).eq('id', id).select().single();
   if (error) throw error;
-  if (approved && data?.user_id) await confirmApprovedEmail(data.user_id);
   res.status(200).json(data);
 }
 
-// An admin approving a lawyer has checked who they are, so their login no
-// longer waits for the confirmation email. Never for an address on the admin
-// list: admin rights are given by confirmed email (SECURITY_AUDIT SEC-01).
+// Lawyers approved before approval required a confirmed email can still have
+// an unconfirmed login: confirm it when they sign in with the right password.
+// Never for an address on the admin list: admin rights are given by confirmed
+// email (SECURITY_AUDIT SEC-01).
 async function confirmApprovedEmail(userId) {
   try {
     const { data: { user } = {} } = await supabase.auth.admin.getUserById(userId);

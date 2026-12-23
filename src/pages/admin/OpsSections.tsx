@@ -36,6 +36,7 @@ type Stat = { total: number | null; published?: number | null; unread?: number |
 const TILES: { key: string; section: string; label: string; extra?: [keyof Stat, string] }[] = [
   { key: 'blog', section: 'blog', label: 'Blog posts', extra: ['published', 'published'] },
   { key: 'articles', section: 'articles', label: 'Legal articles', extra: ['published', 'published'] },
+  { key: 'caseLaws', section: 'case-law', label: 'Case law', extra: ['published', 'published'] },
   { key: 'messages', section: 'messages', label: 'Messages', extra: ['unread', 'unread'] },
   { key: 'lawyerProfiles', section: 'directory', label: 'Lawyer Directory', extra: ['pending', 'awaiting approval'] },
   { key: 'lawyers', section: 'lawyers', label: 'Lawyer accounts', extra: ['pending', 'pending'] },
@@ -148,8 +149,14 @@ export function GoogleReviewsSection({ token }: { token: string }) {
 }
 
 // ─── Lawyer Directory (public "Find a Lawyer" list) ───────────────────────────
-interface Profile { id: number; full_name: string | null; phone: string | null; email: string | null; city: string | null; specialization: string | null; experience_years: number | null; bar_council: string | null; bar_number: string | null; bio: string | null; profile_photo_url: string | null; status: string; approved: boolean; created_at: string }
-const PROFILE_FILTERS = ['pending', 'approved', 'rejected', 'suspended', 'all'] as const
+interface Profile { id: number; full_name: string | null; phone: string | null; email: string | null; city: string | null; specialization: string | null; experience_years: number | null; bar_council: string | null; bar_number: string | null; bio: string | null; profile_photo_url: string | null; status: string; approved: boolean; created_at: string; email_confirmed?: boolean | null }
+const PROFILE_FILTERS = ['pending', 'unconfirmed', 'approved', 'rejected', 'suspended', 'all'] as const
+const FILTER_LABEL: Record<string, string> = { unconfirmed: 'Awaiting email' }
+// A registration waits for the lawyer to confirm their email before it needs review.
+const inFilter = (p: Profile, f: string) => f === 'all' ? true
+  : f === 'pending' ? p.status === 'pending' && p.email_confirmed !== false
+  : f === 'unconfirmed' ? p.status === 'pending' && p.email_confirmed === false
+  : p.status === f
 
 export function DirectorySection({ token }: { token: string }) {
   const { data, loading, error, reload, retry } = useAdminData<Profile[]>(token, '/api/lawyer-auth?action=list', [])
@@ -167,12 +174,12 @@ export function DirectorySection({ token }: { token: string }) {
     } catch (e) { setFlash({ kind: 'err', text: (e as Error).message }) }
     setBusy(null)
   }
-  const shown = data.filter(p => filter === 'all' || p.status === filter)
-  const count = (f: string) => f === 'all' ? data.length : data.filter(p => p.status === f).length
+  const shown = data.filter(p => inFilter(p, filter))
+  const count = (f: string) => data.filter(p => inFilter(p, f)).length
 
   const actions = (p: Profile) => (
     <>
-      {p.status !== 'approved' && <Button variant="primary" icon={busy === p.id ? <Loader2 className="rbtn-spin" /> : <Check />} disabled={busy === p.id} onClick={() => setStatus(p, 'approved')}>Approve</Button>}
+      {p.status !== 'approved' && p.email_confirmed !== false && <Button variant="primary" icon={busy === p.id ? <Loader2 className="rbtn-spin" /> : <Check />} disabled={busy === p.id} onClick={() => setStatus(p, 'approved')}>Approve</Button>}
       {p.status === 'approved' && <Button variant="outline" disabled={busy === p.id} onClick={() => setStatus(p, 'suspended')}>Suspend</Button>}
       {p.status === 'pending' && <Button variant="danger" icon={<X />} disabled={busy === p.id} onClick={() => setStatus(p, 'rejected')}>Reject</Button>}
     </>
@@ -180,13 +187,13 @@ export function DirectorySection({ token }: { token: string }) {
 
   return (
     <div>
-      <Header title="Lawyer Directory" sub="Lawyers who registered on the website. Only approved lawyers appear in Explore › Lawyer Directory." />
+      <Header title="Lawyer Directory" sub="Lawyers who registered on the website. A registration shows under Pending once the lawyer confirms their email; only approved lawyers appear in Explore › Lawyer Directory." />
       <Notice flash={flash} onClose={() => setFlash(null)} />
       <div className="cms-toolbar"><div className="cms-tabs" role="tablist">
-        {PROFILE_FILTERS.map(f => <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>{f[0].toUpperCase() + f.slice(1)} <span>{count(f)}</span></button>)}
+        {PROFILE_FILTERS.map(f => <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>{FILTER_LABEL[f] || f[0].toUpperCase() + f.slice(1)} <span>{count(f)}</span></button>)}
       </div></div>
       {loading ? <LoadingList /> : error ? <LoadError text={error} onRetry={retry} /> : shown.length === 0 ? (
-        <div className="cms-empty"><p>No {filter === 'all' ? '' : filter} registrations.</p></div>
+        <div className="cms-empty"><p>{filter === 'unconfirmed' ? 'No registrations are waiting for email confirmation.' : `No ${filter === 'all' ? '' : filter} registrations.`}</p></div>
       ) : shown.map(p => (
         <div key={p.id} style={S.card} className="cms-row">
           {p.profile_photo_url ? <img className="cms-row__thumb" src={p.profile_photo_url} alt="" /> : <div className="cms-row__thumb cms-row__thumb--empty">{(p.full_name || '?').charAt(0)}</div>}
@@ -194,6 +201,7 @@ export function DirectorySection({ token }: { token: string }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <span style={{ fontWeight: 700, color: '#0d3d1e' }}>{p.full_name || '(no name)'}</span>
               <span style={S.badge(p.status === 'approved' ? 'approved' : p.status === 'pending' ? 'pending' : 'draft')}>{p.status}</span>
+              {p.status === 'pending' && p.email_confirmed === false && <span style={S.badge('draft')}>email not confirmed</span>}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#777' }}>{[p.specialization, p.city, p.experience_years ? `${p.experience_years} yrs` : ''].filter(Boolean).join(' · ')}</div>
             <div style={{ fontSize: '0.78rem', color: '#999' }}>{[p.bar_council, p.bar_number && `Bar No. ${p.bar_number}`, `registered ${fmtDate(p.created_at)}`].filter(Boolean).join(' · ')}</div>

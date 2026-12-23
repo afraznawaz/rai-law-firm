@@ -67,6 +67,26 @@ export const RESOURCES = {
     },
     order: [['sort_order', true], ['created_at', false]],
   },
+  // Case Law library (Explore › Knowledge › Case Law): judgments with a PDF.
+  caseLaws: {
+    table: 'case_laws',
+    slug: true,
+    fields: {
+      title: { type: 'string', required: true, max: 250 },
+      slug: { type: 'slug', label: 'URL slug' },
+      citation: { type: 'string', max: 200 },
+      court: { type: 'string', required: true, max: 200 },
+      year: { type: 'int', required: true, min: 1900, max: 2100 },
+      category: { type: 'string', required: true, max: 120 },
+      parties: { type: 'string', max: 400 },
+      judges: { type: 'string', max: 300 },
+      decision_date: { type: 'string', max: 100, label: 'decision date' },
+      summary: { type: 'text', max: 6000 },
+      file_url: { type: 'url', required: true, label: 'judgment PDF' },
+      published: { type: 'bool', default: false },
+    },
+    order: [['year', false], ['created_at', false]],
+  },
   certificates: {
     table: 'certificates',
     fields: {
@@ -254,6 +274,7 @@ export const blog = handlers(RESOURCES.blog);
 export const articles = handlers(RESOURCES.articles);
 export const memberships = handlers(RESOURCES.memberships);
 export const caseRecords = handlers(RESOURCES.caseRecords);
+export const caseLaws = handlers(RESOURCES.caseLaws);
 export const certificates = handlers(RESOURCES.certificates);
 export const newsEvents = handlers(RESOURCES.newsEvents);
 export const faqs = handlers(RESOURCES.faqs);
@@ -268,7 +289,7 @@ export function adminSession(req, res) {
 // GET /api/admin-stats: counts for the admin dashboard.
 const STAT_TABLES = {
   blog: ['blog_posts', 'published'], articles: ['blog_articles', 'published'],
-  memberships: ['memberships', 'published'], caseRecords: ['case_records', 'published'],
+  memberships: ['memberships', 'published'], caseRecords: ['case_records', 'published'], caseLaws: ['case_laws', 'published'],
   certificates: ['certificates', 'published'], news: ['news_events_v2', 'published'],
   faqs: ['faqs', 'published'], portals: ['legal_portals', 'published'], reviews: ['reviews', 'published'],
   googleReviews: ['google_reviews'], messages: ['messages', 'read'],
