@@ -4,54 +4,6 @@ import { methodNotAllowed } from '../middleware/errors.js';
 import { check, checkRegistration, checkProfileEdit, LAWYER_STATUSES } from '../lib/validate.js';
 import { getBearerToken, isAdminEmail } from '../middleware/auth.js';
 
-// ── /api/lawyers (was api/lawyers.js) ───────────────────────────────────────
-// Columns safe to show the public. CNIC, address, email, phone and WhatsApp
-// are private and only returned to admins (?admin=1).
-const PUBLIC_LAWYER_COLUMNS = [
-  'id', 'name', 'full_name', 'specialization', 'practice_areas', 'experience', 'experience_years',
-  'bio', 'city', 'bar_council', 'bar_number', 'fee_range', 'available_for_consultation',
-  'profile_photo_url', 'linkedin', 'website', 'status', 'created_at',
-].join(',');
-
-export async function listLawyers(req, res) {
-  // ?admin=… is admin-only (routes file).
-  let query = supabase.from('lawyers').select(req.query.admin ? '*' : PUBLIC_LAWYER_COLUMNS);
-  if (!req.query.admin) query = query.eq('status', 'approved');
-  const { data, error } = await query.order('created_at', { ascending: false });
-  if (error) throw error;
-  res.status(200).json(data);
-}
-
-export async function createLawyer(req, res) {
-  const { name, email, phone, bar_number, specialization, experience, bio } = req.body;
-  const invalid = check(req.body, {
-    name: { required: true, max: 100 }, email: { required: true, type: 'email' }, phone: { type: 'phone' },
-    bar_number: { max: 50 }, specialization: { max: 300 }, experience: { max: 50 }, bio: { max: 3000 },
-  });
-  if (invalid) return res.status(400).json({ error: invalid });
-  const { data, error } = await supabase.from('lawyers')
-    .insert({ name, email, phone, bar_number, specialization, experience, bio, status: 'pending' })
-    .select().single();
-  if (error) throw error;
-  res.status(201).json(data);
-}
-
-export async function updateLawyer(req, res) {
-  const { id, status, name, email, phone, bar_number, specialization, experience, bio } = req.body;
-  if (status !== undefined && !LAWYER_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
-  const { data, error } = await supabase.from('lawyers')
-    .update({ status, name, email, phone, bar_number, specialization, experience, bio })
-    .eq('id', id).select().single();
-  if (error) throw error;
-  res.status(200).json(data);
-}
-
-export async function deleteLawyer(req, res) {
-  const { error } = await supabase.from('lawyers').delete().eq('id', req.body.id);
-  if (error) throw error;
-  res.status(200).json({ ok: true });
-}
-
 // ── /api/lawyer-auth (was api/lawyer-auth.js) ───────────────────────────────
 async function userFromToken(req) {
   const token = getBearerToken(req);
@@ -174,7 +126,7 @@ export async function listLawyerProfiles(req, res) {
   if (req.query.action === 'list') {
     const { data, error } = await supabase
       .from('lawyer_profiles')
-      .select('id,user_id,full_name,phone,email,city,specialization,experience_years,bar_council,bar_number,bio,profile_photo_url,status,approved,created_at')
+      .select('*')
       .order('created_at', { ascending: false });
     if (error) throw error;
     // A registration reaches the admin's "pending" list once its email is

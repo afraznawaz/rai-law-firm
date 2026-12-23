@@ -98,12 +98,6 @@ router.route('/messages')
   .all(methodNotAllowed);
 
 // Lawyers
-router.route('/lawyers')
-  .get(adminQuery, lawyers.listLawyers)
-  .post(limiters.publicWrite, lawyers.createLawyer)
-  .put(admin, lawyers.updateLawyer)
-  .delete(admin, lawyers.deleteLawyer)
-  .all(methodNotAllowed);
 router.route('/lawyer-auth')
   .post(limiters.auth, lawyers.lawyerAuthAction)
   .get(adminWhen((req) => req.query.action === 'list'), lawyers.listLawyerProfiles)

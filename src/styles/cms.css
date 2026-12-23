@@ -232,3 +232,16 @@
 .al-back { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; color: #1a6b3a; font-weight: 600; font-size: 0.86rem; text-decoration: none; }
 .al-back:hover { text-decoration: underline; }
 @media (max-width: 420px) { .al-card { padding: 28px 20px 22px; border-radius: 14px; } .al-title { font-size: 1.4rem; } }
+
+/* Lawyer registration detail (admin › Lawyer Directory › View) */
+.cms-profile__head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.cms-profile__photo { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; background: #f1ede4; flex-shrink: 0; font-size: 1.8rem; font-weight: 700; }
+.cms-profile__group { border-top: 1px solid #eee5d3; padding-top: 12px; margin-top: 14px; }
+.cms-profile__group h4 { font-size: 0.74rem; letter-spacing: .08em; text-transform: uppercase; color: #b8860b; margin: 0 0 8px; }
+.cms-profile__group dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+.cms-profile__group dt { font-size: 0.72rem; color: #888; font-weight: 700; }
+.cms-profile__group dd { margin: 2px 0 0; font-size: 0.88rem; color: #333; word-break: break-word; white-space: pre-line; }
+.cms-profile__group a { color: #0d6b33; }
+.cms-profile__empty { color: #b5b5b5; font-style: italic; font-size: 0.85rem; }
+.cms-profile__bio { background: #f8f5ef; border-radius: 8px; padding: 12px; font-size: 0.88rem; color: #555; line-height: 1.6; white-space: pre-line; margin: 0; }
+@media (max-width: 600px) { .cms-profile__group dl { grid-template-columns: 1fr; } }

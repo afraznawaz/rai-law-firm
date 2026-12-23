@@ -293,7 +293,7 @@ const STAT_TABLES = {
   certificates: ['certificates', 'published'], news: ['news_events_v2', 'published'],
   faqs: ['faqs', 'published'], portals: ['legal_portals', 'published'], reviews: ['reviews', 'published'],
   googleReviews: ['google_reviews'], messages: ['messages', 'read'],
-  lawyers: ['lawyers', 'status'], lawyerProfiles: ['lawyer_profiles', 'status'],
+  lawyerProfiles: ['lawyer_profiles', 'status'],
 };
 
 async function count(table, filter) {

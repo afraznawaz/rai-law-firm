@@ -39,7 +39,6 @@ const TILES: { key: string; section: string; label: string; extra?: [keyof Stat,
   { key: 'caseLaws', section: 'case-law', label: 'Case law', extra: ['published', 'published'] },
   { key: 'messages', section: 'messages', label: 'Messages', extra: ['unread', 'unread'] },
   { key: 'lawyerProfiles', section: 'directory', label: 'Lawyer Directory', extra: ['pending', 'awaiting approval'] },
-  { key: 'lawyers', section: 'lawyers', label: 'Lawyer accounts', extra: ['pending', 'pending'] },
   { key: 'reviews', section: 'reviews', label: 'Client reviews', extra: ['published', 'shown'] },
   { key: 'googleReviews', section: 'google-reviews', label: 'Google reviews' },
   { key: 'memberships', section: 'memberships', label: 'Memberships', extra: ['published', 'shown'] },
@@ -77,10 +76,11 @@ export function Dashboard({ token, email, onGo }: { token: string; email: string
 }
 
 // ─── Google reviews ───────────────────────────────────────────────────────────
+interface LastSync { at: string; ok: boolean; added?: number; updated?: number; returned?: number; rating?: number | null; total?: number | null; error?: string }
 interface GReview { id: number; author_name: string; rating: number; text: string; relative_time: string; google_review_id: string; created_at: string }
 
 export function GoogleReviewsSection({ token }: { token: string }) {
-  const { data, loading, error, reload, retry } = useAdminData<{ reviews: GReview[]; has_api_key: boolean; place_id: string | null }>(token, '/api/google-reviews', { reviews: [], has_api_key: false, place_id: null })
+  const { data, loading, error, reload, retry } = useAdminData<{ reviews: GReview[]; has_api_key: boolean; place_id: string | null; last_sync?: LastSync | null }>(token, '/api/google-reviews', { reviews: [], has_api_key: false, place_id: null })
   const [flash, setFlash] = useState<Flash>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [form, setForm] = useState<{ author_name: string; rating: string; text: string; relative_time: string } | null>(null)
@@ -92,8 +92,8 @@ export function GoogleReviewsSection({ token }: { token: string }) {
     setBusy(null)
   }
   const sync = () => run('sync', async () => {
-    const r = await adminFetch<{ new_inserted: number; total_from_google: number }>(token, '/api/google-reviews', { method: 'POST', body: { action: 'sync' } })
-    return `Synced with Google: ${r.new_inserted} new of ${r.total_from_google} returned.`
+    const r = await adminFetch<{ new_inserted: number; updated?: number; total_from_google: number }>(token, '/api/google-reviews', { method: 'POST', body: { action: 'sync' } })
+    return `Synced with Google: ${r.new_inserted} new, ${r.updated || 0} updated, of ${r.total_from_google} that Google returned.`
   })
   const add = () => form && run('add', async () => {
     await adminFetch(token, '/api/google-reviews', { method: 'POST', body: { action: 'manual_add', ...form, rating: Number(form.rating) } })
@@ -105,14 +105,19 @@ export function GoogleReviewsSection({ token }: { token: string }) {
 
   return (
     <div>
-      <Header title="Google Reviews" sub="Reviews from your Google Business profile shown on the website">
+      <Header title="Google Reviews" sub="Reviews from your Google Business Profile, shown on the website. With sync on, new reviews are picked up automatically every 6 hours.">
         <div style={{ display: 'flex', gap: 8 }}>
           {data.has_api_key && <Button variant="outline" icon={busy === 'sync' ? <Loader2 className="rbtn-spin" /> : <RefreshCw />} disabled={!!busy} onClick={sync}>Sync from Google</Button>}
           <Button variant="primary" icon={<Plus />} onClick={() => setForm({ author_name: '', rating: '5', text: '', relative_time: '' })}>Add review</Button>
         </div>
       </Header>
       <Notice flash={flash} onClose={() => setFlash(null)} />
-      {!loading && !error && !data.has_api_key && <div className="cms-note">Automatic sync is off because the Google Places API key or Place ID is not set on the server. You can still add reviews by hand.</div>}
+      {!loading && !error && !data.has_api_key && <div className="cms-note">Automatic sync is off: the server needs a Google Places API key and your Place ID (GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID on Railway). Until then you can add reviews by hand.</div>}
+      {!loading && !error && data.has_api_key && data.last_sync && (
+        <div className="cms-note">{data.last_sync.ok
+          ? `Last synced ${new Date(data.last_sync.at).toLocaleString()}: ${data.last_sync.added} new, ${data.last_sync.updated} updated.${data.last_sync.rating ? ` Google rating ${data.last_sync.rating} from ${data.last_sync.total} reviews.` : ''} Google shares at most 5 reviews at a time, so older ones are kept from earlier syncs.`
+          : `Last sync failed ${new Date(data.last_sync.at).toLocaleString()}: ${data.last_sync.error}`}</div>
+      )}
       {form && (
         <form style={{ ...S.panel, marginBottom: 14 }} onSubmit={e => { e.preventDefault(); add() }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 180px', gap: 12 }} className="cms-form-grid">
@@ -149,7 +154,37 @@ export function GoogleReviewsSection({ token }: { token: string }) {
 }
 
 // ─── Lawyer Directory (public "Find a Lawyer" list) ───────────────────────────
-interface Profile { id: number; full_name: string | null; phone: string | null; email: string | null; city: string | null; specialization: string | null; experience_years: number | null; bar_council: string | null; bar_number: string | null; bio: string | null; profile_photo_url: string | null; status: string; approved: boolean; created_at: string; email_confirmed?: boolean | null }
+interface Profile {
+  id: number; full_name: string | null; father_name?: string | null; cnic?: string | null; dob?: string | null; gender?: string | null
+  phone: string | null; whatsapp?: string | null; email: string | null; city: string | null; address?: string | null
+  bar_council: string | null; bar_number: string | null; enrollment_date?: string | null; experience_years: number | null
+  current_firm?: string | null; designation?: string | null; specialization: string | null; court_levels?: string | null; languages?: string | null
+  law_degree?: string | null; university?: string | null; graduation_year?: number | null; additional_qualifications?: string | null
+  bio: string | null; profile_photo_url: string | null; linkedin?: string | null; website?: string | null; fee_range?: string | null
+  available_for_consultation?: boolean | null; status: string; approved: boolean; created_at: string; email_confirmed?: boolean | null
+}
+type Row = [string, ReactNode]
+const link = (href: string | null | undefined, label?: string) => href ? <a href={/^https?:\/\//i.test(href) ? href : `https://${href}`} target="_blank" rel="noopener noreferrer">{label || href}</a> : null
+// Every field of a registration, grouped the way the registration form asks for them.
+function profileGroups(p: Profile): { title: string; rows: Row[] }[] {
+  const digits = (v?: string | null) => (v || '').replace(/[^\d]/g, '')
+  return [
+    { title: 'Personal', rows: [['Full name', p.full_name], ["Father's name", p.father_name], ['CNIC', p.cnic], ['Date of birth', p.dob], ['Gender', p.gender]] },
+    { title: 'Contact', rows: [
+      ['Email', p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : null],
+      ...(p.email_confirmed == null ? [] : [['Email confirmed', p.email_confirmed ? 'Yes' : 'Not yet'] as Row]),
+      ['Phone', p.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : null],
+      ['WhatsApp', p.whatsapp ? <a href={`https://wa.me/${digits(p.whatsapp).replace(/^0/, '92')}`} target="_blank" rel="noopener noreferrer">{p.whatsapp}</a> : null],
+      ['City', p.city], ['Address', p.address]] },
+    { title: 'Bar and practice', rows: [['Bar council', p.bar_council], ['Bar / licence number', p.bar_number], ['Enrolment date', p.enrollment_date],
+      ['Experience', p.experience_years ? `${p.experience_years} years` : null], ['Current firm', p.current_firm], ['Designation', p.designation],
+      ['Practice areas', p.specialization], ['Courts', p.court_levels], ['Languages', p.languages], ['Fee range', p.fee_range],
+      ['Takes consultations', p.available_for_consultation == null ? null : p.available_for_consultation ? 'Yes' : 'No']] },
+    { title: 'Education', rows: [['Law degree', p.law_degree], ['University', p.university], ['Graduation year', p.graduation_year ? String(p.graduation_year) : null], ['Other qualifications', p.additional_qualifications]] },
+    { title: 'Online', rows: [['LinkedIn', link(p.linkedin)], ['Website', link(p.website)]] },
+    { title: 'Record', rows: [['Status', p.status], ['Registered', new Date(p.created_at).toLocaleString()]] },
+  ]
+}
 const PROFILE_FILTERS = ['pending', 'unconfirmed', 'approved', 'rejected', 'suspended', 'all'] as const
 const FILTER_LABEL: Record<string, string> = { unconfirmed: 'Awaiting email' }
 // A registration waits for the lawyer to confirm their email before it needs review.
@@ -214,15 +249,24 @@ export function DirectorySection({ token }: { token: string }) {
       ))}
       {open && (
         <div style={S.modal} onClick={() => setOpen(null)}>
-          <div style={{ ...S.modalBox, maxWidth: 560 }} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-            <h3 style={{ fontFamily: 'Georgia,serif', color: '#0d3d1e', marginBottom: 4 }}>{open.full_name}</h3>
-            <span style={S.badge(open.status === 'approved' ? 'approved' : open.status === 'pending' ? 'pending' : 'draft')}>{open.status}</span>
-            <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              {([['Email', open.email], ['Phone', open.phone], ['City', open.city], ['Specialization', open.specialization], ['Bar council', open.bar_council], ['Bar number', open.bar_number], ['Experience', open.experience_years ? `${open.experience_years} years` : '']] as const).map(([k, v]) => (
-                <div key={k}><div style={{ fontSize: '0.72rem', color: '#888', fontWeight: 700 }}>{k}</div><div style={{ fontSize: '0.88rem', color: '#333', wordBreak: 'break-word' }}>{v || '—'}</div></div>
-              ))}
+          <div style={{ ...S.modalBox, maxWidth: 720, maxHeight: '90vh', overflowY: 'auto' }} className="cms-profile" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Registration of ${open.full_name || 'lawyer'}`}>
+            <div className="cms-profile__head">
+              {open.profile_photo_url ? <a href={open.profile_photo_url} target="_blank" rel="noopener noreferrer"><img className="cms-profile__photo" src={open.profile_photo_url} alt={`Photo of ${open.full_name || 'lawyer'}`} /></a> : <div className="cms-profile__photo cms-row__thumb--empty">{(open.full_name || '?').charAt(0)}</div>}
+              <div>
+                <h3 style={{ fontFamily: 'Georgia,serif', color: '#0d3d1e', marginBottom: 6 }}>{open.full_name || '(no name)'}</h3>
+                <span style={S.badge(open.status === 'approved' ? 'approved' : open.status === 'pending' ? 'pending' : 'draft')}>{open.status}</span>
+                {open.status === 'pending' && open.email_confirmed === false && <span style={{ ...S.badge('draft'), marginLeft: 6 }}>email not confirmed</span>}
+              </div>
             </div>
-            {open.bio && <div style={{ marginTop: 12, background: '#f8f5ef', borderRadius: 8, padding: 12, fontSize: '0.88rem', color: '#555', lineHeight: 1.6 }}>{open.bio}</div>}
+            {profileGroups(open).map(g => (
+              <section key={g.title} className="cms-profile__group">
+                <h4>{g.title}</h4>
+                <dl>{g.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v === null || v === undefined || v === '' ? <span className="cms-profile__empty">Not given</span> : v}</dd></div>)}</dl>
+              </section>
+            ))}
+            <section className="cms-profile__group"><h4>About</h4>
+              {open.bio ? <p className="cms-profile__bio">{open.bio}</p> : <p className="cms-profile__empty">Not given</p>}
+            </section>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20, flexWrap: 'wrap' }}>
               {actions(open)}
               <Button variant="outline" onClick={() => setOpen(null)}>Close</Button>
