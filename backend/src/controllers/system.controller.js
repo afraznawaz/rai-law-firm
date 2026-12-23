@@ -7,6 +7,7 @@ export async function sitemap(req, res) {
   const now = new Date().toISOString();
   const { data: posts } = await supabase.from('blog_posts').select('slug, updated_at').eq('published', true).lte('published_at', now).order('updated_at', { ascending: false });
   const { data: articles } = await supabase.from('blog_articles').select('slug, updated_at').eq('published', true).lte('published_at', now).order('updated_at', { ascending: false });
+  const { data: caseLaws } = await supabase.from('case_laws').select('slug, updated_at').eq('published', true).not('slug', 'is', null).order('updated_at', { ascending: false });
   const baseUrl = env.siteUrl;
   const today = new Date().toISOString().split('T')[0];
   const staticPages = [
@@ -17,10 +18,12 @@ export async function sitemap(req, res) {
     { url: '/#blog', priority: '0.9', changefreq: 'daily' },
     { url: '/#reviews', priority: '0.7', changefreq: 'weekly' },
     { url: '/#contact', priority: '0.8', changefreq: 'monthly' },
+    { url: '/case-law', priority: '0.8', changefreq: 'weekly' },
   ];
   const blogUrls = (posts || []).map((p) => ({ url: `/blog/${p.slug}`, priority: '0.8', changefreq: 'monthly', lastmod: p.updated_at ? p.updated_at.split('T')[0] : today }));
   const articleUrls = (articles || []).map((p) => ({ url: `/articles/${p.slug}`, priority: '0.8', changefreq: 'monthly', lastmod: p.updated_at ? p.updated_at.split('T')[0] : today }));
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...staticPages, ...blogUrls, ...articleUrls].map((p) => `  <url>\n    <loc>${baseUrl}${p.url}</loc>\n    <lastmod>${p.lastmod || today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`).join('\n')}\n</urlset>`;
+  const caseLawUrls = (caseLaws || []).map((p) => ({ url: `/case-law/${p.slug}`, priority: '0.7', changefreq: 'yearly', lastmod: p.updated_at ? p.updated_at.split('T')[0] : today }));
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...staticPages, ...blogUrls, ...articleUrls, ...caseLawUrls].map((p) => `  <url>\n    <loc>${baseUrl}${p.url}</loc>\n    <lastmod>${p.lastmod || today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`).join('\n')}\n</urlset>`;
   res.setHeader('Content-Type', 'application/xml');
   res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate');
   res.status(200).send(xml);

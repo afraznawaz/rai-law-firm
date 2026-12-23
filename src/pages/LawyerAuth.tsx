@@ -42,6 +42,7 @@ const LOGIN_NOTE = (() => {
   const v = new URLSearchParams(window.location.search).get('login')
   return v === 'expired' ? { error: 'That password reset link has expired or was already used. Enter your email and click "Forgot password?" for a new one.' }
     : v === 'pwsaved' ? { success: 'Your new password is saved. Sign in with it below.' }
+    : v === 'confirmed' ? { success: 'Your email is confirmed. The firm will now review your profile; you can sign in below to see its status.' }
     : {}
 })()
 
@@ -239,7 +240,9 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
         }
         onSuccess(data)
       } else {
-        setSuccess('Registration successful! Your profile is under review. You will be notified once approved.')
+        setSuccess(googleEmail
+          ? 'Registration successful! Your profile is now waiting for review by the firm.'
+          : `Registration successful! We've sent a confirmation link to ${form.email.trim()}. Open it to confirm your email; the firm then reviews your profile.`)
         if (googleEmail) { await supabase.auth.signOut().catch(() => {}); setGoogleEmail(null) }
         setTimeout(() => setIsLogin(true), 4000)
       }

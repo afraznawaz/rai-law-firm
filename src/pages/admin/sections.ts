@@ -52,6 +52,29 @@ export const CASE_RECORDS: CollectionConfig = {
   card: c => ({ title: c.title, lines: [c.court, c.parties, c.decision_date], image: c.image_url, file: c.file_url, tag: c.category }),
 }
 
+const COURTS = ['Supreme Court of Pakistan', 'Federal Shariat Court', 'Lahore High Court', 'Islamabad High Court', 'Sindh High Court', 'Peshawar High Court', 'Balochistan High Court', 'Appellate Tribunal Inland Revenue', 'Federal Tax Ombudsman', 'Customs Appellate Tribunal']
+const CASE_LAW_CATEGORIES = ['Income Tax', 'Sales Tax', 'Customs', 'Constitutional', 'Civil', 'Criminal', 'Family', 'Corporate', 'Banking', 'Property & Revenue', 'Labour', 'Cybercrime']
+
+export const CASE_LAWS: CollectionConfig = {
+  title: 'Case Law', noun: 'case law', path: '/api/caselaws', folder: 'case-law',
+  publicHint: 'Shown on Explore › Knowledge › Case Law, where visitors can read and download the PDF',
+  defaults: { court: 'Lahore High Court', year: String(new Date().getFullYear()), published: true },
+  fields: [
+    { name: 'title', label: 'Case title', type: 'text', required: true, max: 250, hint: 'e.g. Commissioner Inland Revenue v. ABC (Pvt) Ltd' },
+    { name: 'citation', label: 'Citation', type: 'text', max: 200, hint: 'e.g. 2024 PTD 1234, 2023 SCMR 567' },
+    { name: 'parties', label: 'Parties', type: 'text', max: 400 },
+    { name: 'summary', label: 'Summary / headnote', type: 'textarea', max: 6000, hint: 'What the court decided and why it matters' },
+    { name: 'file_url', label: 'Judgment PDF', type: 'media', media: 'pdf', required: true, hint: 'Visitors can read it on the page and download it' },
+    { name: 'court', label: 'Court', type: 'suggest', side: true, required: true, max: 200, options: COURTS.map(c => ({ value: c, label: '' })) },
+    { name: 'category', label: 'Category', type: 'suggest', side: true, required: true, max: 120, options: CASE_LAW_CATEGORIES.map(c => ({ value: c, label: '' })) },
+    { name: 'year', label: 'Year', type: 'text', side: true, required: true, max: 4, hint: 'e.g. 2024' },
+    { name: 'decision_date', label: 'Decision date', type: 'text', side: true, max: 100, hint: 'e.g. 09.09.2025' },
+    { name: 'judges', label: 'Judges', type: 'text', side: true, max: 300 },
+  ],
+  card: c => ({ title: c.title, lines: [[c.court, c.year].filter(Boolean).join(' · '), c.citation], file: c.file_url, tag: c.category }),
+  noThumb: true,
+}
+
 export const CERTIFICATES: CollectionConfig = {
   title: 'Certificate Gallery', noun: 'certificate', path: '/api/certificates', folder: 'certificates', ordered: true,
   publicHint: 'Shown on Explore › Certificate Gallery',

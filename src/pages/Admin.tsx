@@ -7,7 +7,7 @@ import { S } from './admin/styles'
 import { checkAdmin } from './admin/api'
 import ArticleManager from './admin/ArticleManager'
 import CollectionManager from './admin/CollectionManager'
-import { BLOG, ARTICLES, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
+import { BLOG, ARTICLES, CASE_LAWS, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
 import { Dashboard, GoogleReviewsSection, DirectorySection, ChatbotSection } from './admin/OpsSections'
 import AdminLogin from './admin/AdminLogin'
 import '../styles/cms.css'
@@ -22,6 +22,7 @@ const NAV = [
   { group: 'Knowledge' },
   { key: 'blog',         icon: <FileText size={18} />,  label: 'Blogs' },
   { key: 'articles',     icon: <BookOpen size={18} />,  label: 'Legal Articles' },
+  { key: 'case-law',     icon: <Gavel size={18} />,     label: 'Case Law' },
   { key: 'faq',          icon: <HelpCircle size={18} />, label: 'FAQ' },
   { group: 'Our Work' },
   { key: 'memberships',  icon: <IdCard size={18} />,    label: 'Memberships' },
@@ -296,6 +297,7 @@ export default function Admin() {
         {section === 'dashboard'    && <Dashboard token={token} email={user.email} onGo={go} />}
         {section === 'blog'         && <ArticleManager key="blog" token={token} config={BLOG} />}
         {section === 'articles'     && <ArticleManager key="articles" token={token} config={ARTICLES} />}
+        {section === 'case-law'     && <CollectionManager key="case-law" token={token} config={CASE_LAWS} />}
         {section === 'faq'          && <CollectionManager key="faq" token={token} config={FAQS} />}
         {section === 'memberships'  && <CollectionManager key="memberships" token={token} config={MEMBERSHIPS} />}
         {section === 'case-records' && <CollectionManager key="case-records" token={token} config={CASE_RECORDS} />}

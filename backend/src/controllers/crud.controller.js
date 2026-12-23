@@ -35,22 +35,3 @@ export function crudHandlers(table, fields, { listAlwaysArray = false } = {}) {
 export const cases = crudHandlers('cases', ['title', 'category', 'court', 'year', 'outcome', 'summary', 'published']);
 export const news = crudHandlers('news_events', ['title', 'description', 'image_url', 'event_date', 'category', 'published']);
 
-// ── /api/caselaws (was api/caselaws.js): no "published" filter, no update ───
-export async function listCaseLaws(req, res) {
-  const { data, error } = await supabase.from('case_laws').select('*').order('created_at', { ascending: false });
-  if (error) throw error;
-  res.status(200).json(data);
-}
-
-export async function createCaseLaw(req, res) {
-  const { title, court, citation, category, summary, file_url, year } = req.body;
-  const { data, error } = await supabase.from('case_laws').insert({ title, court, citation, category, summary, file_url, year }).select().single();
-  if (error) throw error;
-  res.status(201).json(data);
-}
-
-export async function deleteCaseLaw(req, res) {
-  const { error } = await supabase.from('case_laws').delete().eq('id', req.body.id);
-  if (error) throw error;
-  res.status(200).json({ ok: true });
-}

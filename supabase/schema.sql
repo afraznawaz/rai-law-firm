@@ -131,9 +131,17 @@ create table if not exists public.case_laws (
   summary    text,
   file_url   text,
   year       integer,
+  slug          text,
+  parties       text,
+  judges        text,
+  decision_date text,
+  published     boolean not null default false,
+  updated_at    timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 create index if not exists case_laws_created_idx on public.case_laws (created_at desc);
+create unique index if not exists case_laws_slug_key on public.case_laws (slug) where slug is not null;
+create index if not exists case_laws_published_idx on public.case_laws (published, year desc, created_at desc);
 
 -- ----------------------------------------------------------------------------
 -- Certificates (/api/certificates, admin "Certificates", certificates page)
