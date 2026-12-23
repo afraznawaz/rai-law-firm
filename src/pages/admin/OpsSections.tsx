@@ -262,6 +262,14 @@ export function ReviewSubmissions({ token, onApproved }: { token: string; onAppr
   const [busy, setBusy] = useState<number | null>(null)
   const [del, setDel] = useState<Submission | null>(null)
 
+  // New submissions show up without reloading the admin page.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') reload() }, 30000)
+    const onFocus = () => reload()
+    window.addEventListener('focus', onFocus)
+    return () => { clearInterval(t); window.removeEventListener('focus', onFocus) }
+  }, [reload])
+
   const approve = async (r: Submission) => {
     setBusy(r.id); setFlash(null)
     try {

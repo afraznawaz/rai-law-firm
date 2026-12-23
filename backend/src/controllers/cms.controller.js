@@ -300,8 +300,11 @@ const SUBMISSION_FIELDS = {
 export async function submitReview(req, res) {
   try {
     const body = req.body || {};
-    // Bots fill the hidden "website" field; pretend success and save nothing.
-    if (body.website) return res.status(201).json({ ok: true });
+    // Bots fill the hidden "hp_check" field; pretend success and save nothing.
+    if (body.hp_check) {
+      console.warn('[reviews] submission dropped by the bot check');
+      return res.status(201).json({ ok: true });
+    }
     const { data, errors } = validate(SUBMISSION_FIELDS, body, { partial: false });
     if (data.review && data.review.length < 20) errors.review = 'Please write at least 20 characters';
     if (data.email && !isEmail(data.email)) errors.email = 'Please enter a valid email address, or leave it empty';
