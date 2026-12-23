@@ -118,6 +118,7 @@ router.route('/chatbot-settings')
 
 // Reviews
 cmsRoute('/reviews', cms.reviews); // client testimonials
+router.route('/review-submissions').post(limiters.publicWrite, cms.submitReview).all(methodNotAllowed);
 
 // System
 router.route('/sitemap').get(system.sitemap).all(methodNotAllowed);

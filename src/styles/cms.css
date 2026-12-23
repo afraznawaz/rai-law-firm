@@ -245,3 +245,13 @@
 .cms-profile__empty { color: #b5b5b5; font-style: italic; font-size: 0.85rem; }
 .cms-profile__bio { background: #f8f5ef; border-radius: 8px; padding: 12px; font-size: 0.88rem; color: #555; line-height: 1.6; white-space: pre-line; margin: 0; }
 @media (max-width: 600px) { .cms-profile__group dl { grid-template-columns: 1fr; } }
+
+/* Client review submissions waiting for approval (admin › Client Reviews) */
+.cms-submissions { background: #fffbeb; border: 1px solid #f3dfa2; border-radius: 14px; padding: 18px 18px 6px; margin-bottom: 22px; }
+.cms-submissions h2 { font-family: Georgia, serif; color: #0d3d1e; font-size: 1.15rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.cms-submissions h2 span { background: #ca8a04; color: #fff; border-radius: 999px; font: 700 0.75rem/1 system-ui, sans-serif; padding: 4px 9px; }
+.cms-submissions__sub { color: #777; font-size: 0.82rem; margin: 0 0 12px; }
+.cms-submissions__none { color: #888; font-size: 0.85rem; margin: 0 0 12px; }
+.cms-submission__stars { color: #c9a84c; letter-spacing: 1px; }
+.cms-submission__stars span { color: #e5dfd0; }
+.cms-submission__text { margin: 0; font-size: 0.88rem; color: #444; line-height: 1.55; white-space: pre-line; }

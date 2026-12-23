@@ -39,7 +39,7 @@ const TILES: { key: string; section: string; label: string; extra?: [keyof Stat,
   { key: 'caseLaws', section: 'case-law', label: 'Case law', extra: ['published', 'published'] },
   { key: 'messages', section: 'messages', label: 'Messages', extra: ['unread', 'unread'] },
   { key: 'lawyerProfiles', section: 'directory', label: 'Lawyer Directory', extra: ['pending', 'awaiting approval'] },
-  { key: 'reviews', section: 'reviews', label: 'Client reviews', extra: ['published', 'shown'] },
+  { key: 'reviews', section: 'reviews', label: 'Client reviews', extra: ['pending', 'to approve'] },
   { key: 'memberships', section: 'memberships', label: 'Memberships', extra: ['published', 'shown'] },
   { key: 'caseRecords', section: 'case-records', label: 'Case records', extra: ['published', 'shown'] },
   { key: 'certificates', section: 'certs', label: 'Certificates', extra: ['published', 'shown'] },
@@ -250,5 +250,59 @@ export function ChatbotSection({ token }: { token: string }) {
         </form>
       )}
     </div>
+  )
+}
+
+// ─── Client review submissions (shown above Client Reviews) ───────────────────
+interface Submission { id: number; name: string; city: string | null; service: string | null; rating: number; review: string; email: string | null; created_at: string }
+
+export function ReviewSubmissions({ token, onApproved }: { token: string; onApproved: () => void }) {
+  const { data, loading, error, reload, retry } = useAdminData<Submission[]>(token, '/api/reviews?admin=1&status=pending', [])
+  const [flash, setFlash] = useState<Flash>(null)
+  const [busy, setBusy] = useState<number | null>(null)
+  const [del, setDel] = useState<Submission | null>(null)
+
+  const approve = async (r: Submission) => {
+    setBusy(r.id); setFlash(null)
+    try {
+      await adminFetch(token, '/api/reviews', { method: 'PUT', body: { id: r.id, published: true, status: 'approved' } })
+      setFlash({ kind: 'ok', text: `${r.name}'s review is approved and now shows on the website.` }); reload(); onApproved()
+    } catch (e) { setFlash({ kind: 'err', text: (e as Error).message }) }
+    setBusy(null)
+  }
+  const reject = async () => {
+    if (!del) return
+    setBusy(del.id); setFlash(null)
+    try {
+      await adminFetch(token, '/api/reviews', { method: 'DELETE', body: { id: del.id } })
+      setFlash({ kind: 'ok', text: `${del.name}'s review was rejected and deleted.` }); reload()
+    } catch (e) { setFlash({ kind: 'err', text: (e as Error).message }) }
+    setDel(null); setBusy(null)
+  }
+
+  if (loading || (!error && data.length === 0 && !flash)) return null
+  return (
+    <section className="cms-submissions" aria-label="Reviews waiting for approval">
+      <h2>Waiting for approval <span>{data.length}</span></h2>
+      <p className="cms-submissions__sub">Sent by visitors from Explore › Client Reviews. Approve to show a review on the website, or reject to delete it.</p>
+      <Notice flash={flash} onClose={() => setFlash(null)} />
+      {error ? <LoadError text={error} onRetry={retry} /> : data.length === 0 ? <p className="cms-submissions__none">No more reviews waiting.</p> : data.map(r => (
+        <div key={r.id} style={S.card} className="cms-row cms-submission">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+              <span style={{ fontWeight: 700, color: '#0d3d1e' }}>{r.name}</span>
+              <span className="cms-submission__stars" aria-label={`${r.rating} out of 5`}>{'★'.repeat(r.rating)}<span>{'★'.repeat(5 - r.rating)}</span></span>
+            </div>
+            <div style={{ fontSize: '0.78rem', color: '#888', marginBottom: 6 }}>{[r.city, r.service, r.email, `sent ${fmtDate(r.created_at)}`].filter(Boolean).join(' · ')}</div>
+            <p className="cms-submission__text">{r.review}</p>
+          </div>
+          <div className="cms-row__actions">
+            <Button variant="primary" icon={busy === r.id ? <Loader2 className="rbtn-spin" /> : <Check />} disabled={busy === r.id} onClick={() => approve(r)}>Approve</Button>
+            <Button variant="danger" icon={<X />} disabled={busy === r.id} onClick={() => setDel(r)}>Reject</Button>
+          </div>
+        </div>
+      ))}
+      {del && <ConfirmDelete name={`${del.name}'s review`} busy={busy === del.id} onCancel={() => setDel(null)} onConfirm={reject} text="Rejecting deletes this review. It was never shown on the website. This cannot be undone." />}
+    </section>
   )
 }

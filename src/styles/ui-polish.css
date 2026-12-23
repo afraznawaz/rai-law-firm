@@ -273,6 +273,9 @@ li.ra-icon-text { display: flex; }
 /* leave room for the navbar and the button on every page */
 .cert-page > .cert-header, .cert-page > .ne-header { padding-top: 170px; }
 .ll-page { padding-top: 170px; }
+/* lawyer profile: the card starts below the Back button, not under it */
+.ll-detail { padding-top: 170px; }
+.ll-detail__nav { margin: 0; }
 .la-page { padding-top: 170px; align-items: flex-start; }
 .ba-page { padding-top: 0; }
 .ba-page > .ra-back + * { padding-top: 165px !important; }
@@ -281,7 +284,7 @@ li.ra-icon-text { display: flex; }
 .svc-overlay .ra-nav { z-index: 2100; }
 .svc-page .svc-hero { height: auto !important; min-height: 460px; padding-top: 150px; }
 @media (max-width: 860px) {
-  .cert-page > .cert-header, .cert-page > .ne-header, .ll-page, .la-page, .ra-subpage__hero { padding-top: 150px; }
+  .cert-page > .cert-header, .cert-page > .ne-header, .ll-page, .ll-detail, .la-page, .ra-subpage__hero { padding-top: 150px; }
   .ba-page > .ra-back + * { padding-top: 150px !important; }
   .blog-post-page { padding-top: 150px; }
 }

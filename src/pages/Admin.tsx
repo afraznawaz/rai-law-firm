@@ -8,7 +8,7 @@ import { checkAdmin } from './admin/api'
 import ArticleManager from './admin/ArticleManager'
 import CollectionManager from './admin/CollectionManager'
 import { BLOG, ARTICLES, CASE_LAWS, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
-import { Dashboard, DirectorySection, ChatbotSection } from './admin/OpsSections'
+import { Dashboard, DirectorySection, ChatbotSection, ReviewSubmissions } from './admin/OpsSections'
 import AdminLogin from './admin/AdminLogin'
 import '../styles/cms.css'
 
@@ -124,6 +124,7 @@ export default function Admin() {
   const [ready, setReady] = useState(false)
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied' | 'error'>('checking')
   const [accessErr, setAccessErr] = useState('')
+  const [reviewsKey, setReviewsKey] = useState(0) // reloads Client Reviews after a submission is approved
   const [section, setSection] = useState<SectionKey>(() => {
     const h = window.location.hash.slice(1)
     return (NAV.some(n => 'key' in n && n.key === h) ? h : 'dashboard') as SectionKey
@@ -247,7 +248,7 @@ export default function Admin() {
         {section === 'certs'        && <CollectionManager key="certs" token={token} config={CERTIFICATES} />}
         {section === 'news'         && <CollectionManager key="news" token={token} config={NEWS} />}
         {section === 'messages'     && <MessagesSection token={token} />}
-        {section === 'reviews'      && <CollectionManager key="reviews" token={token} config={REVIEWS} />}
+        {section === 'reviews'      && <><ReviewSubmissions token={token} onApproved={() => setReviewsKey(k => k + 1)} /><CollectionManager key={`reviews-${reviewsKey}`} token={token} config={REVIEWS} /></>}
         {section === 'directory'    && <DirectorySection token={token} />}
         {section === 'portals'      && <CollectionManager key="portals" token={token} config={PORTALS} />}
         {section === 'chatbot'      && <ChatbotSection token={token} />}

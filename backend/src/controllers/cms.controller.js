@@ -1,5 +1,5 @@
 import supabase from '../config/supabase.js';
-import { validate, parseId, slugify } from '../lib/validate.js';
+import { validate, parseId, slugify, isEmail } from '../lib/validate.js';
 
 // Content managed from the admin CMS. Every resource gets the same handlers:
 //   GET    list (public: published only; ?admin=1: everything, admin-only via the route)
@@ -156,8 +156,13 @@ export const RESOURCES = {
       review: { type: 'text', required: true, max: 3000, label: 'review text' },
       sort_order: { type: 'int', min: 0, max: 100000, label: 'display order' },
       published: { type: 'bool', default: false },
+      status: { type: 'enum', values: ['pending', 'approved'], default: 'approved' },
     },
     order: [['sort_order', true], ['created_at', false]],
+    // The reviewer's email (client submissions) is for the firm only.
+    publicColumns: 'id,name,city,service,rating,review,sort_order,created_at',
+    // Client submissions waiting for approval are listed apart (?status=pending).
+    adminList: (q, req) => (req.query.status === 'pending' ? q.eq('status', 'pending') : q.neq('status', 'pending')),
   },
 };
 
@@ -208,7 +213,7 @@ export function handlers(def) {
     try {
       const { id, slug, category, tag, limit } = req.query;
       if (id || slug) {
-        let q = supabase.from(def.table).select('*');
+        let q = supabase.from(def.table).select(isAdmin(req) ? '*' : def.publicColumns || '*');
         if (id) {
           const n = parseId(id);
           if (!n) throw new HttpError(400, 'Invalid id');
@@ -220,8 +225,9 @@ export function handlers(def) {
         if (!data) throw new HttpError(404, 'Not found');
         return res.status(200).json(data);
       }
-      let q = supabase.from(def.table).select('*');
+      let q = supabase.from(def.table).select(isAdmin(req) ? '*' : def.publicColumns || '*');
       if (!isAdmin(req)) q = publicFilter(q, def);
+      else if (def.adminList) q = def.adminList(q, req);
       if (category) q = q.eq('category', String(category));
       if (tag && def.fields.tags) q = q.contains('tags', [String(tag)]);
       q = ordered(q, def);
@@ -281,6 +287,32 @@ export const faqs = handlers(RESOURCES.faqs);
 export const legalPortals = handlers(RESOURCES.legalPortals);
 export const reviews = handlers(RESOURCES.reviews);
 
+// POST /api/review-submissions (public, rate limited): a visitor's review.
+// Saved hidden as "pending" until an admin approves it in Client Reviews.
+const SUBMISSION_FIELDS = {
+  name: { type: 'string', required: true, max: 120, label: 'your name' },
+  city: { type: 'string', max: 120 },
+  service: { type: 'string', max: 120 },
+  rating: { type: 'int', required: true, min: 1, max: 5, label: 'rating (1 to 5)' },
+  review: { type: 'text', required: true, max: 2000, label: 'your review' },
+  email: { type: 'string', max: 254 },
+};
+export async function submitReview(req, res) {
+  try {
+    const body = req.body || {};
+    // Bots fill the hidden "website" field; pretend success and save nothing.
+    if (body.website) return res.status(201).json({ ok: true });
+    const { data, errors } = validate(SUBMISSION_FIELDS, body, { partial: false });
+    if (data.review && data.review.length < 20) errors.review = 'Please write at least 20 characters';
+    if (data.email && !isEmail(data.email)) errors.email = 'Please enter a valid email address, or leave it empty';
+    if (Object.keys(errors).length) throw new HttpError(400, Object.values(errors)[0], errors);
+    const { error } = await supabase.from('reviews')
+      .insert({ ...data, published: false, status: 'pending', source: 'client', sort_order: 0 });
+    if (error) throw dbError(error);
+    res.status(201).json({ ok: true });
+  } catch (err) { send(res, err); }
+}
+
 // GET /api/admin-session: lets the admin panel confirm the signed-in account is an admin.
 export function adminSession(req, res) {
   res.status(200).json({ email: req.user.email, admin: true });
@@ -310,7 +342,7 @@ export async function adminStats(req, res) {
     let extra = null;
     if (col === 'published') extra = { published: await count(table, (q) => q.eq('published', true)) };
     if (col === 'read') extra = { unread: await count(table, (q) => q.eq('read', false)) };
-    if (col === 'status') extra = { pending: await count(table, (q) => q.eq('status', 'pending')) };
+    if (col === 'status' || key === 'reviews') extra = { ...extra, pending: await count(table, (q) => q.eq('status', 'pending')) };
     out[key] = { total, ...extra };
   }));
   res.status(200).json(out);
