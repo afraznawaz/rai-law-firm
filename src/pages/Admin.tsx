@@ -2,7 +2,7 @@ import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 import Button from '../components/ui/Button'
-import { FileText, Inbox, Scale, Award, Newspaper, ArrowLeft, Trash2, Mail, Check, Pause, Eye, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert, LayoutDashboard, HelpCircle, Link2, MessageSquareQuote, Star, Users, Bot, Menu, X } from 'lucide-react'
+import { FileText, Inbox, Award, Newspaper, Trash2, Mail, Check, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert, LayoutDashboard, HelpCircle, Link2, MessageSquareQuote, Star, Users, Bot, Menu, X } from 'lucide-react'
 import { S } from './admin/styles'
 import { checkAdmin } from './admin/api'
 import ArticleManager from './admin/ArticleManager'
@@ -14,7 +14,6 @@ import '../styles/cms.css'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface Message { id: number; name: string; email: string; phone: string; subject: string; message: string; read: boolean; created_at: string }
-interface Lawyer { id: number; name: string; email: string; phone: string; bar_number: string; specialization: string; experience: string; bio: string; status: string; created_at: string }
 
 // ─── Sidebar nav items ────────────────────────────────────────────────────────
 const NAV = [
@@ -35,7 +34,6 @@ const NAV = [
   { key: 'google-reviews', icon: <Star size={18} />,    label: 'Google Reviews' },
   { group: 'Lawyers' },
   { key: 'directory',    icon: <Users size={18} />,     label: 'Lawyer Directory' },
-  { key: 'lawyers',      icon: <Scale size={18} />,     label: 'Lawyer Accounts' },
   { group: 'Website' },
   { key: 'portals',      icon: <Link2 size={18} />,     label: 'Legal Portals' },
   { key: 'chatbot',      icon: <Bot size={18} />,       label: 'Chat Assistant' },
@@ -109,60 +107,6 @@ function MessagesSection({ token }: { token: string }) {
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
               <Button variant="danger" icon={<Trash2 />} onClick={() => del(open.id)}>Delete</Button>
               <Button variant="primary" icon={<Mail />} href={`mailto:${open.email}`}>Reply</Button>
-              <Button variant="outline" onClick={() => setOpen(null)}>Close</Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Lawyers Section ──────────────────────────────────────────────────────────
-function LawyersSection({ token }: { token: string }) {
-  const [lawyers, setLawyers] = useState<Lawyer[]>([]); const [loading, setLoading] = useState(true); const [open, setOpen] = useState<Lawyer|null>(null)
-  const load = async () => { setLoading(true); const r = await fetch(apiUrl('/api/lawyers?admin=1'), { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setLawyers(Array.isArray(d)?d:[]); setLoading(false) }
-  useEffect(() => { load() }, [])
-  const update = async (id: number, status: string) => { await fetch(apiUrl('/api/lawyers'), { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id, status }) }); load() }
-  const del = async (id: number) => { await fetch(apiUrl('/api/lawyers'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setOpen(null); load() }
-  const pending = lawyers.filter(l => l.status === 'pending').length
-  return (
-    <div>
-      <div style={S.hdr} className="cms-hdr"><div><h1 style={S.hTitle}>Lawyer Accounts</h1><p style={S.hSub}>Approved accounts can see client leads in the lawyer dashboard · {lawyers.length} registered · <span style={{ color:'#ca8a04', fontWeight:700 }}>{pending} pending approval</span></p></div></div>
-      {loading ? <p style={{color:'#888'}}>Loading...</p> : lawyers.length === 0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No lawyers registered yet</div> : lawyers.map(l => (
-        <div key={l.id} style={{ ...S.card, borderLeft:`3px solid ${l.status==='approved'?'#16a34a':l.status==='pending'?'#ca8a04':'#dc2626'}` }}>
-          <div style={S.row}>
-            <div style={{ flex:1 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
-                <span style={{ fontWeight:700, color:'#0d3d1e', fontSize:'1rem' }}>{l.name}</span>
-                <span style={S.badge(l.status)}>{l.status}</span>
-              </div>
-              <div style={{ fontSize:'0.82rem', color:'#666', marginBottom:3 }}>{l.email} · {l.phone}</div>
-              <div style={{ fontSize:'0.82rem', color:'#888' }}>Bar: {l.bar_number} · {l.specialization} · {l.experience}</div>
-            </div>
-            <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-              {l.status === 'pending' && <Button variant="primary" icon={<Check />} onClick={() => update(l.id,'approved')}>Approve</Button>}
-              {l.status === 'approved' && <Button variant="outline" icon={<Pause />} onClick={() => update(l.id,'pending')}>Suspend</Button>}
-              <Button variant="outline" icon={<Eye />} onClick={() => setOpen(l)}>View</Button>
-              <Button variant="danger" icon={<Trash2 />} onClick={() => del(l.id)}>Delete</Button>
-            </div>
-          </div>
-        </div>
-      ))}
-      {open && (
-        <div style={S.modal} onClick={() => setOpen(null)}>
-          <div style={{ ...S.modalBox, maxWidth:520 }} onClick={e=>e.stopPropagation()}>
-            <h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:4 }}>{open.name}</h3>
-            <span style={S.badge(open.status)}>{open.status}</span>
-            <div style={{ marginTop:14, display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
-              {[['Email',open.email],['Phone',open.phone],['Bar No.',open.bar_number],['Specialization',open.specialization],['Experience',open.experience]].map(([k,v])=>(
-                <div key={k}><div style={{ fontSize:'0.72rem', color:'#888', fontWeight:700 }}>{k}</div><div style={{ fontSize:'0.88rem', color:'#333' }}>{v||'—'}</div></div>
-              ))}
-            </div>
-            {open.bio && <div style={{ marginTop:12, background:'#f8f5ef', borderRadius:8, padding:12, fontSize:'0.88rem', color:'#555', lineHeight:1.6 }}>{open.bio}</div>}
-            <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:20 }}>
-              {open.status==='pending' && <Button variant="primary" icon={<Check />} onClick={() => { update(open.id,'approved'); setOpen(null) }}>Approve</Button>}
-              <Button variant="danger" icon={<Trash2 />} onClick={() => del(open.id)}>Delete</Button>
               <Button variant="outline" onClick={() => setOpen(null)}>Close</Button>
             </div>
           </div>
@@ -307,7 +251,6 @@ export default function Admin() {
         {section === 'reviews'      && <CollectionManager key="reviews" token={token} config={REVIEWS} />}
         {section === 'google-reviews' && <GoogleReviewsSection token={token} />}
         {section === 'directory'    && <DirectorySection token={token} />}
-        {section === 'lawyers'      && <LawyersSection  token={token} />}
         {section === 'portals'      && <CollectionManager key="portals" token={token} config={PORTALS} />}
         {section === 'chatbot'      && <ChatbotSection token={token} />}
       </main>
