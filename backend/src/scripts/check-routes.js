@@ -7,7 +7,7 @@ const EXPECTED = [
   'admin-session', 'admin-stats', 'article-views', 'blog-articles', 'blog-post', 'blog', 'bookings', 'case-records', 'caselaws', 'cases',
   'certificates', 'chat', 'chatbot-settings', 'contact', 'faqs', 'legal-portals',
   'lawyer-auth', 'lawyer-dashboard', 'live', 'memberships', 'messages',
-  'news-events', 'news', 'reviews', 'sitemap', 'slots', 'upload',
+  'news-events', 'news', 'review-submissions', 'reviews', 'sitemap', 'slots', 'upload',
 ];
 
 const registered = new Map();
