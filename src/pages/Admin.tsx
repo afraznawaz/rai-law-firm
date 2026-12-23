@@ -2,13 +2,13 @@ import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 import Button from '../components/ui/Button'
-import { FileText, Inbox, Award, Newspaper, Trash2, Mail, Check, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert, LayoutDashboard, HelpCircle, Link2, MessageSquareQuote, Star, Users, Bot, Menu, X } from 'lucide-react'
+import { FileText, Inbox, Award, Newspaper, Trash2, Mail, Check, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert, LayoutDashboard, HelpCircle, Link2, MessageSquareQuote, Users, Bot, Menu, X } from 'lucide-react'
 import { S } from './admin/styles'
 import { checkAdmin } from './admin/api'
 import ArticleManager from './admin/ArticleManager'
 import CollectionManager from './admin/CollectionManager'
 import { BLOG, ARTICLES, CASE_LAWS, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
-import { Dashboard, GoogleReviewsSection, DirectorySection, ChatbotSection } from './admin/OpsSections'
+import { Dashboard, DirectorySection, ChatbotSection } from './admin/OpsSections'
 import AdminLogin from './admin/AdminLogin'
 import '../styles/cms.css'
 
@@ -31,7 +31,6 @@ const NAV = [
   { group: 'Clients' },
   { key: 'messages',     icon: <Inbox size={18} />,     label: 'Messages' },
   { key: 'reviews',      icon: <MessageSquareQuote size={18} />, label: 'Client Reviews' },
-  { key: 'google-reviews', icon: <Star size={18} />,    label: 'Google Reviews' },
   { group: 'Lawyers' },
   { key: 'directory',    icon: <Users size={18} />,     label: 'Lawyer Directory' },
   { group: 'Website' },
@@ -249,7 +248,6 @@ export default function Admin() {
         {section === 'news'         && <CollectionManager key="news" token={token} config={NEWS} />}
         {section === 'messages'     && <MessagesSection token={token} />}
         {section === 'reviews'      && <CollectionManager key="reviews" token={token} config={REVIEWS} />}
-        {section === 'google-reviews' && <GoogleReviewsSection token={token} />}
         {section === 'directory'    && <DirectorySection token={token} />}
         {section === 'portals'      && <CollectionManager key="portals" token={token} config={PORTALS} />}
         {section === 'chatbot'      && <ChatbotSection token={token} />}

@@ -258,8 +258,6 @@ function AppRoutes() {
   const [reviews, setReviews] = useState<any[]>([])
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [activeReview, setActiveReview] = useState(0)
-  const [googleReviews, setGoogleReviews] = useState<any[]>([])
-  const [googleLoading, setGoogleLoading] = useState(true)
   const [reviewTab, setReviewTab] = useState<'google' | 'clients'>('google')
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   // FAQ answers and Official Legal Portals are managed in /admin.
@@ -271,7 +269,7 @@ function AppRoutes() {
 
   // Content managed in /admin; each list is read again as soon as the admin changes it.
   const liveBlog = useLiveVersion('blog')
-  const liveReviews = useLiveVersion('reviews', 'google-reviews')
+  const liveReviews = useLiveVersion('reviews')
   const liveFaqs = useLiveVersion('faqs')
   const livePortals = useLiveVersion('legal-portals')
 
@@ -281,7 +279,6 @@ function AppRoutes() {
 
   useEffect(() => {
     fetch(apiUrl('/api/reviews')).then(r => r.json()).then(d => { setReviews(Array.isArray(d) ? d : []); setReviewsLoading(false) }).catch(() => setReviewsLoading(false))
-    fetch(apiUrl('/api/google-reviews')).then(r => r.json()).then(d => { setGoogleReviews(Array.isArray(d.reviews) ? d.reviews : []); setGoogleLoading(false) }).catch(() => setGoogleLoading(false))
   }, [liveReviews])
 
   useEffect(() => {

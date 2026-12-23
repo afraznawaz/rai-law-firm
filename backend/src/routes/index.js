@@ -14,7 +14,6 @@ import * as messages from '../controllers/messages.controller.js';
 import * as lawyers from '../controllers/lawyers.controller.js';
 import * as chat from '../controllers/chat.controller.js';
 import * as settings from '../controllers/settings.controller.js';
-import * as reviews from '../controllers/reviews.controller.js';
 import * as system from '../controllers/system.controller.js';
 
 const auth = requireUser();   // any signed-in user (lawyer dashboard)
@@ -118,11 +117,6 @@ router.route('/chatbot-settings')
 
 // Reviews
 cmsRoute('/reviews', cms.reviews); // client testimonials
-router.route('/google-reviews')
-  .get(adminWhen((req) => !!req.headers.authorization), reviews.listGoogleReviews) // admin panel sends a token
-  .post(admin, reviews.googleReviewsAction) // sync calls the paid Google Places API
-  .delete(admin, reviews.deleteGoogleReview)
-  .all(methodNotAllowed);
 
 // System
 router.route('/sitemap').get(system.sitemap).all(methodNotAllowed);

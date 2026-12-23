@@ -1,10 +1,10 @@
-// Admin screens that are not simple content lists: Dashboard, Google reviews, Lawyer Directory approvals and Chatbot settings.
+// Admin screens that are not simple content lists: Dashboard, Lawyer Directory approvals and Chatbot settings.
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Plus, Trash2, Loader2, RefreshCw, Check, X, Eye, Save, Star } from 'lucide-react'
+import { Loader2, Check, X, Eye, Save } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { S } from './styles'
 import { adminFetch } from './api'
-import { Notice, Field, ConfirmDelete, LoadingList, LoadError, type Flash } from './ui'
+import { Notice, Field, LoadingList, LoadError, type Flash } from './ui'
 
 // Load something once (and again on reload()), with loading and error states.
 function useAdminData<T>(token: string, path: string, initial: T) {
@@ -40,7 +40,6 @@ const TILES: { key: string; section: string; label: string; extra?: [keyof Stat,
   { key: 'messages', section: 'messages', label: 'Messages', extra: ['unread', 'unread'] },
   { key: 'lawyerProfiles', section: 'directory', label: 'Lawyer Directory', extra: ['pending', 'awaiting approval'] },
   { key: 'reviews', section: 'reviews', label: 'Client reviews', extra: ['published', 'shown'] },
-  { key: 'googleReviews', section: 'google-reviews', label: 'Google reviews' },
   { key: 'memberships', section: 'memberships', label: 'Memberships', extra: ['published', 'shown'] },
   { key: 'caseRecords', section: 'case-records', label: 'Case records', extra: ['published', 'shown'] },
   { key: 'certificates', section: 'certs', label: 'Certificates', extra: ['published', 'shown'] },
@@ -71,84 +70,6 @@ export function Dashboard({ token, email, onGo }: { token: string; email: string
           })}
         </div>
       )}
-    </div>
-  )
-}
-
-// ─── Google reviews ───────────────────────────────────────────────────────────
-interface LastSync { at: string; ok: boolean; added?: number; updated?: number; returned?: number; rating?: number | null; total?: number | null; error?: string }
-interface GReview { id: number; author_name: string; rating: number; text: string; relative_time: string; google_review_id: string; created_at: string }
-
-export function GoogleReviewsSection({ token }: { token: string }) {
-  const { data, loading, error, reload, retry } = useAdminData<{ reviews: GReview[]; has_api_key: boolean; place_id: string | null; last_sync?: LastSync | null }>(token, '/api/google-reviews', { reviews: [], has_api_key: false, place_id: null })
-  const [flash, setFlash] = useState<Flash>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [form, setForm] = useState<{ author_name: string; rating: string; text: string; relative_time: string } | null>(null)
-  const [del, setDel] = useState<GReview | null>(null)
-
-  const run = async (key: string, fn: () => Promise<string>) => {
-    setBusy(key); setFlash(null)
-    try { setFlash({ kind: 'ok', text: await fn() }); reload() } catch (e) { setFlash({ kind: 'err', text: (e as Error).message }) }
-    setBusy(null)
-  }
-  const sync = () => run('sync', async () => {
-    const r = await adminFetch<{ new_inserted: number; updated?: number; total_from_google: number }>(token, '/api/google-reviews', { method: 'POST', body: { action: 'sync' } })
-    return `Synced with Google: ${r.new_inserted} new, ${r.updated || 0} updated, of ${r.total_from_google} that Google returned.`
-  })
-  const add = () => form && run('add', async () => {
-    await adminFetch(token, '/api/google-reviews', { method: 'POST', body: { action: 'manual_add', ...form, rating: Number(form.rating) } })
-    setForm(null); return 'Review added. It now shows on the website.'
-  })
-  const remove = () => del && run('del', async () => {
-    await adminFetch(token, '/api/google-reviews', { method: 'DELETE', body: { id: del.id } }); setDel(null); return 'Review removed from the website.'
-  })
-
-  return (
-    <div>
-      <Header title="Google Reviews" sub="Reviews from your Google Business Profile, shown on the website. With sync on, new reviews are picked up automatically every 6 hours.">
-        <div style={{ display: 'flex', gap: 8 }}>
-          {data.has_api_key && <Button variant="outline" icon={busy === 'sync' ? <Loader2 className="rbtn-spin" /> : <RefreshCw />} disabled={!!busy} onClick={sync}>Sync from Google</Button>}
-          <Button variant="primary" icon={<Plus />} onClick={() => setForm({ author_name: '', rating: '5', text: '', relative_time: '' })}>Add review</Button>
-        </div>
-      </Header>
-      <Notice flash={flash} onClose={() => setFlash(null)} />
-      {!loading && !error && !data.has_api_key && <div className="cms-note">Automatic sync is off: the server needs a Google Places API key and your Place ID (GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID on Railway). Until then you can add reviews by hand.</div>}
-      {!loading && !error && data.has_api_key && data.last_sync && (
-        <div className="cms-note">{data.last_sync.ok
-          ? `Last synced ${new Date(data.last_sync.at).toLocaleString()}: ${data.last_sync.added} new, ${data.last_sync.updated} updated.${data.last_sync.rating ? ` Google rating ${data.last_sync.rating} from ${data.last_sync.total} reviews.` : ''} Google shares at most 5 reviews at a time, so older ones are kept from earlier syncs.`
-          : `Last sync failed ${new Date(data.last_sync.at).toLocaleString()}: ${data.last_sync.error}`}</div>
-      )}
-      {form && (
-        <form style={{ ...S.panel, marginBottom: 14 }} onSubmit={e => { e.preventDefault(); add() }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 180px', gap: 12 }} className="cms-form-grid">
-            <Field label="Reviewer name" required><input style={S.inp} required maxLength={120} value={form.author_name} onChange={e => setForm({ ...form, author_name: e.target.value })} /></Field>
-            <Field label="Rating" required><select style={S.inp} value={form.rating} onChange={e => setForm({ ...form, rating: e.target.value })}>{['5', '4', '3', '2', '1'].map(v => <option key={v} value={v}>{'★'.repeat(Number(v))}</option>)}</select></Field>
-            <Field label="When" hint="e.g. 2 weeks ago"><input style={S.inp} maxLength={60} value={form.relative_time} onChange={e => setForm({ ...form, relative_time: e.target.value })} /></Field>
-          </div>
-          <Field label="Review text" required><textarea style={{ ...S.inp, resize: 'vertical' }} rows={4} required maxLength={3000} value={form.text} onChange={e => setForm({ ...form, text: e.target.value })} /></Field>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Button variant="outline" onClick={() => setForm(null)}>Cancel</Button>
-            <Button type="submit" variant="primary" icon={busy === 'add' ? <Loader2 className="rbtn-spin" /> : <Save />} disabled={busy === 'add' || !form.author_name.trim() || !form.text.trim()}>Save review</Button>
-          </div>
-        </form>
-      )}
-      {loading ? <LoadingList /> : error ? <LoadError text={error} onRetry={retry} /> : data.reviews.length === 0 ? (
-        <div className="cms-empty"><p>No Google reviews yet.</p></div>
-      ) : data.reviews.map(r => (
-        <div key={r.id} style={S.card} className="cms-row">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span style={{ fontWeight: 700, color: '#0d3d1e' }}>{r.author_name}</span>
-              <span style={{ color: '#c9a84c', display: 'inline-flex' }}>{Array.from({ length: r.rating || 0 }, (_, i) => <Star key={i} size={13} fill="currentColor" />)}</span>
-              <span style={S.tag}>{r.google_review_id.startsWith('manual_') ? 'Added by hand' : 'From Google'}</span>
-              <span style={{ fontSize: '0.75rem', color: '#aaa' }}>{r.relative_time}</span>
-            </div>
-            <div style={{ fontSize: '0.85rem', color: '#555' }}>{r.text}</div>
-          </div>
-          <div className="cms-row__actions"><Button variant="danger" icon={<Trash2 />} onClick={() => setDel(r)}>Delete</Button></div>
-        </div>
-      ))}
-      {del && <ConfirmDelete name={`review by ${del.author_name}`} busy={busy === 'del'} onCancel={() => setDel(null)} onConfirm={remove} />}
     </div>
   )
 }

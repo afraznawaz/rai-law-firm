@@ -292,7 +292,7 @@ const STAT_TABLES = {
   memberships: ['memberships', 'published'], caseRecords: ['case_records', 'published'], caseLaws: ['case_laws', 'published'],
   certificates: ['certificates', 'published'], news: ['news_events_v2', 'published'],
   faqs: ['faqs', 'published'], portals: ['legal_portals', 'published'], reviews: ['reviews', 'published'],
-  googleReviews: ['google_reviews'], messages: ['messages', 'read'],
+  messages: ['messages', 'read'],
   lawyerProfiles: ['lawyer_profiles', 'status'],
 };
 
