@@ -187,6 +187,28 @@ export async function setLawyerProfileStatus(req, res) {
   res.status(200).json(data);
 }
 
+// DELETE /api/lawyer-auth { id } (admin): delete a lawyer's profile and login.
+// Admin logins are never deleted from here.
+export async function deleteLawyerProfile(req, res) {
+  const id = Number(req.body?.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'A valid id is required' });
+  const { data: row, error: findError } = await supabase.from('lawyer_profiles').select('id,user_id,email').eq('id', id).maybeSingle();
+  if (findError) throw findError;
+  if (!row) return res.status(404).json({ error: 'Not found' });
+  if (row.user_id) {
+    const { data: { user } = {} } = await supabase.auth.admin.getUserById(row.user_id);
+    if (user && isAdminEmail(user.email)) return res.status(403).json({ error: 'This login belongs to an admin and cannot be deleted here.' });
+    if (user) {
+      const { error } = await supabase.auth.admin.deleteUser(row.user_id);
+      if (error) throw error;
+    }
+  }
+  // The login's deletion removes the profile too; this covers profiles without one.
+  const { error } = await supabase.from('lawyer_profiles').delete().eq('id', id);
+  if (error) throw error;
+  res.status(200).json({ ok: true });
+}
+
 // Lawyers approved before approval required a confirmed email can still have
 // an unconfirmed login: confirm it when they sign in with the right password.
 // Never for an address on the admin list: admin rights are given by confirmed

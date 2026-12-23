@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 import Button from '../components/ui/Button'
 import { checkField, PRACTICE_AREAS, CITIES } from '../lib/lawyerValidation'
+
+const VERIFY_EMAIL = 'afrazrai4457@gmail.com'
 import { ArrowRight, Bell, Calendar, CircleCheck, CircleX, Eye, Gem, Globe, Inbox, Landmark, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Moon, Pencil, Phone, Save, Scale, Settings, Star, Sun, User, type LucideIcon } from 'lucide-react'
 
 const NAV_ITEMS: { id: string; icon: LucideIcon; label: string }[] = [
@@ -17,6 +19,7 @@ const NAV_ITEMS: { id: string; icon: LucideIcon; label: string }[] = [
 ]
 
 export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) {
+  const [copied, setCopied] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
   const [user, setUser] = useState<any>(null)
   const [profile, setProfile] = useState<any>(null)
@@ -619,7 +622,10 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                 <div className="ld-verify-action">
                   <p>To complete verification, send your Bar License document to:</p>
                   <Button variant="primary" icon={<MessageCircle />} href="https://wa.me/923394249807?text=I want to submit documents for lawyer verification" target="_blank">Send Documents via WhatsApp</Button>
-                  <Button variant="outline" icon={<Mail />} href="mailto:afrazrai4457@gmail.com?subject=Lawyer Verification Documents">Send via Email</Button>
+                  <Button variant="outline" icon={<Mail />} href={`https://mail.google.com/mail/?view=cm&fs=1&to=${VERIFY_EMAIL}&su=${encodeURIComponent('Lawyer Verification Documents')}&body=${encodeURIComponent(`Name: ${profile?.full_name || ''}\nBar number: ${profile?.bar_number || ''}\n\nPlease find my Bar License attached.`)}`} target="_blank">Send via Gmail</Button>
+                  <p className="ld-verify-alt">Using another email app? Send it to <b>{VERIFY_EMAIL}</b>{' '}
+                    <button type="button" className="ld-copy" onClick={() => { navigator.clipboard?.writeText(VERIFY_EMAIL).then(() => setCopied(true), () => {}); setTimeout(() => setCopied(false), 2000) }}>{copied ? 'Copied' : 'Copy address'}</button>
+                  </p>
                 </div>
               )}
             </div>
@@ -670,7 +676,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                     <div className="ld-settings__label">Support</div>
                     <div className="ld-settings__sub">Contact admin for help</div>
                   </div>
-                  <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp</Button>
+                  <Button variant="primary" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp</Button>
                 </div>
               </div>
             </div>

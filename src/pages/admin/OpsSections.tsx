@@ -1,10 +1,10 @@
 // Admin screens that are not simple content lists: Dashboard, Lawyer Directory approvals and Chatbot settings.
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Loader2, Check, X, Eye, Save } from 'lucide-react'
+import { Loader2, Check, X, Eye, Save, Trash2 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { S } from './styles'
 import { adminFetch } from './api'
-import { Notice, Field, LoadingList, LoadError, type Flash } from './ui'
+import { Notice, Field, ConfirmDelete, LoadingList, LoadError, type Flash } from './ui'
 
 // Load something once (and again on reload()), with loading and error states.
 function useAdminData<T>(token: string, path: string, initial: T) {
@@ -120,6 +120,18 @@ export function DirectorySection({ token }: { token: string }) {
   const [flash, setFlash] = useState<Flash>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const [open, setOpen] = useState<Profile | null>(null)
+  const [del, setDel] = useState<Profile | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const remove = async () => {
+    if (!del) return
+    setDeleting(true); setFlash(null)
+    try {
+      await adminFetch(token, '/api/lawyer-auth', { method: 'DELETE', body: { id: del.id } })
+      setFlash({ kind: 'ok', text: `${del.full_name || 'The lawyer'}'s account was deleted.` })
+      setDel(null); setOpen(null); reload()
+    } catch (e) { setFlash({ kind: 'err', text: (e as Error).message }); setDel(null) }
+    setDeleting(false)
+  }
 
   const setStatus = async (p: Profile, status: string) => {
     setBusy(p.id); setFlash(null)
@@ -189,12 +201,15 @@ export function DirectorySection({ token }: { token: string }) {
               {open.bio ? <p className="cms-profile__bio">{open.bio}</p> : <p className="cms-profile__empty">Not given</p>}
             </section>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20, flexWrap: 'wrap' }}>
+              <Button variant="danger" icon={<Trash2 />} onClick={() => setDel(open)} style={{ marginRight: 'auto' }}>Delete account</Button>
               {actions(open)}
               <Button variant="outline" onClick={() => setOpen(null)}>Close</Button>
             </div>
           </div>
         </div>
       )}
+      {del && <ConfirmDelete name={del.full_name || del.email || 'this lawyer'} busy={deleting} onCancel={() => setDel(null)} onConfirm={remove}
+        text="This deletes the lawyer's profile and their login. They disappear from the directory and can no longer sign in. This cannot be undone." />}
     </div>
   )
 }
