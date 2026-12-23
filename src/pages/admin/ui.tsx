@@ -65,12 +65,12 @@ export function ListToolbar({ query, setQuery, status, setStatus, counts }: {
   )
 }
 
-export function ConfirmDelete({ name, onCancel, onConfirm, busy }: { name: string; onCancel: () => void; onConfirm: () => void; busy: boolean }) {
+export function ConfirmDelete({ name, onCancel, onConfirm, busy, text }: { name: string; onCancel: () => void; onConfirm: () => void; busy: boolean; text?: string }) {
   return (
     <div style={S.modal} onClick={onCancel}>
       <div style={S.modalBox} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="cms-del-title">
         <h3 id="cms-del-title" style={{ fontFamily: 'Georgia,serif', color: '#0d3d1e', marginBottom: 8 }}>Delete “{name}”?</h3>
-        <p style={{ color: '#666', fontSize: '0.88rem', marginBottom: 20 }}>It will be removed from the website straight away. This cannot be undone.</p>
+        <p style={{ color: '#666', fontSize: '0.88rem', marginBottom: 20 }}>{text || 'It will be removed from the website straight away. This cannot be undone.'}</p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
           <Button variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
           <Button variant="danger" icon={busy ? <Loader2 className="rbtn-spin" /> : <Trash2 />} onClick={onConfirm} disabled={busy}>{busy ? 'Deleting...' : 'Delete'}</Button>

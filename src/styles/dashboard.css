@@ -344,3 +344,11 @@
 .ld-form__group .la-field-error { margin-top: 2px; }
 .ld-root.dark .la-field-error { color: #fca5a5; }
 .ld-root.dark .la-checkbox { border-color: rgba(255,255,255,0.15); color: #e5e5df; }
+
+/* Verification: other email apps, copy address */
+.ld-verify-alt { flex-basis: 100%; margin: 2px 0 0; font-size: 0.82rem; color: #666; }
+.ld-copy { background: none; border: 1px solid #c9a84c; color: #0d3d1e; border-radius: 6px; padding: 2px 8px; margin-left: 4px; font-size: 0.78rem; cursor: pointer; }
+.ld-root.dark .ld-verify-alt { color: #9aa4ae; }
+.ld-root.dark .ld-copy { color: #e8c96a; }
+/* Dark mode: outline buttons (Reset Password, Send via Gmail…) need light text */
+.ld-root.dark .rbtn--outline { --rbtn-fg: #ffffff; }

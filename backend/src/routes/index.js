@@ -101,6 +101,7 @@ router.route('/lawyer-auth')
   .post(limiters.auth, lawyers.lawyerAuthAction)
   .get(adminWhen((req) => req.query.action === 'list'), lawyers.listLawyerProfiles)
   .put(admin, lawyers.setLawyerProfileStatus)
+  .delete(admin, lawyers.deleteLawyerProfile)
   .all(methodNotAllowed);
 router.route('/lawyer-dashboard')
   .all(auth) // the original checked the token before anything else
