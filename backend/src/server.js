@@ -1,6 +1,5 @@
 import app from './app.js';
 import { env, missingRequiredEnv } from './config/env.js';
-import { startGoogleReviewsAutoSync } from './controllers/reviews.controller.js';
 
 const missing = missingRequiredEnv();
 if (missing.length) {
@@ -16,7 +15,6 @@ if (!env.corsOrigins.length && !env.corsOriginRegex) {
 
 const server = app.listen(env.port, '0.0.0.0', () => {
   console.log(`[startup] API listening on 0.0.0.0:${env.port} (${env.nodeEnv})`);
-  startGoogleReviewsAutoSync();
 });
 
 const shutdown = (signal) => {

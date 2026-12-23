@@ -41,7 +41,7 @@ export function broadcast(resource) {
 // Website content that the admin can change, by API path (/api/<name>).
 const LIVE_PATHS = new Set([
   'blog', 'blog-articles', 'caselaws', 'memberships', 'case-records', 'certificates', 'news-events',
-  'faqs', 'legal-portals', 'reviews', 'google-reviews', 'chatbot-settings', 'lawyer-auth',
+  'faqs', 'legal-portals', 'reviews', 'chatbot-settings', 'lawyer-auth',
 ]);
 
 // After a successful admin write (POST/PUT/DELETE with a 2xx answer) to one of
