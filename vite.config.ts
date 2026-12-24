@@ -29,6 +29,10 @@ export default defineConfig(async () => {
             if (id.includes('node_modules/@supabase/')) {
               return 'supabase'
             }
+            // admin only (book covers from PDFs): never in the shared vendor chunk
+            if (id.includes('node_modules/pdfjs-dist/')) {
+              return 'pdfjs'
+            }
             if (id.includes('node_modules/framer-motion/')) {
               return 'motion'
             }

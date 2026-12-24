@@ -1,11 +1,12 @@
 // Verifies that every endpoint the site uses is registered.
-// (The e-library endpoints elibrary, elibrary-comments and proxy-pdf were removed on purpose.)
+// (The old e-library endpoints elibrary, elibrary-comments and proxy-pdf were replaced by library*.)
 // Usage: npm run check
 import router from '../routes/index.js';
 
 const EXPECTED = [
   'admin-session', 'admin-stats', 'article-views', 'blog-articles', 'blog-post', 'blog', 'bookings', 'case-records', 'caselaws', 'cases',
-  'certificates', 'chat', 'chatbot-settings', 'contact', 'faqs', 'legal-portals',
+  'certificates', 'chat', 'chatbot-settings', 'contact', 'faqs', 'file-download', 'legal-portals',
+  'library', 'library-download', 'library-views', 'storage-migrate', 'storage-status',
   'lawyer-auth', 'lawyer-dashboard', 'live', 'memberships', 'messages',
   'news-events', 'news', 'review-submissions', 'reviews', 'sitemap', 'slots', 'upload',
 ];

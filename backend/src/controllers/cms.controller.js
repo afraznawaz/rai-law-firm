@@ -1,5 +1,6 @@
 import supabase from '../config/supabase.js';
 import { validate, parseId, slugify, isEmail } from '../lib/validate.js';
+import { r2Enabled, r2KeyFromUrl, r2Delete } from '../lib/r2.js';
 
 // Content managed from the admin CMS. Every resource gets the same handlers:
 //   GET    list (public: published only; ?admin=1: everything, admin-only via the route)
@@ -86,6 +87,30 @@ export const RESOURCES = {
       published: { type: 'bool', default: false },
     },
     order: [['year', false], ['created_at', false]],
+    files: ['file_url'],
+  },
+  // E-Library (Explore › Knowledge › E-Library): books and documents to read and download.
+  library: {
+    table: 'library_books',
+    slug: true,
+    fields: {
+      title: { type: 'string', required: true, max: 250 },
+      slug: { type: 'slug', label: 'URL slug' },
+      author: { type: 'string', max: 200 },
+      category: { type: 'string', required: true, max: 120 },
+      description: { type: 'text', max: 6000 },
+      publisher: { type: 'string', max: 200 },
+      year: { type: 'int', min: 1800, max: 2100 },
+      language: { type: 'string', max: 60 },
+      pages: { type: 'int', min: 1, max: 100000 },
+      file_size: { type: 'int', min: 0, max: 2147483647, label: 'file size' },
+      cover_url: { type: 'url', label: 'cover image' },
+      file_url: { type: 'url', required: true, label: 'book PDF' },
+      featured: { type: 'bool', default: false },
+      published: { type: 'bool', default: false },
+    },
+    order: [['featured', false], ['created_at', false]],
+    files: ['file_url', 'cover_url'],
   },
   certificates: {
     table: 'certificates',
@@ -206,6 +231,20 @@ function validated(def, body, partial) {
   return data;
 }
 
+// Files kept in R2 are removed with the item that used them (best effort).
+async function oldFiles(def, id, data) {
+  if (!def.files || !r2Enabled() || !def.files.some((c) => c in data)) return null;
+  const { data: row } = await supabase.from(def.table).select(def.files.join(',')).eq('id', id).maybeSingle();
+  return row || null;
+}
+function removeFiles(urls) {
+  if (!r2Enabled()) return;
+  for (const url of urls) {
+    const key = r2KeyFromUrl(url);
+    if (key) r2Delete(key).catch((e) => console.warn('[r2] could not delete an old file:', e.message));
+  }
+}
+
 export function handlers(def) {
   const isAdmin = (req) => !!req.query.admin;
 
@@ -255,10 +294,13 @@ export function handlers(def) {
       const { id: _ignored, ...body } = req.body; // eslint-disable-line no-unused-vars
       const data = validated(def, body, true);
       if (!Object.keys(data).length) throw new HttpError(400, 'Nothing to update');
+      const before = await oldFiles(def, id, data);
       const { data: row, error } = await supabase.from(def.table).update(data).eq('id', id).select().maybeSingle();
       if (error) throw dbError(error);
       if (!row) throw new HttpError(404, 'Not found');
       res.status(200).json(row);
+      // A replaced PDF or cover is no longer used anywhere.
+      if (before) removeFiles(def.files.map((c) => (c in data && data[c] !== before[c] ? before[c] : null)));
     } catch (err) { send(res, err); }
   }
 
@@ -266,10 +308,11 @@ export function handlers(def) {
     try {
       const id = parseId(req.body?.id ?? req.query.id);
       if (!id) throw new HttpError(400, 'A valid id is required');
-      const { data, error } = await supabase.from(def.table).delete().eq('id', id).select('id');
+      const { data, error } = await supabase.from(def.table).delete().eq('id', id).select(def.files ? ['id', ...def.files].join(',') : 'id');
       if (error) throw dbError(error);
       if (!data?.length) throw new HttpError(404, 'Not found');
       res.status(200).json({ ok: true });
+      if (def.files) removeFiles(def.files.map((c) => data[0][c]));
     } catch (err) { send(res, err); }
   }
 
@@ -281,6 +324,7 @@ export const articles = handlers(RESOURCES.articles);
 export const memberships = handlers(RESOURCES.memberships);
 export const caseRecords = handlers(RESOURCES.caseRecords);
 export const caseLaws = handlers(RESOURCES.caseLaws);
+export const library = handlers(RESOURCES.library);
 export const certificates = handlers(RESOURCES.certificates);
 export const newsEvents = handlers(RESOURCES.newsEvents);
 export const faqs = handlers(RESOURCES.faqs);
@@ -325,6 +369,7 @@ export function adminSession(req, res) {
 const STAT_TABLES = {
   blog: ['blog_posts', 'published'], articles: ['blog_articles', 'published'],
   memberships: ['memberships', 'published'], caseRecords: ['case_records', 'published'], caseLaws: ['case_laws', 'published'],
+  library: ['library_books', 'published'],
   certificates: ['certificates', 'published'], news: ['news_events_v2', 'published'],
   faqs: ['faqs', 'published'], portals: ['legal_portals', 'published'], reviews: ['reviews', 'published'],
   messages: ['messages', 'read'],

@@ -255,3 +255,9 @@
 .cms-submission__stars { color: #c9a84c; letter-spacing: 1px; }
 .cms-submission__stars span { color: #e5dfd0; }
 .cms-submission__text { margin: 0; font-size: 0.88rem; color: #444; line-height: 1.55; white-space: pre-line; }
+
+/* File storage notice (Case Law, E-Library) */
+.cms-storage { background: #f0f6ff; border: 1px solid #c9dcf5; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; font-size: 14px; color: #1f2d3d; }
+.cms-storage p { margin: 0; line-height: 1.5; }
+.cms-storage__row { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.cms-storage__row p { flex: 1 1 320px; }

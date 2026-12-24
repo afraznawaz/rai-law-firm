@@ -57,6 +57,8 @@ For the frontend to use the local API, create `.env.local` in the project root w
 | `GOOGLE_PLACE_ID`, `GOOGLE_PLACES_API_KEY` | no | `/api/google-reviews` sync. |
 | `SITE_URL` | no | Base URL in the sitemap. Default `https://raiandassociates.com.pk`. |
 | `UPLOAD_MAX_MB` | no | `/api/upload` size limit, default 25. |
+| `PDF_MAX_MB` | no | PDF upload limit, default 50. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | no | Cloudflare R2. When all are set, PDFs and e-library files are stored in R2 (free downloads); otherwise in Supabase Storage. Admin › Case Law or E-Library shows a button that moves existing PDFs to R2. |
 | `FULLSTACK_PROJECT_REF`, `FULLSTACK_RESTORE_API_URL` | no | Paused-project restore hook and `/api/migrate`. |
 
 ## Endpoints

@@ -99,10 +99,10 @@ export type MediaKind = 'image' | 'pdf' | 'video' | 'image-or-pdf'
 
 const ACCEPT: Record<MediaKind, string> = { image: IMAGE_TYPES, pdf: PDF_TYPES, video: VIDEO_TYPES, 'image-or-pdf': `${IMAGE_TYPES},${PDF_TYPES}` }
 
-/** URL field with an Upload button (stores the file in Supabase Storage via /api/upload). */
+/** URL field with an Upload button (stores the file via /api/upload: Cloudflare R2 for PDFs, else Supabase Storage). */
 export function MediaInput({ value, onChange, folder, token, kind = 'image', invalid, onUploaded }: {
   value: string; onChange: (url: string) => void; folder: string; token: string; kind?: MediaKind; invalid?: boolean
-  onUploaded?: (info: { url: string; type: string; name: string }) => void
+  onUploaded?: (info: { url: string; type: string; name: string; size?: number }, file: File) => void | Promise<void>
 }) {
   const [uploading, setUploading] = useState(false)
   const [err, setErr] = useState('')
@@ -111,7 +111,7 @@ export function MediaInput({ value, onChange, folder, token, kind = 'image', inv
     const file = e.target.files?.[0]; e.target.value = ''
     if (!file) return
     setUploading(true); setErr('')
-    try { const info = await uploadMedia(token, file, folder); onChange(info.url); onUploaded?.(info) }
+    try { const info = await uploadMedia(token, file, folder); onChange(info.url); await onUploaded?.(info, file) }
     catch (ex) { setErr((ex as Error).message || 'Upload failed') }
     finally { setUploading(false) }
   }

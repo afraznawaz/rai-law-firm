@@ -40,7 +40,7 @@ export function broadcast(resource) {
 
 // Website content that the admin can change, by API path (/api/<name>).
 const LIVE_PATHS = new Set([
-  'blog', 'blog-articles', 'caselaws', 'memberships', 'case-records', 'certificates', 'news-events',
+  'blog', 'blog-articles', 'caselaws', 'library', 'memberships', 'case-records', 'certificates', 'news-events',
   'faqs', 'legal-portals', 'reviews', 'chatbot-settings', 'lawyer-auth',
 ]);
 

@@ -35,6 +35,8 @@ const Disclaimer = lazy(loadDisclaimer)
 const loadNewsEvents = () => import('./pages/NewsEvents')
 const loadCaseLaws = () => import('./pages/CaseLaws')
 const CaseLaws = lazy(loadCaseLaws)
+const loadLibrary = () => import('./pages/Library')
+const Library = lazy(loadLibrary)
 const NewsEvents = lazy(loadNewsEvents)
 const loadCertificates = () => import('./pages/Certificates')
 const Certificates = lazy(loadCertificates)
@@ -51,7 +53,7 @@ const LawyerList = lazy(loadLawyerList)
 const ReviewForm = lazy(() => import('./components/ReviewForm'))
 // Fetch them in the background once the visitor starts using the page, so opening a page stays instant.
 // (the admin panel and the lawyer dashboard are left out: few visitors open them)
-const PRELOAD = [loadAiChatbot, loadServiceDetail, loadBlogPost, loadBlogArticles, loadCaseLaws, loadNewsEvents, loadCertificatesPage, loadCertificates, loadLawyerAuth, loadLawyerList]
+const PRELOAD = [loadAiChatbot, loadServiceDetail, loadBlogPost, loadBlogArticles, loadCaseLaws, loadLibrary, loadNewsEvents, loadCertificatesPage, loadCertificates, loadLawyerAuth, loadLawyerList]
 
 // Homepage sections, shown directly in the navbar (id = element id on the page)
 const SECTION_LINKS = [
@@ -65,7 +67,7 @@ const SECTION_LINKS = [
 
 // Separate pages, grouped in the "Explore" dropdown
 type SubPageKey = 'all-services' | 'credentials' | 'blog' | 'reviews' | 'faq' | 'resources'
-type PageKey = SubPageKey | 'news' | 'certificates' | 'articles' | 'case-law' | 'directory' | 'lawyer-login' | 'lawyer-register'
+type PageKey = SubPageKey | 'news' | 'certificates' | 'articles' | 'case-law' | 'e-library' | 'directory' | 'lawyer-login' | 'lawyer-register'
 const SUB_PAGES: Record<SubPageKey, { label: string; title: string; intro: string }> = {
   'all-services': { label: 'Practice Areas', title: 'Legal Services', intro: 'Twelve practice areas, from tax and corporate law to criminal defence and constitutional petitions.' },
   credentials: { label: 'Credentials', title: 'Memberships & Case Record', intro: 'Bar memberships, certifications and reported Lahore High Court judgments.' },
@@ -86,6 +88,7 @@ const PAGE_GROUPS: { title: string; items: { key: PageKey; label: string; desc: 
     { key: 'blog', label: 'Blog', desc: 'Short articles on current legal issues' },
     { key: 'articles', label: 'Legal Articles', desc: 'In-depth legal writing' },
     { key: 'case-law', label: 'Case Law', desc: 'Judgments to read and download' },
+    { key: 'e-library', label: 'E-Library', desc: 'Law books and statutes to read free' },
     { key: 'faq', label: 'FAQ', desc: 'Common legal questions answered' },
   ] },
   { title: 'Resources', items: [
@@ -184,6 +187,8 @@ function AppRoutes() {
   const [articleSlug, setArticleSlug] = useState<string | null>(() => pathSlug('articles'))
   const onCaseLawPath = () => /^\/case-law(\/|$)/.test(window.location.pathname)
   const [showCaseLaw, setShowCaseLaw] = useState(onCaseLawPath)
+  const onLibraryPath = () => /^\/e-library(\/|$)/.test(window.location.pathname)
+  const [showLibrary, setShowLibrary] = useState(onLibraryPath)
   // Coming back from Google sign-in, or sent here by /admin (?login=…): open the login page.
   const [showLawyerLogin, setShowLawyerLogin] = useState(() => { if (new URLSearchParams(window.location.search).has('login')) return true; try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
   const [showLawyerRegister, setShowLawyerRegister] = useState(false)
@@ -248,6 +253,7 @@ function AppRoutes() {
       const blog = pathSlug('blog'), article = pathSlug('articles')
       setOpenPost(blog)
       setShowCaseLaw(onCaseLawPath())
+      setShowLibrary(onLibraryPath())
       if (article) { setArticleSlug(article); setShowBlogArticles(true) }
       else if (articleSlug) { setArticleSlug(null); setShowBlogArticles(false) }
     }
@@ -317,9 +323,9 @@ function AppRoutes() {
   // close whichever separate page is open
   const closeAllPages = () => {
     setShowNews(false); setOpenNews(false); setShowCerts(false); setOpenCerts(false)
-    setShowBlogArticles(false); setArticleSlug(null); setShowCaseLaw(false); setShowLawyerList(false); setShowLawyerLogin(false); setShowLawyerRegister(false)
+    setShowBlogArticles(false); setArticleSlug(null); setShowCaseLaw(false); setShowLibrary(false); setShowLawyerList(false); setShowLawyerLogin(false); setShowLawyerRegister(false)
     setActiveServicePage(null); setOpenPost(null); setSubPage(null)
-    if (onCaseLawPath()) window.history.replaceState({}, '', '/')
+    if (onCaseLawPath() || onLibraryPath()) window.history.replaceState({}, '', '/')
   }
   const openPage = (key: PageKey) => {
     setMenuOpen(false)
@@ -331,6 +337,7 @@ function AppRoutes() {
     if (key === 'certificates') setOpenCerts(true)
     if (key === 'articles') setShowBlogArticles(true)
     if (key === 'case-law') { setShowCaseLaw(true); window.history.pushState({}, '', '/case-law') }
+    if (key === 'e-library') { setShowLibrary(true); window.history.pushState({}, '', '/e-library') }
     if (key === 'directory') setShowLawyerList(true)
     if (key === 'lawyer-login') setShowLawyerLogin(true)
     if (key === 'lawyer-register') setShowLawyerRegister(true)
@@ -482,6 +489,15 @@ function AppRoutes() {
       {siteNav}
       <main>
         <CaseLaws initialSlug={pathSlug('case-law')} onBack={() => { setShowCaseLaw(false); window.history.pushState({}, '', '/') }} />
+      </main>
+    </div>
+  )
+
+  if (showLibrary) return (
+    <div className="ra-page-shell">
+      {siteNav}
+      <main>
+        <Library initialSlug={pathSlug('e-library')} onBack={() => { setShowLibrary(false); window.history.pushState({}, '', '/') }} />
       </main>
     </div>
   )

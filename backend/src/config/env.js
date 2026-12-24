@@ -37,6 +37,16 @@ export const env = {
   adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
 
   uploadMaxMb: Number(process.env.UPLOAD_MAX_MB) || 25,
+  // PDFs (case law, e-library books) may be larger than images.
+  pdfMaxMb: Number(process.env.PDF_MAX_MB) || 50,
+
+  // Cloudflare R2 for PDFs and e-library files (optional; Supabase Storage without it)
+  r2AccountId: (process.env.R2_ACCOUNT_ID || '').trim(),
+  r2AccessKeyId: (process.env.R2_ACCESS_KEY_ID || '').trim(),
+  r2SecretAccessKey: (process.env.R2_SECRET_ACCESS_KEY || '').trim(),
+  r2Bucket: (process.env.R2_BUCKET || '').trim(),
+  r2PublicUrl: (process.env.R2_PUBLIC_URL || '').trim().replace(/\/+$/, ''),
+  r2Endpoint: (process.env.R2_ENDPOINT || '').trim().replace(/\/+$/, ''),
 
   // "true": admin endpoints only accept sessions from Supabase's Google sign-in,
   // not email/password. Turn on after Google sign-in has been set up and tested.

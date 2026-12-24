@@ -14,7 +14,7 @@
 ## Pages
 
 - [Home](https://raiandassociates.com.pk/): overview of the firm, practice areas, legal team and contact details
-- [Sitemap](https://raiandassociates.com.pk/api/sitemap): every published page, including blog posts (/blog/<slug>) and legal articles (/articles/<slug>) and case law judgments (/case-law/<slug>)
+- [Sitemap](https://raiandassociates.com.pk/api/sitemap): every published page, including blog posts (/blog/<slug>) and legal articles (/articles/<slug>), case law judgments (/case-law/<slug>) and e-library books (/e-library/<slug>)
 
 ## Contact
 
