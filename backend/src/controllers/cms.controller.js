@@ -1,6 +1,6 @@
 import supabase from '../config/supabase.js';
 import { validate, parseId, slugify, isEmail } from '../lib/validate.js';
-import { r2Enabled, r2KeyFromUrl, r2Delete } from '../lib/r2.js';
+import { removeMedia } from '../lib/storage.js';
 
 // Content managed from the admin CMS. Every resource gets the same handlers:
 //   GET    list (public: published only; ?admin=1: everything, admin-only via the route)
@@ -231,18 +231,11 @@ function validated(def, body, partial) {
   return data;
 }
 
-// Files kept in R2 are removed with the item that used them (best effort).
+// Uploaded files are removed from storage with the item that used them (best effort).
 async function oldFiles(def, id, data) {
-  if (!def.files || !r2Enabled() || !def.files.some((c) => c in data)) return null;
+  if (!def.files || !def.files.some((c) => c in data)) return null;
   const { data: row } = await supabase.from(def.table).select(def.files.join(',')).eq('id', id).maybeSingle();
   return row || null;
-}
-function removeFiles(urls) {
-  if (!r2Enabled()) return;
-  for (const url of urls) {
-    const key = r2KeyFromUrl(url);
-    if (key) r2Delete(key).catch((e) => console.warn('[r2] could not delete an old file:', e.message));
-  }
 }
 
 export function handlers(def) {
@@ -300,7 +293,7 @@ export function handlers(def) {
       if (!row) throw new HttpError(404, 'Not found');
       res.status(200).json(row);
       // A replaced PDF or cover is no longer used anywhere.
-      if (before) removeFiles(def.files.map((c) => (c in data && data[c] !== before[c] ? before[c] : null)));
+      if (before) removeMedia(def.files.map((c) => (c in data && data[c] !== before[c] ? before[c] : null)));
     } catch (err) { send(res, err); }
   }
 
@@ -312,7 +305,7 @@ export function handlers(def) {
       if (error) throw dbError(error);
       if (!data?.length) throw new HttpError(404, 'Not found');
       res.status(200).json({ ok: true });
-      if (def.files) removeFiles(def.files.map((c) => data[0][c]));
+      if (def.files) removeMedia(def.files.map((c) => data[0][c]));
     } catch (err) { send(res, err); }
   }
 

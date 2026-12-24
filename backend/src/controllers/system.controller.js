@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import supabase from '../config/supabase.js';
 import { env } from '../config/env.js';
-import { r2Enabled, r2Put } from '../lib/r2.js';
 
 // ── /api/sitemap (was api/sitemap.js) ───────────────────────────────────────
 export async function sitemap(req, res) {
@@ -74,16 +73,10 @@ export async function upload(req, res) {
 
   const meta = { type: type.mime, name: file.originalname.slice(0, 200), size: file.size };
 
-  // PDFs and e-library files go to Cloudflare R2 when it is set up (free downloads).
-  if (r2Enabled() && (ext === 'pdf' || folder.startsWith('library'))) {
-    const url = await r2Put(objectPath, file.buffer, type.mime);
-    return res.status(200).json({ url, ...meta, storage: 'r2' });
-  }
-
   const { error } = await supabase.storage.from('media')
     .upload(objectPath, file.buffer, { contentType: type.mime, upsert: false });
   if (error) throw error;
 
   const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(objectPath);
-  res.status(200).json({ url: publicUrl, ...meta, storage: 'supabase' });
+  res.status(200).json({ url: publicUrl, ...meta });
 }
