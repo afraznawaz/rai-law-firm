@@ -8,7 +8,7 @@ import { checkAdmin } from './admin/api'
 import ArticleManager from './admin/ArticleManager'
 import CollectionManager from './admin/CollectionManager'
 import { BLOG, ARTICLES, CASE_LAWS, LIBRARY, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
-import { Dashboard, DirectorySection, ChatbotSection, ReviewSubmissions, StorageStatus } from './admin/OpsSections'
+import { Dashboard, DirectorySection, ChatbotSection, ReviewSubmissions } from './admin/OpsSections'
 import AdminLogin from './admin/AdminLogin'
 import '../styles/cms.css'
 
@@ -125,7 +125,6 @@ export default function Admin() {
   const [ready, setReady] = useState(false)
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied' | 'error'>('checking')
   const [accessErr, setAccessErr] = useState('')
-  const [filesKey, setFilesKey] = useState(0) // reloads Case Law / E-Library after files move to R2
   const [reviewsKey, setReviewsKey] = useState(0) // reloads Client Reviews after a submission is approved
   const [section, setSection] = useState<SectionKey>(() => {
     const h = window.location.hash.slice(1)
@@ -243,8 +242,8 @@ export default function Admin() {
         {section === 'dashboard'    && <Dashboard token={token} email={user.email} onGo={go} />}
         {section === 'blog'         && <ArticleManager key="blog" token={token} config={BLOG} />}
         {section === 'articles'     && <ArticleManager key="articles" token={token} config={ARTICLES} />}
-        {section === 'case-law'     && <><StorageStatus token={token} onMoved={() => setFilesKey(k => k + 1)} /><CollectionManager key={`case-law-${filesKey}`} token={token} config={CASE_LAWS} /></>}
-        {section === 'library'      && <><StorageStatus token={token} onMoved={() => setFilesKey(k => k + 1)} /><CollectionManager key={`library-${filesKey}`} token={token} config={LIBRARY} /></>}
+        {section === 'case-law'     && <CollectionManager key="case-law" token={token} config={CASE_LAWS} />}
+        {section === 'library'      && <CollectionManager key="library" token={token} config={LIBRARY} />}
         {section === 'faq'          && <CollectionManager key="faq" token={token} config={FAQS} />}
         {section === 'memberships'  && <CollectionManager key="memberships" token={token} config={MEMBERSHIPS} />}
         {section === 'case-records' && <CollectionManager key="case-records" token={token} config={CASE_RECORDS} />}

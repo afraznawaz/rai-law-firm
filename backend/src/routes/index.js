@@ -88,13 +88,11 @@ for (const [path, h] of [['/cases', crud.cases], ['/news', crud.news]]) {
 }
 cmsRoute('/caselaws', cms.caseLaws);
 
-// E-Library and file downloads (PDFs in Cloudflare R2 or Supabase Storage)
+// E-Library and named PDF downloads (files in Supabase Storage)
 cmsRoute('/library', cms.library);
 router.route('/library-download').get(limiters.views, files.libraryDownload).all(methodNotAllowed);
 router.route('/library-views').post(limiters.views, files.libraryView).all(methodNotAllowed);
 router.route('/file-download').get(files.fileDownload).all(methodNotAllowed);
-router.route('/storage-status').get(admin, files.storageStatus).all(methodNotAllowed);
-router.route('/storage-migrate').post(admin, files.storageMigrate).all(methodNotAllowed);
 
 // Contact form and admin inbox
 router.route('/contact').post(limiters.publicWrite, messages.submitContact).all(methodNotAllowed);

@@ -26,7 +26,7 @@ export interface CaseLaw {
 
 const fileName = (c: CaseLaw) => `${(c.citation || c.title).replace(/[^\w\s.-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 80) || 'judgment'}.pdf`
 // The backend answers with a short-lived link that saves the PDF under this name
-// (the file may be in Cloudflare R2 or Supabase Storage).
+// (Supabase Storage sends it as a download with ?download=<name>).
 const downloadUrl = (c: CaseLaw) => apiUrl(`/api/file-download?url=${encodeURIComponent(c.file_url)}&name=${encodeURIComponent(fileName(c))}`)
 const caseKey = (c: CaseLaw) => c.slug || String(c.id)
 

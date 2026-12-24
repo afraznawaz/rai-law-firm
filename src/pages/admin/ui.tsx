@@ -99,7 +99,7 @@ export type MediaKind = 'image' | 'pdf' | 'video' | 'image-or-pdf'
 
 const ACCEPT: Record<MediaKind, string> = { image: IMAGE_TYPES, pdf: PDF_TYPES, video: VIDEO_TYPES, 'image-or-pdf': `${IMAGE_TYPES},${PDF_TYPES}` }
 
-/** URL field with an Upload button (stores the file via /api/upload: Cloudflare R2 for PDFs, else Supabase Storage). */
+/** URL field with an Upload button (stores the file in Supabase Storage via /api/upload). */
 export function MediaInput({ value, onChange, folder, token, kind = 'image', invalid, onUploaded }: {
   value: string; onChange: (url: string) => void; folder: string; token: string; kind?: MediaKind; invalid?: boolean
   onUploaded?: (info: { url: string; type: string; name: string; size?: number }, file: File) => void | Promise<void>
