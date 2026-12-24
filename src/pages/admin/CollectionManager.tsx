@@ -21,7 +21,9 @@ export interface FieldDef {
   max?: number
   side?: boolean
   /** When a file is uploaded into this field, also set these fields. */
-  onUpload?: (info: { url: string; type: string; name: string }) => Record<string, string>
+  onUpload?: (info: { url: string; type: string; name: string; size?: number }) => Record<string, string>
+  /** Async work after an upload (e.g. a cover made from a PDF); returns fields to set. */
+  afterUpload?: (ctx: { info: { url: string; type: string; name: string; size?: number }; file: File; token: string; form: Record<string, any> }) => Promise<Record<string, any>>
 }
 
 export interface CollectionConfig {
@@ -167,7 +169,13 @@ export default function CollectionManager({ token, config }: { token: string; co
         return <><input style={st} list={`${config.folder}-${fd.name}`} value={v} maxLength={fd.max} onChange={e => set(fd.name, e.target.value)} /><datalist id={`${config.folder}-${fd.name}`}>{opts.map(o => <option key={o} value={o} />)}</datalist></>
       }
       case 'media': return <MediaInput value={v} onChange={url => set(fd.name, url)} folder={config.folder} token={token} kind={fd.media} invalid={invalid}
-        onUploaded={info => { if (fd.onUpload) setForm(f => (f ? { ...f, ...fd.onUpload!(info), [fd.name]: info.url } : f)) }} />
+        onUploaded={async (info, file) => {
+          if (fd.onUpload) setForm(f => (f ? { ...f, ...fd.onUpload!(info), [fd.name]: info.url } : f))
+          if (fd.afterUpload && form) {
+            try { const more = await fd.afterUpload({ info, file, token, form }); setForm(f => (f ? { ...f, ...more } : f)) }
+            catch (e) { setFlash({ kind: 'err', text: `Uploaded, but ${(e as Error).message || 'the extra step failed'}` }) }
+          }
+        }} />
       default: return <input style={st} value={v} maxLength={fd.max} onChange={e => set(fd.name, e.target.value)} />
     }
   }

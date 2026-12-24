@@ -1,6 +1,7 @@
 // What each CMS section edits and where it appears on the website.
 import type { ArticleManagerConfig } from './ArticleManager'
 import type { CollectionConfig } from './CollectionManager'
+import { uploadMedia } from './api'
 
 const PRACTICE_CATEGORIES = ['Tax Law', 'Cybercrime & FIA', 'Intellectual Property', 'Corporate Law', 'Civil Litigation', 'Criminal Law', 'Family Law', 'Environmental Law', 'Revenue Law', 'Constitutional Law', 'Case Law', 'General Legal Advice']
 
@@ -73,6 +74,41 @@ export const CASE_LAWS: CollectionConfig = {
   ],
   card: c => ({ title: c.title, lines: [[c.court, c.year].filter(Boolean).join(' · '), c.citation], file: c.file_url, tag: c.category }),
   noThumb: true,
+}
+
+const LIBRARY_CATEGORIES = ['Statutes & Acts', 'Codes & Rules', 'Constitutional Law', 'Taxation', 'Corporate & Commercial', 'Criminal Law', 'Civil & Procedure', 'Family Law', 'Property Law', 'Human Rights', 'Legal Research', 'E-Books']
+const fmtSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
+
+export const LIBRARY: CollectionConfig = {
+  title: 'E-Library', noun: 'book', path: '/api/library', folder: 'library',
+  publicHint: 'Shown on Explore › Knowledge › E-Library, where visitors can read the PDF online and download it',
+  defaults: { category: 'Statutes & Acts', language: 'English', featured: false, published: true },
+  extra: ['file_size'],
+  fields: [
+    { name: 'title', label: 'Title', type: 'text', required: true, max: 250, hint: 'e.g. The Income Tax Ordinance, 2001' },
+    { name: 'author', label: 'Author / issued by', type: 'text', max: 200, hint: 'e.g. Government of Pakistan, or the writer' },
+    { name: 'description', label: 'Description', type: 'textarea', max: 6000, hint: 'What the book covers and who it is useful for' },
+    {
+      name: 'file_url', label: 'Book PDF', type: 'media', media: 'pdf', required: true,
+      hint: 'Up to 50 MB. A cover is made from the first page if you have not added one.',
+      afterUpload: async ({ info, file, token, form }) => {
+        const out: Record<string, string | number> = { file_size: info.size ?? file.size }
+        const { pdfCover } = await import('./pdfCover')
+        const { cover, pages } = await pdfCover(file)
+        if (pages) out.pages = String(pages)
+        if (cover && !String(form.cover_url || '').trim()) out.cover_url = (await uploadMedia(token, cover, 'library')).url
+        return out
+      },
+    },
+    { name: 'cover_url', label: 'Cover image', type: 'media', media: 'image', hint: 'Made automatically from the PDF; upload one to replace it' },
+    { name: 'category', label: 'Category', type: 'suggest', side: true, required: true, max: 120, options: LIBRARY_CATEGORIES.map(c => ({ value: c, label: '' })) },
+    { name: 'publisher', label: 'Publisher', type: 'text', side: true, max: 200 },
+    { name: 'year', label: 'Year', type: 'text', side: true, max: 4, hint: 'e.g. 2024' },
+    { name: 'language', label: 'Language', type: 'suggest', side: true, max: 60, options: ['English', 'Urdu', 'English & Urdu'].map(c => ({ value: c, label: '' })) },
+    { name: 'pages', label: 'Pages', type: 'text', side: true, max: 6, hint: 'Filled in from the PDF' },
+    { name: 'featured', label: 'Featured', type: 'select', side: true, required: true, options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes, show it first' }] },
+  ],
+  card: b => ({ title: b.title, lines: [[b.author, b.category].filter(Boolean).join(' · '), [b.pages ? `${b.pages} pages` : '', b.file_size ? fmtSize(b.file_size) : '', `${b.views || 0} views`, `${b.downloads || 0} downloads`].filter(Boolean).join(' · ')], image: b.cover_url, file: b.file_url, tag: b.featured ? 'Featured' : b.category }),
 }
 
 export const CERTIFICATES: CollectionConfig = {

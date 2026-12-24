@@ -37,6 +37,7 @@ const TILES: { key: string; section: string; label: string; extra?: [keyof Stat,
   { key: 'blog', section: 'blog', label: 'Blog posts', extra: ['published', 'published'] },
   { key: 'articles', section: 'articles', label: 'Legal articles', extra: ['published', 'published'] },
   { key: 'caseLaws', section: 'case-law', label: 'Case law', extra: ['published', 'published'] },
+  { key: 'library', section: 'library', label: 'E-Library books', extra: ['published', 'published'] },
   { key: 'messages', section: 'messages', label: 'Messages', extra: ['unread', 'unread'] },
   { key: 'lawyerProfiles', section: 'directory', label: 'Lawyer Directory', extra: ['pending', 'awaiting approval'] },
   { key: 'reviews', section: 'reviews', label: 'Client reviews', extra: ['pending', 'to approve'] },
@@ -312,5 +313,48 @@ export function ReviewSubmissions({ token, onApproved }: { token: string; onAppr
       ))}
       {del && <ConfirmDelete name={`${del.name}'s review`} busy={busy === del.id} onCancel={() => setDel(null)} onConfirm={reject} text="Rejecting deletes this review. It was never shown on the website. This cannot be undone." />}
     </section>
+  )
+}
+
+// ─── File storage (Case Law and E-Library) ───────────────────────────────────
+type Storage = { r2: boolean; publicUrl: string | null; onSupabase: number }
+export function StorageStatus({ token, onMoved }: { token: string; onMoved?: () => void }) {
+  const { data, loading, error, reload } = useAdminData<Storage | null>(token, '/api/storage-status', null)
+  const [moving, setMoving] = useState(false)
+  const [flash, setFlash] = useState<Flash>(null)
+
+  // The server moves 15 files per call; keep calling until none are left.
+  const move = async () => {
+    setMoving(true); setFlash(null)
+    let total = 0
+    try {
+      for (let i = 0; i < 100; i++) {
+        const r = await adminFetch<{ moved: number; failed: { id: number; error: string }[]; remaining: number }>(token, '/api/storage-migrate', { method: 'POST', body: {} })
+        total += r.moved
+        if (r.remaining === 0 || r.moved === 0) {
+          setFlash(r.failed.length
+            ? { kind: 'err', text: `Moved ${total} file${total === 1 ? '' : 's'}. ${r.failed.length} could not be moved: ${r.failed[0].error}` }
+            : { kind: 'ok', text: `Moved ${total} file${total === 1 ? '' : 's'} to Cloudflare R2.` })
+          break
+        }
+      }
+    } catch (e) { setFlash({ kind: 'err', text: (e as Error).message }) }
+    setMoving(false); reload(); onMoved?.()
+  }
+
+  if (loading || error || !data) return null
+  if (data.r2 && data.onSupabase === 0 && !flash) return null
+  return (
+    <div className="cms-storage" role="status">
+      <Notice flash={flash} onClose={() => setFlash(null)} />
+      {!data.r2 ? (
+        <p><strong>Cloudflare R2 is not connected yet.</strong> New PDFs are saved in Supabase Storage for now and can be moved to R2 later with one click.</p>
+      ) : data.onSupabase > 0 && (
+        <div className="cms-storage__row">
+          <p><strong>{data.onSupabase} file{data.onSupabase === 1 ? ' is' : 's are'} still in Supabase Storage.</strong> Move {data.onSupabase === 1 ? 'it' : 'them'} to Cloudflare R2 for free downloads. The website links update automatically.</p>
+          <Button variant="primary" disabled={moving} icon={moving ? <Loader2 className="rbtn-spin" /> : undefined} onClick={move}>{moving ? 'Moving...' : 'Move to Cloudflare R2'}</Button>
+        </div>
+      )}
+    </div>
   )
 }

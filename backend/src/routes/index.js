@@ -15,6 +15,7 @@ import * as lawyers from '../controllers/lawyers.controller.js';
 import * as chat from '../controllers/chat.controller.js';
 import * as settings from '../controllers/settings.controller.js';
 import * as system from '../controllers/system.controller.js';
+import * as files from '../controllers/files.controller.js';
 
 const auth = requireUser();   // any signed-in user (lawyer dashboard)
 const admin = requireAdmin(); // ADMIN_EMAILS only
@@ -23,7 +24,7 @@ const adminWhen = (pred) => (req, res, next) => (pred(req) ? admin(req, res, nex
 // ?admin=… asks for unpublished/draft content, so it needs an admin token.
 const adminQuery = adminWhen((req) => !!req.query.admin);
 
-const uploadParser = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.uploadMaxMb * 1024 * 1024, files: 5 } });
+const uploadParser = multer({ storage: multer.memoryStorage(), limits: { fileSize: Math.max(env.uploadMaxMb, env.pdfMaxMb) * 1024 * 1024, files: 5 } });
 
 const router = Router();
 
@@ -86,6 +87,14 @@ for (const [path, h] of [['/cases', crud.cases], ['/news', crud.news]]) {
     .all(methodNotAllowed);
 }
 cmsRoute('/caselaws', cms.caseLaws);
+
+// E-Library and file downloads (PDFs in Cloudflare R2 or Supabase Storage)
+cmsRoute('/library', cms.library);
+router.route('/library-download').get(limiters.views, files.libraryDownload).all(methodNotAllowed);
+router.route('/library-views').post(limiters.views, files.libraryView).all(methodNotAllowed);
+router.route('/file-download').get(files.fileDownload).all(methodNotAllowed);
+router.route('/storage-status').get(admin, files.storageStatus).all(methodNotAllowed);
+router.route('/storage-migrate').post(admin, files.storageMigrate).all(methodNotAllowed);
 
 // Contact form and admin inbox
 router.route('/contact').post(limiters.publicWrite, messages.submitContact).all(methodNotAllowed);

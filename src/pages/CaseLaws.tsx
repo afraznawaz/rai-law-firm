@@ -25,8 +25,9 @@ export interface CaseLaw {
 }
 
 const fileName = (c: CaseLaw) => `${(c.citation || c.title).replace(/[^\w\s.-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 80) || 'judgment'}.pdf`
-// Supabase Storage sends the file as a download when ?download=<name> is set.
-const downloadUrl = (c: CaseLaw) => `${c.file_url}${c.file_url.includes('?') ? '&' : '?'}download=${encodeURIComponent(fileName(c))}`
+// The backend answers with a short-lived link that saves the PDF under this name
+// (the file may be in Cloudflare R2 or Supabase Storage).
+const downloadUrl = (c: CaseLaw) => apiUrl(`/api/file-download?url=${encodeURIComponent(c.file_url)}&name=${encodeURIComponent(fileName(c))}`)
 const caseKey = (c: CaseLaw) => c.slug || String(c.id)
 
 // Phones and tablets don't show PDFs inside a page reliably: open them instead.
