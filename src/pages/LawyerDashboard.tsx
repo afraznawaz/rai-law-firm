@@ -1,3 +1,4 @@
+import { WhatsAppIcon } from '../components/SocialIcons'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
@@ -491,7 +492,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
                         <p className="ld-lead-card__msg">{lead.message}</p>
                         <div className="ld-lead-card__actions">
                           <Button variant="outline" icon={<Phone />} href={`tel:${lead.phone}`}>{lead.phone}</Button>
-                          {lead.phone && <Button variant="whatsapp" icon={<MessageCircle />} href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank">WhatsApp</Button>}
+                          {lead.phone && <Button variant="whatsapp" icon={<WhatsAppIcon />} href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank">WhatsApp</Button>}
                           {lead.email && <Button variant="outline" icon={<Mail />} href={`mailto:${lead.email}`}>Email</Button>}
                         </div>
                       </div>

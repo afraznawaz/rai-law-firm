@@ -1,3 +1,4 @@
+import { WhatsAppIcon } from '../components/SocialIcons'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect, useRef } from 'react'
 import { useLiveVersion } from '../lib/live'
@@ -149,7 +150,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
             <p>Contact Rai & Associates for a free consultation today.</p>
             <div className="blog-post-cta__btns">
               <Button variant="primary" icon={<Phone />} href="tel:+923044840937">Call: +92 304 484 0937</Button>
-              <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
+              <Button variant="whatsapp" icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
             </div>
           </div>
 

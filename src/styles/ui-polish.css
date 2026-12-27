@@ -226,39 +226,76 @@ li.ra-icon-text { display: flex; }
 /* "View all" call to action under a section grid */
 .ra-section__cta { display: flex; justify-content: center; margin-top: 40px; }
 
-/* ===== Legal team: one profile per row, photo column matches the text height ===== */
-#team .ra-expert-duo { grid-template-columns: 1fr; gap: 32px; max-width: 1120px; margin: 0 auto; }
-#team .ra-expert-solo {
-  grid-template-columns: 340px minmax(0, 1fr); gap: 48px; align-items: stretch;
-  max-width: none; padding: 32px;
-  background: rgba(255,255,255,0.03); border: 1px solid rgba(201,168,76,0.18); border-radius: 20px;
+/* ===== Legal team: same card and same 4:5 portrait for every lawyer ===== */
+.ra-team { display: grid; gap: 28px; max-width: 1120px; margin: 0 auto; }
+.ra-lawyer {
+  display: grid; column-gap: 44px; row-gap: 18px; padding: 32px;
+  grid-template-columns: 368px minmax(0, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: "photo info" "actions info";
+  background: rgba(255,255,255,0.035);
+  border: 1px solid rgba(201,168,76,0.22); border-radius: 18px;
+  box-shadow: 0 18px 44px -24px rgba(0,0,0,0.6);
 }
-#team .ra-expert-solo:nth-child(even) { grid-template-columns: minmax(0, 1fr) 340px; }
-#team .ra-expert-solo:nth-child(even) .ra-expert-solo__photo-wrap { order: 2; }
-#team .ra-expert-solo__photo-wrap { display: flex; }
-#team .ra-expert-solo__photo-bg { height: auto; min-height: 460px; flex: 1; }
-#team .ra-expert-solo__info { display: flex; flex-direction: column; justify-content: center; }
-#team .ra-expert-solo__reg { display: none; } /* same fact is listed in the highlights below */
-#team .ra-expert-solo__bio { text-align: left; hyphens: manual; line-height: 1.75; margin-bottom: 12px; }
-#team .ra-expert-solo__tags { margin: 12px 0 18px; }
-#team .ra-expert-solo__achievements { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0 22px; }
-#team .ra-expert-solo__actions { flex-direction: row; flex-wrap: wrap; gap: 12px; }
-@media (max-width: 1024px) {
-  #team .ra-expert-solo,
-  #team .ra-expert-solo:nth-child(even) { grid-template-columns: 1fr; gap: 28px; padding: 24px; }
-  #team .ra-expert-solo:nth-child(even) .ra-expert-solo__photo-wrap { order: 0; }
-  #team .ra-expert-solo__photo-wrap { max-width: 360px; width: 100%; margin: 0 auto; }
-  #team .ra-expert-solo__photo-bg { min-height: 420px !important; height: 420px !important; }
+.ra-lawyer__photo {
+  grid-area: photo; display: block; width: 100%; height: auto; aspect-ratio: 4 / 5;
+  object-fit: cover; object-position: center top;
+  border-radius: 12px; border: 1px solid rgba(201,168,76,0.4); background: #38393c;
 }
-@media (max-width: 640px) {
-  #team .ra-expert-solo,
-  #team .ra-expert-solo:nth-child(even) { padding: 18px; }
-  #team .ra-expert-solo__achievements { grid-template-columns: 1fr; }
-  #team .ra-expert-solo__photo-bg { min-height: 360px !important; height: 360px !important; }
-  #team .ra-expert-solo__actions .rbtn { flex: 1 1 140px; }
+.ra-lawyer__info { grid-area: info; align-self: center; min-width: 0; }
+.ra-lawyer__actions { grid-area: actions; display: flex; gap: 12px; }
+.ra-lawyer__actions .rbtn { flex: 1 1 0; min-width: 0; padding: 0 14px; }
+.ra-lawyer__position {
+  color: var(--gold-light); font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px;
 }
-#team .ra-expert-solo__badge { align-self: flex-start; width: auto; }
-@media (max-width: 1024px) { #team .ra-expert-solo__badge { align-self: center; } }
+.ra-lawyer__name { font-family: var(--font-serif); font-size: 2.1rem; font-weight: 800; line-height: 1.2; color: #fff; margin-bottom: 8px; }
+.ra-lawyer__role { color: rgba(255,255,255,0.78); font-size: 0.98rem; line-height: 1.5; }
+.ra-lawyer__role strong { color: #fff; font-weight: 700; }
+.ra-lawyer__tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; padding: 18px 0 0; border-top: 1px solid rgba(201,168,76,0.22); }
+.ra-lawyer__tags li { padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; color: var(--gold-light); background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.28); }
+.ra-lawyer__bio { color: rgba(255,255,255,0.78); font-size: 0.95rem; line-height: 1.7; margin-bottom: 12px; }
+.ra-lawyer__facts { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid rgba(201,168,76,0.22); }
+.ra-lawyer__facts li { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; line-height: 1.4; color: rgba(255,255,255,0.88); }
+.ra-lawyer__facts svg { flex-shrink: 0; color: var(--gold); }
+@media (max-width: 1080px) {
+  .ra-lawyer { grid-template-columns: 300px minmax(0, 1fr); column-gap: 32px; padding: 26px; }
+  .ra-lawyer__info { align-self: start; }
+  .ra-lawyer__facts { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .ra-lawyer {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: none;
+    grid-template-areas: "photo" "info" "actions"; row-gap: 22px; padding: 18px;
+  }
+  .ra-lawyer__photo { max-width: 420px; margin: 0 auto; }
+  .ra-lawyer__name { font-size: 1.65rem; }
+}
+
+/* ===== WhatsApp floating button: pairs with the "Ask RAI AI" button opposite ===== */
+.ra-wa-chat {
+  position: fixed; left: 24px; bottom: 24px; z-index: 9000;
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 22px 0 7px; box-sizing: border-box;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+  background: #0e8345; color: #fff; text-decoration: none;
+  font-family: var(--font-sans); font-size: 0.9rem; font-weight: 700; letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px -6px rgba(0,0,0,0.45);
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ra-wa-chat:hover { background: #0b6e3a; transform: translateY(-2px); box-shadow: 0 12px 28px -6px rgba(0,0,0,0.5); }
+.ra-wa-chat:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #0d3d1e; }
+.ra-wa-chat__icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #0e8345;
+}
+.ra-wa-chat__label { white-space: nowrap; }
+@media (max-width: 768px) {
+  .ra-wa-chat { left: 16px; width: 52px; height: 52px; padding: 0; justify-content: center; }
+  .ra-wa-chat__icon { width: auto; height: auto; background: none; color: #fff; }
+  .ra-wa-chat__icon svg { width: 28px; height: 28px; }
+  .ra-wa-chat__label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ra-wa-chat { transition: none; } .ra-wa-chat:hover { transform: none; } }
 
 /* ===== Back buttons: one style, one place (top-left, lined up with the page content) ===== */
 .ra-back {

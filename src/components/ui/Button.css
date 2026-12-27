@@ -108,11 +108,11 @@
 .rbtn--outline-light:hover:not(:disabled) { --rbtn-bg: rgba(201, 168, 76, 0.18); --rbtn-fg: #e8c96a; }
 
 .rbtn--whatsapp {
-  --rbtn-bg: #25d366;
+  --rbtn-bg: #0e8345; /* deep enough for white text (WCAG AA) */
   --rbtn-fg: #ffffff;
-  --rbtn-shadow: rgba(37, 211, 102, 0.45);
+  --rbtn-shadow: rgba(14, 131, 69, 0.5);
 }
-.rbtn--whatsapp:hover:not(:disabled) { --rbtn-bg: #1ebe5d; }
+.rbtn--whatsapp:hover:not(:disabled) { --rbtn-bg: #0b6e3a; }
 
 .rbtn--danger {
   --rbtn-bg: #fff5f5;
