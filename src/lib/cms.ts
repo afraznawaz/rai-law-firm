@@ -140,12 +140,47 @@ export function sanitizeHtml(html: string): string {
   return DOMPurify.sanitize(out.innerHTML, { ADD_TAGS: ['iframe'], ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'target', 'loading'] })
 }
 
+/**
+ * HTML for a library description or case summary. These are plain text fields in
+ * the admin; "## heading", "- item", **bold** and [text](link) are formatted.
+ */
+export function noteHtml(text: string | null | undefined): string {
+  const inline = (s: string) => escapeHtml(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g, '<a href="$2">$1</a>')
+  const out: string[] = []
+  let para: string[] = [], items: string[] = []
+  const flush = () => {
+    if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`)
+    if (items.length) out.push(`<ul>${items.map(i => `<li>${inline(i)}</li>`).join('')}</ul>`)
+    para = []; items = []
+  }
+  for (const raw of (text || '').split('\n')) {
+    const line = raw.trim()
+    if (!line) flush()
+    else if (line.startsWith('## ')) { flush(); out.push(`<h3>${inline(line.slice(3))}</h3>`) }
+    else if (line.startsWith('- ')) { if (para.length) flush(); items.push(line.slice(2)) }
+    else { if (items.length) flush(); para.push(line) }
+  }
+  flush()
+  return sanitizeHtml(out.join(''))
+}
+
+/** The first paragraph of such a text without formatting, for cards and meta descriptions. */
+export function noteExcerpt(text: string | null | undefined, max = 160): string {
+  const first = (text || '').split(/\n{2,}/).find(p => p.trim() && !p.trim().startsWith('## ')) || ''
+  const plain = first.replace(/^- /gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim()
+  return plain.length > max ? `${plain.slice(0, max).replace(/\s+\S*$/, '')}…` : plain
+}
+
 /** HTML for an article body, whatever format it was saved in. */
 export function articleHtml(a: Pick<ArticleRecord, 'content' | 'content_format'>) {
   return a.content_format === 'html' ? sanitizeHtml(a.content || '') : legacyTextToHtml(a.content || '')
 }
 
 // ── SEO: title, description, Open Graph and JSON-LD for an article page ─────
+export const SITE_ORIGIN = 'https://raiandassociates.com.pk'
+
 interface SeoInput { title: string; description?: string | null; keywords?: string | null; image?: string | null; url?: string; type?: 'article' | 'website'; publishedAt?: string | null; author?: string | null }
 
 function setMeta(attr: 'name' | 'property', key: string, value: string | null | undefined, restore: (() => void)[]) {
@@ -176,16 +211,20 @@ export function useSeo(seo: SeoInput | null) {
     setMeta('name', 'twitter:card', seo.image ? 'summary_large_image' : 'summary', restore)
     setMeta('name', 'twitter:title', seo.title, restore)
     setMeta('name', 'twitter:description', seo.description, restore)
+    // The address search engines should list for this page.
+    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    const prevCanonical = canonical?.getAttribute('href')
+    canonical?.setAttribute('href', `${SITE_ORIGIN}${new URL(seo.url || window.location.href, window.location.origin).pathname}`)
     const ld = document.createElement('script')
     ld.type = 'application/ld+json'
     ld.textContent = JSON.stringify({
-      '@context': 'https://schema.org', '@type': 'Article', headline: seo.title, description: seo.description || undefined,
+      '@context': 'https://schema.org', '@type': seo.type === 'website' ? 'WebPage' : 'Article', headline: seo.title, description: seo.description || undefined,
       image: abs(seo.image) || undefined, datePublished: seo.publishedAt || undefined,
-      author: seo.author ? { '@type': 'Person', name: seo.author } : undefined,
+      author: seo.author ? { '@type': /&|associates/i.test(seo.author) ? 'Organization' : 'Person', name: seo.author } : undefined,
       mainEntityOfPage: seo.url || window.location.href,
     })
     document.head.appendChild(ld)
-    return () => { document.title = prevTitle; restore.forEach(fn => fn()); ld.remove() }
+    return () => { document.title = prevTitle; restore.forEach(fn => fn()); if (prevCanonical) canonical?.setAttribute('href', prevCanonical); ld.remove() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 }

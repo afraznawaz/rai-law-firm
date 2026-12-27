@@ -2,7 +2,13 @@ import crypto from 'node:crypto';
 import supabase from '../config/supabase.js';
 import { env } from '../config/env.js';
 
-// ── /api/sitemap (was api/sitemap.js) ───────────────────────────────────────
+// ── /api/sitemap (the website serves it as /sitemap.xml, see vercel.json) ───
+// Service pages of the website (the keys in src/pages/ServiceDetail.tsx).
+const SERVICE_PAGES = [
+  'tax-law', 'civil-litigation', 'corporate-law', 'property-law', 'family-law', 'criminal-defense',
+  'contract-drafting', 'constitutional-law', 'intellectual-property', 'cybercrime-fia', 'environmental-law', 'revenue-law',
+];
+
 export async function sitemap(req, res) {
   const now = new Date().toISOString();
   const { data: posts } = await supabase.from('blog_posts').select('slug, updated_at').eq('published', true).lte('published_at', now).order('updated_at', { ascending: false });
@@ -13,12 +19,8 @@ export async function sitemap(req, res) {
   const today = new Date().toISOString().split('T')[0];
   const staticPages = [
     { url: '/', priority: '1.0', changefreq: 'weekly' },
-    { url: '/#about', priority: '0.8', changefreq: 'monthly' },
-    { url: '/#services', priority: '0.9', changefreq: 'monthly' },
-    { url: '/#expert', priority: '0.8', changefreq: 'monthly' },
-    { url: '/#blog', priority: '0.9', changefreq: 'daily' },
-    { url: '/#reviews', priority: '0.7', changefreq: 'weekly' },
-    { url: '/#contact', priority: '0.8', changefreq: 'monthly' },
+    ...SERVICE_PAGES.map((key) => ({ url: `/services/${key}`, priority: '0.9', changefreq: 'monthly' })),
+    { url: '/articles', priority: '0.8', changefreq: 'weekly' },
     { url: '/case-law', priority: '0.8', changefreq: 'weekly' },
     { url: '/e-library', priority: '0.8', changefreq: 'weekly' },
   ];

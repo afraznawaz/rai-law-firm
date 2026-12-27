@@ -183,7 +183,8 @@ function AppRoutes() {
 
   const [showNews, setShowNews] = useState(false)
   const [showCerts, setShowCerts] = useState(false)
-  const [showBlogArticles, setShowBlogArticles] = useState(() => !!pathSlug('articles'))
+  const onArticlesPath = () => /^\/articles(\/|$)/.test(window.location.pathname)
+  const [showBlogArticles, setShowBlogArticles] = useState(onArticlesPath)
   const [articleSlug, setArticleSlug] = useState<string | null>(() => pathSlug('articles'))
   const onCaseLawPath = () => /^\/case-law(\/|$)/.test(window.location.pathname)
   const [showCaseLaw, setShowCaseLaw] = useState(onCaseLawPath)
@@ -241,6 +242,16 @@ function AppRoutes() {
     setOpenPost(slug)
     window.scrollTo(0, 0)
   }
+  // Each practice area has its own address: /services/<key>
+  const [activeServicePage, setActiveServicePage] = useState<string | null>(() => pathSlug('services'))
+  const openServicePage = (key: string) => {
+    window.history.pushState({}, '', `/services/${key}`)
+    setActiveServicePage(key)
+  }
+  const closeServicePage = () => {
+    window.history.pushState({}, '', '/')
+    setActiveServicePage(null)
+  }
   const closeBlogPost = () => {
     window.history.pushState({}, '', '/')
     setOpenPost(null)
@@ -252,14 +263,15 @@ function AppRoutes() {
     const onPop = () => {
       const blog = pathSlug('blog'), article = pathSlug('articles')
       setOpenPost(blog)
+      setActiveServicePage(pathSlug('services'))
       setShowCaseLaw(onCaseLawPath())
       setShowLibrary(onLibraryPath())
       if (article) { setArticleSlug(article); setShowBlogArticles(true) }
-      else if (articleSlug) { setArticleSlug(null); setShowBlogArticles(false) }
+      else { setArticleSlug(null); setShowBlogArticles(onArticlesPath()) }
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [articleSlug])
+  }, [])
 
   const [blogFilter, setBlogFilter] = useState('All')
   const [reviews, setReviews] = useState<any[]>([])
@@ -273,7 +285,6 @@ function AppRoutes() {
   const [portals, setPortals] = useState<{ id: number; name: string; full_name: string | null; url: string; description: string | null; color: string }[] | null>(null)
   const [extrasError, setExtrasError] = useState(false)
   const [openService, setOpenService] = useState<number | null>(null)
-  const [activeServicePage, setActiveServicePage] = useState<string | null>(null)
 
   // Content managed in /admin; each list is read again as soon as the admin changes it.
   const liveBlog = useLiveVersion('blog')
@@ -325,7 +336,7 @@ function AppRoutes() {
     setShowNews(false); setOpenNews(false); setShowCerts(false); setOpenCerts(false)
     setShowBlogArticles(false); setArticleSlug(null); setShowCaseLaw(false); setShowLibrary(false); setShowLawyerList(false); setShowLawyerLogin(false); setShowLawyerRegister(false)
     setActiveServicePage(null); setOpenPost(null); setSubPage(null)
-    if (onCaseLawPath() || onLibraryPath()) window.history.replaceState({}, '', '/')
+    if (onCaseLawPath() || onLibraryPath() || onArticlesPath() || pathSlug('services')) window.history.replaceState({}, '', '/')
   }
   const openPage = (key: PageKey) => {
     setMenuOpen(false)
@@ -335,7 +346,7 @@ function AppRoutes() {
     if (key in SUB_PAGES) { setSubPage(key as SubPageKey); window.scrollTo({ top: 0 }); return }
     if (key === 'news') setOpenNews(true)
     if (key === 'certificates') setOpenCerts(true)
-    if (key === 'articles') setShowBlogArticles(true)
+    if (key === 'articles') { setShowBlogArticles(true); window.history.pushState({}, '', '/articles') }
     if (key === 'case-law') { setShowCaseLaw(true); window.history.pushState({}, '', '/case-law') }
     if (key === 'e-library') { setShowLibrary(true); window.history.pushState({}, '', '/e-library') }
     if (key === 'directory') setShowLawyerList(true)
@@ -506,7 +517,7 @@ function AppRoutes() {
     <div className="ra-page-shell">
       {siteNav}
       <main>
-        <BlogArticles key={articleSlug || 'list'} initialSlug={articleSlug} onBack={() => { setShowBlogArticles(false); setArticleSlug(null) }} />
+        <BlogArticles key={articleSlug || 'list'} initialSlug={articleSlug} onBack={() => { setShowBlogArticles(false); setArticleSlug(null); window.history.pushState({}, '', '/') }} />
       </main>
     </div>
   )
@@ -831,7 +842,7 @@ function AppRoutes() {
                     <p className="ra-service-card__desc ra-service-card__desc--expanded">{s.desc}</p>
                   )}
                   <div className="ra-service-card__footer">
-                    <Button variant="secondary" onClick={e => { e.stopPropagation(); setActiveServicePage(serviceKeys[i]) }}>View Details</Button>
+                    <Button variant="secondary" onClick={e => { e.stopPropagation(); openServicePage(serviceKeys[i]) }}>View Details</Button>
                     <Button variant="outline" iconRight={<ArrowRight />} onClick={e => { e.stopPropagation(); scrollTo('contact') }}>Enquire</Button>
                   </div>
                 </div>
@@ -1344,8 +1355,8 @@ function AppRoutes() {
           <Suspense fallback={<PageFallback />}>
             <ServiceDetail
               serviceKey={activeServicePage}
-              onBack={() => setActiveServicePage(null)}
-              onContact={() => { setActiveServicePage(null); setTimeout(() => scrollTo('contact'), 100) }}
+              onBack={closeServicePage}
+              onContact={() => { closeServicePage(); setTimeout(() => scrollTo('contact'), 100) }}
             />
           </Suspense>
         </div>

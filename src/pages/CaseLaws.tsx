@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Download, ExternalLink, FileText, Gavel, Search, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 import { useLiveVersion } from '../lib/live'
+import { noteExcerpt, noteHtml, useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import '../styles/caselaw.css'
@@ -20,14 +21,14 @@ export interface CaseLaw {
   judges: string | null
   decision_date: string | null
   summary: string | null
-  file_url: string
+  file_url: string | null
   created_at: string
 }
 
 const fileName = (c: CaseLaw) => `${(c.citation || c.title).replace(/[^\w\s.-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 80) || 'judgment'}.pdf`
 // The backend answers with a short-lived link that saves the PDF under this name
 // (Supabase Storage sends it as a download with ?download=<name>).
-const downloadUrl = (c: CaseLaw) => apiUrl(`/api/file-download?url=${encodeURIComponent(c.file_url)}&name=${encodeURIComponent(fileName(c))}`)
+const downloadUrl = (c: CaseLaw) => apiUrl(`/api/file-download?url=${encodeURIComponent(c.file_url || '')}&name=${encodeURIComponent(fileName(c))}`)
 const caseKey = (c: CaseLaw) => c.slug || String(c.id)
 
 // Phones and tablets don't show PDFs inside a page reliably: open them instead.
@@ -80,12 +81,9 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
 
   const current = openKey ? items.find(i => caseKey(i) === openKey) : null
 
-  useEffect(() => {
-    const prev = document.title
-    if (current) document.title = `${current.title}${current.citation ? ` (${current.citation})` : ''} | Case Law | RAI & Associates`
-    else document.title = 'Case Law & Judgments | RAI & Associates'
-    return () => { document.title = prev }
-  }, [current])
+  useSeo(current
+    ? { title: `${current.title}${current.citation ? ` (${current.citation})` : ''}`, description: noteExcerpt(current.summary, 300), url: `/case-law/${caseKey(current)}`, author: 'Rai & Associates' }
+    : { title: 'Case Law & Judgments', description: "Summaries of leading judgments from Pakistan's courts and tribunals: the facts, the legal question and the decision.", url: '/case-law', type: 'website' })
 
   return (
     <div className="cert-page">
@@ -96,7 +94,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
             <div className="ra-section__label">Knowledge</div>
             <h1 className="cert-header__title">Case Law</h1>
             <div className="ra-divider ra-divider--center" />
-            <p className="cert-header__sub">Judgments and reported decisions from Pakistan's courts and tribunals. Read them online or download the PDF.</p>
+            <p className="cert-header__sub">Leading judgments from Pakistan's courts and tribunals: the facts, the legal question and the decision, with the full judgment where available.</p>
           </div>
         </div>
       </div>
@@ -123,7 +121,10 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
                 {current.parties && <div><dt>Parties</dt><dd>{current.parties}</dd></div>}
                 {current.judges && <div><dt>Judges</dt><dd>{current.judges}</dd></div>}
               </dl>
-              {current.summary && <div className="cl-detail__summary">{current.summary.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>}
+              {current.summary && <div className="cl-detail__summary cms-content" dangerouslySetInnerHTML={{ __html: noteHtml(current.summary) }} />}
+              {!current.file_url ? (
+                <p className="cl-viewer-note"><FileText size={16} aria-hidden="true" /> This is our own summary for general information. Read the reported judgment before you rely on it.</p>
+              ) : (<>
               <div className="cl-actions">
                 <Button variant="primary" icon={<Download />} href={downloadUrl(current)}>Download PDF</Button>
                 <Button variant="outline" icon={<ExternalLink />} href={current.file_url} target="_blank" rel="noopener noreferrer">Open in new tab</Button>
@@ -133,6 +134,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
               ) : (
                 <p className="cl-viewer-note"><FileText size={16} aria-hidden="true" /> Tap "Open in new tab" to read the judgment, or download it to keep a copy.</p>
               )}
+              </>)}
             </article>
           ) : !openKey && (
             <>
@@ -176,10 +178,10 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
                         <h3 className="cl-card__title"><a href={`/case-law/${caseKey(c)}`} onClick={e => { e.preventDefault(); open(c) }}>{c.title}</a></h3>
                         {c.citation && <div className="cl-card__citation">{c.citation}</div>}
                         {c.court && <div className="cl-card__court"><Gavel size={14} aria-hidden="true" /> {c.court}</div>}
-                        {c.summary && <p className="cl-card__summary">{c.summary.length > 160 ? `${c.summary.slice(0, 160).trim()}…` : c.summary}</p>}
+                        {c.summary && <p className="cl-card__summary">{noteExcerpt(c.summary)}</p>}
                         <div className="cl-card__actions">
                           <Button variant="secondary" icon={<FileText />} onClick={() => open(c)}>Read</Button>
-                          <Button variant="outline" icon={<Download />} href={downloadUrl(c)} aria-label={`Download PDF: ${c.title}`}>PDF</Button>
+                          {c.file_url && <Button variant="outline" icon={<Download />} href={downloadUrl(c)} aria-label={`Download PDF: ${c.title}`}>PDF</Button>}
                         </div>
                       </div>
                     ))}
