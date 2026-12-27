@@ -6,6 +6,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://backend-production-f2ce3a6c.up.railway.app/api/sitemap"
+    },
+    {
+      "source": "/api/sitemap",
+      "destination": "https://backend-production-f2ce3a6c.up.railway.app/api/sitemap"
+    },
+    {
       "source": "/((?!api/|assets/|\\.well-known/)(?!.*\\.[A-Za-z0-9]+$).*)",
       "destination": "/index.html"
     }

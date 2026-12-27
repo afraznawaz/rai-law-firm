@@ -72,11 +72,18 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
     if (live) loadList(true)
   }, [live])
 
-  useSeo(articleSeo(selected, selected ? `/articles/${selected.slug}` : '/'))
+  useSeo(selected ? articleSeo(selected, `/articles/${selected.slug}`) : { title: 'Legal Articles', description: 'Detailed articles on tax, criminal, civil, family, property, corporate and constitutional law in Pakistan.', url: '/articles', type: 'website' })
+
+  // Browser back from an article opened in this list
+  useEffect(() => {
+    const onPop = () => { if (/^\/articles\/?$/.test(window.location.pathname)) { setSelected(null); setNotFound(false) } }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   const closeArticle = () => {
     setSelected(null); setNotFound(false)
-    if (window.location.pathname.startsWith('/articles/')) window.history.pushState({}, '', '/')
+    if (window.location.pathname.startsWith('/articles/')) window.history.pushState({}, '', '/articles')
   }
 
   async function openArticle(article: Article) {
@@ -119,7 +126,7 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
     return (
       <div className="ba-detail">
         <BackButton onClick={closeArticle} underNav>Back to Articles</BackButton>
-        <div className="ba-detail__wrap">
+        <div className={`ba-detail__wrap${selected.cover_image ? '' : ' ba-detail__wrap--plain'}`}>
           {selected.cover_image && <div className="ba-detail__img"><img src={selected.cover_image} alt={selected.title} onError={e => (e.target as HTMLImageElement).style.display = 'none'} /></div>}
           <div className="ba-detail__cat">{selected.category}</div>
           <h1 className="ba-detail__title">{selected.title}</h1>

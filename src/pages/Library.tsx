@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, BookOpen, Download, ExternalLink, Eye, FileText, Library as LibraryIcon, Search, Star, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 import { useLiveVersion } from '../lib/live'
+import { SITE_ORIGIN, noteExcerpt, noteHtml, useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import '../styles/caselaw.css' // shared search bar, tags, actions and PDF viewer
@@ -31,6 +32,11 @@ export interface Book {
 
 const PAGE = 24
 const bookKey = (b: Book) => b.slug || String(b.id)
+// Our own PDF guides are part of this website (public/guides): use the address the visitor is on.
+const pdfUrl = (b: Book) => (b.file_url.startsWith(`${SITE_ORIGIN}/`) ? b.file_url.slice(SITE_ORIGIN.length) : b.file_url)
+// Some Acts link to the official government website, which has the current text, and have no PDF here.
+const hasPdf = (b: Book) => b.file_url.includes('/storage/v1/object/public/') || b.file_url.startsWith(`${SITE_ORIGIN}/`)
+const sourceName = (b: Book) => { try { return new URL(b.file_url).hostname.replace(/^www\./, '') } catch { return 'the official website' } }
 const downloadUrl = (b: Book) => apiUrl(`/api/library-download?id=${b.id}`)
 const fmtSize = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 const fmtCount = (n: number | null) => { const v = n || 0; return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : String(v) }
@@ -117,15 +123,13 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
       .catch(() => {})
   }, [current])
 
-  useEffect(() => {
-    const prev = document.title
-    document.title = current ? `${current.title} | E-Library | RAI & Associates` : 'E-Library: Law Books & Statutes | RAI & Associates'
-    return () => { document.title = prev }
-  }, [current])
+  useSeo(current
+    ? { title: current.title, description: noteExcerpt(current.description, 300), url: `/e-library/${bookKey(current)}`, image: current.cover_url }
+    : { title: 'E-Library: Acts, Rules & Free Legal Guides', description: "Plain-language guides to Pakistan's main Acts and rules, with key sections, official text and free PDF guides.", url: '/e-library', type: 'website' })
 
   const startReading = (b: Book) => {
     if (canEmbedPdf()) { setReading(true); setTimeout(() => document.getElementById('lib-reader')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
-    else window.open(b.file_url, '_blank', 'noopener')
+    else window.open(pdfUrl(b), '_blank', 'noopener')
   }
 
   return (
@@ -137,7 +141,7 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
             <div className="ra-section__label">Knowledge</div>
             <h1 className="cert-header__title">E-Library</h1>
             <div className="ra-divider ra-divider--center" />
-            <p className="cert-header__sub">Statutes, rules, legal books and research papers. Read them online or download the PDF, free.</p>
+            <p className="cert-header__sub">Pakistan's main Acts and rules explained in plain words, with links to the official text, and free PDF guides to download.</p>
           </div>
         </div>
       </div>
@@ -164,17 +168,21 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
                   {current.author && <div className="lib-detail__author">by {current.author}</div>}
                   <dl className="lib-meta">
                     {current.publisher && <div><dt>Publisher</dt><dd>{current.publisher}</dd></div>}
-                    {current.year && <div><dt>Year</dt><dd>{current.year}</dd></div>}
+                    {!!current.year && <div><dt>Year</dt><dd>{current.year}</dd></div>}
                     {current.language && <div><dt>Language</dt><dd>{current.language}</dd></div>}
-                    {current.pages && <div><dt>Pages</dt><dd>{current.pages}</dd></div>}
+                    {!!current.pages && <div><dt>Pages</dt><dd>{current.pages}</dd></div>}
                     {current.file_size ? <div><dt>File</dt><dd>PDF, {fmtSize(current.file_size)}</dd></div> : null}
-                    <div><dt>Readers</dt><dd>{fmtCount(current.views)} views · {fmtCount(current.downloads)} downloads</dd></div>
+                    <div><dt>Readers</dt><dd>{fmtCount(current.views)} views{hasPdf(current) && <> · {fmtCount(current.downloads)} downloads</>}</dd></div>
                   </dl>
-                  {current.description && <div className="lib-detail__desc">{current.description.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>}
+                  {current.description && <div className="lib-detail__desc cms-content" dangerouslySetInnerHTML={{ __html: noteHtml(current.description) }} />}
                   <div className="cl-actions">
+                    {!hasPdf(current) ? (
+                      <Button variant="primary" icon={<ExternalLink />} href={current.file_url} target="_blank" rel="noopener noreferrer">Read the full text on {sourceName(current)}</Button>
+                    ) : (<>
                     <Button variant="primary" icon={<BookOpen />} onClick={() => startReading(current)}>Read online</Button>
                     <Button variant="secondary" icon={<Download />} href={downloadUrl(current)}>Download PDF</Button>
-                    <Button variant="outline" icon={<ExternalLink />} href={current.file_url} target="_blank" rel="noopener noreferrer">Open in new tab</Button>
+                    <Button variant="outline" icon={<ExternalLink />} href={pdfUrl(current)} target="_blank" rel="noopener noreferrer">Open in new tab</Button>
+                    </>)}
                   </div>
                 </div>
               </div>
@@ -184,7 +192,7 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
                     <span><FileText size={16} aria-hidden="true" /> {current.title}</span>
                     <button type="button" onClick={() => setReading(false)} aria-label="Close reader"><X size={18} /></button>
                   </div>
-                  <iframe className="cl-viewer" src={`${current.file_url}#view=FitH`} title={`Read: ${current.title}`} />
+                  <iframe className="cl-viewer" src={`${pdfUrl(current)}#view=FitH`} title={`Read: ${current.title}`} />
                 </div>
               )}
             </article>
@@ -238,9 +246,9 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
                           <div className="lib-card__foot">
                             <span className="lib-card__stats" title={`${b.views || 0} views, ${b.downloads || 0} downloads`}>
                               <Eye size={14} aria-hidden="true" /> {fmtCount(b.views)}
-                              <Download size={14} aria-hidden="true" /> {fmtCount(b.downloads)}
+                              {hasPdf(b) && <><Download size={14} aria-hidden="true" /> {fmtCount(b.downloads)}</>}
                             </span>
-                            <a className="lib-card__dl" href={downloadUrl(b)} aria-label={`Download PDF: ${b.title}`}><Download size={16} aria-hidden="true" /> PDF</a>
+                            {hasPdf(b) && <a className="lib-card__dl" href={downloadUrl(b)} aria-label={`Download PDF: ${b.title}`}><Download size={16} aria-hidden="true" /> PDF</a>}
                           </div>
                         </div>
                       </article>

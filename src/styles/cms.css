@@ -28,6 +28,9 @@
 .cms-content table { width: 100%; border-collapse: collapse; margin: 1.4em 0; font-size: 0.95rem; }
 .cms-content th, .cms-content td { border: 1px solid #e5dcc3; padding: 8px 10px; text-align: left; }
 .cms-content th { background: var(--off-white, #f8f5ef); }
+/* Break cells between words only; on phones a wide table scrolls sideways. */
+.cms-content th, .cms-content td { overflow-wrap: break-word; }
+@media (max-width: 600px) { .cms-content table { display: block; overflow-x: auto; font-size: 0.88rem; } }
 .cms-content pre { background: #f4f4f0; padding: 12px; border-radius: 6px; overflow-x: auto; }
 
 /* ── Article extras: tags, author box, social links ─────────────────────── */

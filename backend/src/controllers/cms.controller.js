@@ -68,7 +68,7 @@ export const RESOURCES = {
     },
     order: [['sort_order', true], ['created_at', false]],
   },
-  // Case Law library (Explore › Knowledge › Case Law): judgments with a PDF.
+  // Case Law library (Explore › Knowledge › Case Law): summaries, with the judgment PDF when there is one.
   caseLaws: {
     table: 'case_laws',
     slug: true,
@@ -83,7 +83,7 @@ export const RESOURCES = {
       judges: { type: 'string', max: 300 },
       decision_date: { type: 'string', max: 100, label: 'decision date' },
       summary: { type: 'text', max: 6000 },
-      file_url: { type: 'url', required: true, label: 'judgment PDF' },
+      file_url: { type: 'url', label: 'judgment PDF' },
       published: { type: 'bool', default: false },
     },
     order: [['year', false], ['created_at', false]],

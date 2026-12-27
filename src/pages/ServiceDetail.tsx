@@ -1,6 +1,7 @@
 import React from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardList, Copyright, FileText, Globe, House, Landmark, Laptop, Leaf, MessageCircle, Phone, Scale, ScrollText, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 import Button from '../components/ui/Button'
+import { useSeo } from '../lib/cms'
 import BackButton from '../components/ui/BackButton'
 
 interface ServiceDetailProps {
@@ -409,6 +410,7 @@ const SERVICES_DATA: Record<string, {
 
 export default function ServiceDetail({ serviceKey, onBack, onContact }: ServiceDetailProps) {
   const service = SERVICES_DATA[serviceKey]
+  useSeo(service ? { title: service.metaTitle.replace(/ \| Rai & Associates.*$/, ''), description: service.metaDesc, image: service.image, url: `/services/${serviceKey}`, type: 'website' } : null)
   if (!service) return <div style={{ padding: '120px 24px', textAlign: 'center' }}>Service not found.</div>
 
   return (

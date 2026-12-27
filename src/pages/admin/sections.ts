@@ -64,8 +64,8 @@ export const CASE_LAWS: CollectionConfig = {
     { name: 'title', label: 'Case title', type: 'text', required: true, max: 250, hint: 'e.g. Commissioner Inland Revenue v. ABC (Pvt) Ltd' },
     { name: 'citation', label: 'Citation', type: 'text', max: 200, hint: 'e.g. 2024 PTD 1234, 2023 SCMR 567' },
     { name: 'parties', label: 'Parties', type: 'text', max: 400 },
-    { name: 'summary', label: 'Summary / headnote', type: 'textarea', max: 6000, hint: 'What the court decided and why it matters' },
-    { name: 'file_url', label: 'Judgment PDF', type: 'media', media: 'pdf', required: true, hint: 'Visitors can read it on the page and download it' },
+    { name: 'summary', label: 'Summary / headnote', type: 'textarea', max: 6000, hint: 'What the court decided and why it matters. You can use ## for a heading, - for a list and **bold**.' },
+    { name: 'file_url', label: 'Judgment PDF (optional)', type: 'media', media: 'pdf', hint: 'Visitors can read it on the page and download it. Without a PDF the page shows only the summary.' },
     { name: 'court', label: 'Court', type: 'suggest', side: true, required: true, max: 200, options: COURTS.map(c => ({ value: c, label: '' })) },
     { name: 'category', label: 'Category', type: 'suggest', side: true, required: true, max: 120, options: CASE_LAW_CATEGORIES.map(c => ({ value: c, label: '' })) },
     { name: 'year', label: 'Year', type: 'text', side: true, required: true, max: 4, hint: 'e.g. 2024' },
@@ -87,7 +87,7 @@ export const LIBRARY: CollectionConfig = {
   fields: [
     { name: 'title', label: 'Title', type: 'text', required: true, max: 250, hint: 'e.g. The Income Tax Ordinance, 2001' },
     { name: 'author', label: 'Author / issued by', type: 'text', max: 200, hint: 'e.g. Government of Pakistan, or the writer' },
-    { name: 'description', label: 'Description', type: 'textarea', max: 6000, hint: 'What the book covers and who it is useful for' },
+    { name: 'description', label: 'Description', type: 'textarea', max: 6000, hint: 'What the book covers and who it is useful for. You can use ## for a heading, - for a list and **bold**.' },
     {
       name: 'file_url', label: 'Book PDF', type: 'media', media: 'pdf', required: true,
       hint: 'Up to 50 MB. A cover is made from the first page if you have not added one.',
