@@ -4,6 +4,9 @@ import './App.css'
 import { LAWYER_OAUTH_KEY } from './lib/oauth'
 import './styles/dashboard.css'
 import './styles/ui-polish.css'
+import TeamSection from './components/TeamSection'
+import WhatsAppFloat from './components/WhatsAppFloat'
+import { WhatsAppIcon } from './components/SocialIcons'
 import CertificatesSection from './components/CertificatesSection'
 import CaseRecordsSection from './components/CaseRecordsSection'
 import { articleDate, formatDate } from './lib/cms'
@@ -15,7 +18,7 @@ import BackButton from './components/ui/BackButton'
 import {
   Scale, Landmark, ClipboardList, Zap, Lock, Globe, FileText, Search, Building2, BarChart3, House, Users,
   ShieldCheck, PenLine, Copyright, Laptop, Leaf, ScrollText, MapPin, Phone, MessageCircle, Mail, Clock, Eye,
-  ArrowRight, ChevronDown, Calendar, Award, GraduationCap, Briefcase, Download, Star, CircleCheck, Plus, Check, X, UserCog, type LucideIcon,
+  ArrowRight, ChevronDown, Briefcase, Download, Star, Plus, Check, X, UserCog, type LucideIcon,
 } from 'lucide-react'
 
 // Pages that are not part of the homepage load on demand, so phones download less up front.
@@ -460,7 +463,7 @@ function AppRoutes() {
                   <Button variant="outline-light" fullWidth onClick={() => openPage('lawyer-login')}>Login</Button>
                   <Button variant="primary" fullWidth onClick={() => openPage('lawyer-register')}>Register</Button>
                   <Button variant="outline-light" fullWidth icon={<UserCog />} href="/admin">Admin Login</Button>
-                  <Button variant="whatsapp" fullWidth icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
+                  <Button variant="whatsapp" fullWidth icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
                 </div>
               </div>
             </>
@@ -668,100 +671,7 @@ function AppRoutes() {
       </section>
 
       {/* TEAM */}
-      <section id="team" className="ra-section ra-experts">
-        <div className="ra-container">
-          <div className="ra-section__header">
-            <div className="ra-section__label">Meet Our Experts</div>
-            <h2 className="ra-section__title">Our Legal Team</h2>
-            <div className="ra-divider ra-divider--center" />
-            <p className="ra-section__subtitle">Experienced advocates committed to delivering justice since 1993</p>
-          </div>
-
-          {/* FOUNDER */}
-          <div className="ra-expert-duo">
-            <div className="ra-expert-solo ra-expert-solo--founder">
-              <div className="ra-expert-solo__photo-wrap">
-                <div className="ra-expert-solo__photo-bg">
-                  <img src="/images/expert-bg.webp" alt="" className="ra-expert-solo__bg-img" loading="lazy" decoding="async" />
-                  <img src="/uploads/rai-haq-nawaz-final.webp" alt="Rai Haq Nawaz Kharal" className="ra-expert-solo__photo" loading="lazy" decoding="async" />
-                  <div className="ra-expert-solo__name-overlay">Rai Haq Nawaz</div>
-                </div>
-              </div>
-              <div className="ra-expert-solo__info">
-                <div className="ra-expert-solo__badge ra-expert-solo__badge--founder">Founder</div>
-                <h2 className="ra-expert-solo__name">Rai Haq Nawaz Kharal</h2>
-                <p className="ra-expert-solo__title-role">Advocate High Court</p>
-                <p className="ra-expert-solo__bar">Punjab Bar Council — Practicing Since 1993</p>
-                <div className="ra-expert-solo__tags">
-                  <span>High Court Practice</span>
-                  <span>Civil Litigation</span>
-                  <span>Revenue Law</span>
-                  <span>Property Disputes</span>
-                  <span>Constitutional Law</span>
-                </div>
-                <div className="ra-expert-solo__reg"><span className="ra-icon-text"><Landmark size={16} /> Punjab Bar Council — 30+ Years Experience</span></div>
-                <p className="ra-expert-solo__bio">
-                  Rai Haq Nawaz Kharal is the Founder of RAI & Associates Law Firm, established in 1993. With over three decades of distinguished legal practice, he is a highly respected Advocate of the Lahore High Court. He began his legal career in 1993 and has since built an unparalleled reputation in civil litigation, revenue law, property disputes, and constitutional matters.
-                </p>
-                <p className="ra-expert-solo__bio">
-                  His deep knowledge of Punjab's legal landscape and unwavering commitment to justice have made him one of Lahore's most trusted advocates. He has appeared before District Courts, the Lahore High Court, and the Supreme Court of Pakistan, successfully representing thousands of clients over his illustrious career. His expertise in land revenue matters, inheritance disputes, and property litigation is unmatched in the region.
-                </p>
-                <div className="ra-expert-solo__achievements">
-                  <div className="ra-expert-solo__ach"><span><Calendar size={18} /></span><span>Practicing since <strong>1993</strong> — 30+ years</span></div>
-                  <div className="ra-expert-solo__ach"><span><Landmark size={18} /></span><span>Lahore High Court — Enrolled Advocate</span></div>
-                  <div className="ra-expert-solo__ach"><span><Scale size={18} /></span><span>Supreme Court of Pakistan — Appearances</span></div>
-                  <div className="ra-expert-solo__ach"><span><Award size={18} /></span><span>1000s of clients successfully represented</span></div>
-                </div>
-                <div className="ra-expert-solo__actions">
-                  <Button variant="primary" icon={<Phone />} href="tel:+923044840937">Call Now</Button>
-                  <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp</Button>
-                </div>
-              </div>
-            </div>
-
-            {/* CEO */}
-            <div className="ra-expert-solo">
-              <div className="ra-expert-solo__photo-wrap">
-                <div className="ra-expert-solo__photo-bg">
-                  <img src="/images/expert-bg.webp" alt="" className="ra-expert-solo__bg-img" loading="lazy" decoding="async" />
-                  <img src="/uploads/rai-afraz-final.webp" alt="Rai Afraz" className="ra-expert-solo__photo" loading="lazy" decoding="async" />
-                  <div className="ra-expert-solo__name-overlay">Rai Afraz</div>
-                </div>
-              </div>
-              <div className="ra-expert-solo__info">
-                <div className="ra-expert-solo__badge">CEO & Managing Partner</div>
-                <h2 className="ra-expert-solo__name">Rai Afraz (Advocate)</h2>
-                <p className="ra-expert-solo__title-role">CEO — RAI & Associates</p>
-                <p className="ra-expert-solo__bar">Member, Lahore Tax Bar Association</p>
-                <div className="ra-expert-solo__tags">
-                  <span>Tax Law Litigation</span>
-                  <span>FIA Cases</span>
-                  <span>Corporate Law</span>
-                  <span>Cybercrime Defense</span>
-                  <span>IPO & Trademark</span>
-                </div>
-                <div className="ra-expert-solo__reg"><span className="ra-icon-text"><Landmark size={16} /> Punjab Bar Reg. No. 144840</span></div>
-                <p className="ra-expert-solo__bio">
-                  Rai Afraz is the CEO and Managing Partner of RAI & Associates Law Firm. Son of the Founder Rai Haq Nawaz Kharal, he carries forward the firm's legacy with modern legal expertise. Specialized in Tax Law Litigation and FIA Cases, he is a registered member of the Lahore Tax Bar Association.
-                </p>
-                <p className="ra-expert-solo__bio">
-                  He has successfully represented hundreds of clients before FBR, tax tribunals, the Lahore High Court, and the Supreme Court of Pakistan. His expertise extends to cybercrime defense, FIA investigations, corporate law, intellectual property, and trademark registration. He holds a verified certificate from HarvardX in Contract Law and is committed to continuous legal education.
-                </p>
-                <div className="ra-expert-solo__achievements">
-                  <div className="ra-expert-solo__ach"><span><Landmark size={18} /></span><span>Punjab Bar Reg. <strong>No. 144840</strong></span></div>
-                  <div className="ra-expert-solo__ach"><span><Scale size={18} /></span><span>Lahore Tax Bar Association — Member</span></div>
-                  <div className="ra-expert-solo__ach"><span><GraduationCap size={18} /></span><span>HarvardX — Contract Law Certificate</span></div>
-                  <div className="ra-expert-solo__ach"><span><Briefcase size={18} /></span><span>Tax Tribunals, LHC & Supreme Court</span></div>
-                </div>
-                <div className="ra-expert-solo__actions">
-                  <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp</Button>
-                  <Button variant="primary" icon={<Phone />} href="tel:+923044840937">Call Now</Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <TeamSection />
 
       {/* WHY US */}
       <section id="why-us" className="ra-section ra-trust">
@@ -1340,12 +1250,7 @@ function AppRoutes() {
       )}
 
       {/* WHATSAPP FLOATING BUTTON */}
-      <a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ra-wa-float" title="Chat on WhatsApp">
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-        </svg>
-        <span className="ra-wa-float__pulse" />
-      </a>
+      <WhatsAppFloat />
 
       {/* AI CHATBOT FLOATING BUTTON */}
       <Suspense fallback={null}><AiChatbot /></Suspense>

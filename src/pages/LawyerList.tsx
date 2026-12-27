@@ -1,9 +1,10 @@
+import { WhatsAppIcon } from '../components/SocialIcons'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import Button from '../components/ui/Button'
 import { useLiveVersion } from '../lib/live'
 import BackButton from '../components/ui/BackButton'
-import { ArrowRight, CircleCheck, Landmark, MapPin, MessageCircle, Phone, Plus, Scale, Search } from 'lucide-react'
+import { ArrowRight, CircleCheck, Landmark, MapPin, Phone, Plus, Scale, Search } from 'lucide-react'
 
 interface Lawyer {
   id: number
@@ -101,7 +102,7 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
             <div className="ll-detail__sidebar">
               <div className="ll-detail__contact-card">
                 <h3>Get in Touch</h3>
-                <Button variant="whatsapp" fullWidth icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Consultation</Button>
+                <Button variant="whatsapp" fullWidth icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Consultation</Button>
                 <Button variant="primary" fullWidth icon={<Phone />} href="tel:+923044840937">Call Office</Button>
                 <div className="ll-detail__note">Contact via RAI & Associates office for verified lawyer connections</div>
               </div>

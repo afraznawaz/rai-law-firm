@@ -1,5 +1,6 @@
+import { WhatsAppIcon } from '../components/SocialIcons'
 import React from 'react'
-import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardList, Copyright, FileText, Globe, House, Landmark, Laptop, Leaf, MessageCircle, Phone, Scale, ScrollText, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardList, Copyright, FileText, Globe, House, Landmark, Laptop, Leaf, Phone, Scale, ScrollText, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 import Button from '../components/ui/Button'
 import { useSeo } from '../lib/cms'
 import BackButton from '../components/ui/BackButton'
@@ -480,7 +481,7 @@ export default function ServiceDetail({ serviceKey, onBack, onContact }: Service
           <p className="svc-cta__desc">Contact Rai & Associates for a free consultation. We are here to protect your rights.</p>
           <div className="svc-cta__actions">
             <Button variant="primary" onClick={onContact}>Book Free Consultation</Button>
-            <Button variant="whatsapp" icon={<MessageCircle />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
+            <Button variant="whatsapp" icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
             <Button variant="outline-light" icon={<Phone />} href="tel:+923044840937">Call Now</Button>
           </div>
         </div>
