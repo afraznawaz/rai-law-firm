@@ -1,4 +1,5 @@
 === constitution-of-pakistan-1973
+source: https://na.gov.pk/uploads/documents/6926e060076ed_467.pdf
 title: Constitution of the Islamic Republic of Pakistan, 1973
 category: Constitutional Law
 year: 1973
@@ -23,6 +24,7 @@ Article 184, under which the Supreme Court took up public interest matters, was 
 You rely on the Constitution when a public body acts without lawful authority, refuses to perform a legal duty, detains someone unlawfully or treats people unequally. The usual remedy is a writ petition in the High Court.
 
 === income-tax-ordinance-2001
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-a5acag%3D%3D-sg-jjjjjjjjjjjjj
 title: Income Tax Ordinance, 2001
 category: Taxation
 year: 2001
@@ -52,6 +54,7 @@ The Finance Act, 2026 added a faceless framework for audit, assessment and appea
 Every salaried person, business owner, landlord and company above the threshold deals with this law. If you receive a notice, the section number on it tells you what the FBR is asking for.
 
 === sales-tax-act-1990
+source: https://download1.fbr.gov.pk/Docs/20267171373418951SalesTaxAct1990updatedupto30.06.2026.pdf
 title: Sales Tax Act, 1990
 category: Taxation
 year: 1990
@@ -80,6 +83,7 @@ Most cases involve input tax claimed on invoices from suppliers who were later s
 Manufacturers, importers, wholesalers, distributors and larger retailers usually need to be registered. A suspension can stop a business from trading with registered buyers, so reply quickly.
 
 === punjab-sales-tax-on-services-act-2012
+source: http://punjablaws.gov.pk/laws/2506.html
 title: Punjab Sales Tax on Services Act, 2012
 category: Taxation
 year: 2012
@@ -105,6 +109,7 @@ The Punjab Finance Act, 2026 raised several 5% rates to 8%, lowered the cap on i
 Consultants, restaurants, salons, contractors, software houses, event managers and many other businesses need PRA registration even if they already file with the FBR. The two registrations are separate.
 
 === federal-excise-act-2005
+source: https://download1.fbr.gov.pk/Docs/20267171373633512FEDAct2005updatedupto30-06-2026.pdf
 title: Federal Excise Act, 2005
 category: Taxation
 year: 2005
@@ -128,6 +133,7 @@ Some items are charged in "sales tax mode", which means the duty works through t
 Manufacturers, importers, airlines, telecom operators and franchise businesses are the usual taxpayers. Disputes tend to be about classification, valuation and which schedule applied on a given date.
 
 === customs-act-1969
+source: https://download1.fbr.gov.pk/Docs/20268241784853463Customs-Act-1969.pdf
 title: Customs Act, 1969
 category: Taxation
 year: 1969
@@ -156,6 +162,7 @@ Importers mostly contest valuation, tariff classification, exemption claims and 
 Read this Act if you import, export, act as a clearing agent or have had goods or a vehicle seized.
 
 === income-tax-rules-2002
+source: https://www.fbr.gov.pk/categ/income-tax-rules-2002/335
 title: Income Tax Rules, 2002
 category: Taxation
 year: 2002
@@ -180,6 +187,7 @@ Many notices are really about the Rules: a missing record, the wrong form or a l
 The Rules cannot go beyond the Ordinance. If a rule conflicts with the parent law, the Ordinance prevails. The FBR amends the Rules by notification (SRO) during the year, so check the notifications as well as the consolidated text.
 
 === pakistan-penal-code-1860
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5lo-sg-jjjjjjjjjjjjj
 title: Pakistan Penal Code, 1860
 category: Criminal Law
 year: 1860
@@ -210,6 +218,7 @@ Three things decide how serious a charge is: the punishment, whether the offence
 If your name is in an FIR, the PPC sections listed there shape everything that follows, from arrest to bail. Have a lawyer check whether the facts alleged actually make out those sections.
 
 === code-of-criminal-procedure-1898
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5lp-sg-jjjjjjjjjjjjj
 title: Code of Criminal Procedure, 1898
 category: Criminal Law
 year: 1898
@@ -241,6 +250,7 @@ This table states, for each offence, whether police may arrest without a warrant
 Use it when police refuse an FIR, when a relative is arrested, or when a case has dragged on without evidence.
 
 === prevention-of-electronic-crimes-act-2016
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Jvbp8%3D-sg-jjjjjjjjjjjjj
 title: Prevention of Electronic Crimes Act, 2016 (PECA)
 category: Criminal Law
 year: 2016
@@ -268,6 +278,7 @@ The FIA Cyber Crime Wing was abolished and its cases moved to the National Cyber
 Victims use PECA to report blackmail and fraud. People also face complaints under it for posts, messages and business disputes. In both cases, preserve the original messages and devices, because digital evidence decides these cases.
 
 === qanun-e-shahadat-order-1984
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5plaw%3D%3D-sg-jjjjjjjjjjjjj
 title: Qanun-e-Shahadat Order, 1984
 category: Civil & Procedure
 year: 1984
@@ -297,6 +308,7 @@ Call records, CCTV, WhatsApp chats and recordings can be admitted, but the court
 Most cases are lost on proof and not on principle. Collect witnesses and originals before you file.
 
 === control-of-narcotic-substances-act-1997
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npaplr-sg-jjjjjjjjjjjjj
 title: Control of Narcotic Substances Act, 1997
 category: Criminal Law
 year: 1997
@@ -323,6 +335,7 @@ Section 9 was replaced in September 2022 with new tables that set separate punis
 Safe custody of the parcel, how samples were taken, delay in sending them to the laboratory and gaps in the chain of custody. A break in that chain can be decisive.
 
 === national-accountability-ordinance-1999
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5ljaQ%3D%3D-sg-jjjjjjjjjjjjj
 title: National Accountability Ordinance, 1999
 category: Criminal Law
 year: 1999
@@ -348,6 +361,7 @@ The National Accountability (Amendment) Act, 2026 linked the money threshold to 
 A call-up notice is the first sign of a NAB matter. What you say in reply, and the documents you hand over, can shape the case. Take advice before you respond.
 
 === federal-investigation-agency-act-1974
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-bpuUY2Zr-sg-jjjjjjjjjjjjj
 title: Federal Investigation Agency Act, 1974
 category: Criminal Law
 year: 1974
@@ -373,6 +387,7 @@ Cybercrime cases under PECA moved from FIA to the National Cyber Crime Investiga
 If you receive an FIA notice, note the inquiry number, the circle and the date. Appear or reply through counsel. Ignoring it usually makes the position worse.
 
 === code-of-civil-procedure-1908
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apeb-sg-jjjjjjjjjjjjj
 title: Code of Civil Procedure, 1908
 category: Civil & Procedure
 year: 1908
@@ -407,6 +422,7 @@ Punjab has its own amendments to the CPC, including to the orders on case manage
 Property, contract, recovery and declaration suits all run on this Code. A good case can still fail on a missed date or a defective plaint.
 
 === muslim-family-laws-ordinance-1961
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5po-sg-jjjjjjjjjjjjj
 title: Muslim Family Laws Ordinance, 1961
 category: Family Law
 year: 1961
@@ -432,6 +448,7 @@ Punjab amended the Ordinance in 2015, including the penalties and the duty to fi
 Read the nikahnama before signing it. Columns on dower, delegated divorce and special conditions are often crossed out, and that costs people their rights later.
 
 === family-courts-act-1964
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5lraQ%3D%3D-sg-jjjjjjjjjjjjj
 title: Family Courts Act, 1964
 category: Family Law
 year: 1964
@@ -458,6 +475,7 @@ In 2022 the Federal Shariat Court struck down section 10(5) and (6) on returning
 A wife can file where she lives. If interim maintenance is ordered and the husband does not pay, the court can strike off his defence.
 
 === specific-relief-act-1877
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-bJ4%3D-sg-jjjjjjjjjjjjj
 title: Specific Relief Act, 1877
 category: Civil & Procedure
 year: 1877
@@ -484,6 +502,7 @@ A buyer pays earnest money under an agreement to sell, and the seller then refus
 Specific relief is discretionary. Delay, hidden facts or your own breach can cost you the remedy even if the contract is valid.
 
 === limitation-act-1908
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apab-sg-jjjjjjjjjjjjj
 title: Limitation Act, 1908
 category: Civil & Procedure
 year: 1908
@@ -511,6 +530,7 @@ Special laws often set their own shorter periods. Tax appeals, rent appeals and 
 Write down the date you received an order or the date a promise was broken. That single date can decide the case.
 
 === contract-act-1872
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-a50%3D-sg-jjjjjjjjjjjjj
 title: Contract Act, 1872
 category: Corporate & Commercial
 year: 1872
@@ -539,6 +559,7 @@ Many oral contracts are valid, but proving them is hard. A short written agreeme
 Before signing, check the parties' correct names, what each side must do, dates, payment terms, what counts as breach and how disputes will be resolved.
 
 === transfer-of-property-act-1882
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-bpk%3D-sg-jjjjjjjjjjjjj
 title: Transfer of Property Act, 1882
 category: Property Law
 year: 1882
@@ -564,6 +585,7 @@ Many buyers in Punjab hold only an agreement to sell, a power of attorney or a f
 Read sections 52 and 54 before paying for a property that is in litigation or offered on an agreement alone.
 
 === registration-act-1908
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apeU-sg-jjjjjjjjjjjjj
 title: Registration Act, 1908
 category: Property Law
 year: 1908
@@ -588,6 +610,7 @@ Registration records the document. Mutation updates the revenue record. After bu
 Get a certified copy from the Sub-Registrar before you buy, and compare it with the seller's document. A mismatch in the book number, page or parties is a warning sign.
 
 === punjab-land-revenue-act-1967
+source: http://punjablaws.gov.pk/laws/212.html
 title: Punjab Land Revenue Act, 1967
 category: Property Law
 year: 1967
@@ -615,6 +638,7 @@ A question about the entry itself usually goes to the revenue officer. A dispute
 Heirs should check that the inheritance mutation lists every legal heir, especially daughters and sisters.
 
 === companies-act-2017
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5Zm-sg-jjjjjjjjjjjjj
 title: Companies Act, 2017
 category: Corporate & Commercial
 year: 2017
@@ -642,6 +666,7 @@ A private limited company needs at least two members. A single member company ha
 Registration is the easy part. Penalties usually come later, from missed annual returns, unreported changes in directors and incomplete ownership records.
 
 === partnership-act-1932
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-a5ab-sg-jjjjjjjjjjjjj
 title: Partnership Act, 1932
 category: Corporate & Commercial
 year: 1932
@@ -668,6 +693,7 @@ Registration is not compulsory, but section 69 means an unregistered firm genera
 Put the profit ratio, capital, drawings, bank signatories, exit terms and dispute process in a written deed. Unlike a company, a partnership does not protect your personal assets.
 
 === trade-marks-ordinance-2001
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-cp%2BUY2Fx-sg-jjjjjjjjjjjjj
 title: Trade Marks Ordinance, 2001
 category: Corporate & Commercial
 year: 2001
@@ -693,6 +719,7 @@ A registered mark is easier to enforce. An unregistered mark can still be protec
 Search before you print packaging or open a shop. Registration lasts ten years from filing and can be renewed. Rights belong to the class of goods or services you register in, so choose classes with care.
 
 === copyright-ordinance-1962
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5pibA%3D%3D-sg-jjjjjjjjjjjjj
 title: Copyright Ordinance, 1962
 category: Corporate & Commercial
 year: 1962
@@ -722,6 +749,7 @@ Ownership of work made by employees and freelancers causes many disputes. A writ
 If your work is copied online, save dated copies of the infringing page before sending any notice.
 
 === punjab-environmental-protection-act-1997
+source: http://punjablaws.gov.pk/laws/2192a.html
 title: Punjab Environmental Protection Act, 1997
 category: Codes & Rules
 year: 1997
@@ -747,6 +775,7 @@ The Punjab Environmental Protection (Review of IEE and EIA) Regulations, 2022 li
 Factories, housing schemes, petrol pumps, hospitals, brick kilns and marriage halls are regularly inspected. An Environmental Protection Order has a short appeal period, so act as soon as it is served.
 
 === punjab-industrial-relations-act-2010
+source: http://punjablaws.gov.pk/laws/2435.html
 title: Punjab Industrial Relations Act, 2010
 category: Codes & Rules
 year: 2010
@@ -773,6 +802,7 @@ Establishments that operate in more than one province generally fall under the f
 Grievance time limits are short. A worker who is dismissed should send the written notice first and discuss settlement second.
 
 === punjab-service-tribunals-act-1974
+source: http://punjablaws.gov.pk/laws/296.html
 title: Punjab Service Tribunals Act, 1974
 category: Codes & Rules
 year: 1974
@@ -796,6 +826,7 @@ Article 212 of the Constitution bars other courts from matters that belong to a 
 Dismissal, removal, compulsory retirement, reduction in rank, seniority and pay disputes. Note the date you received the order.
 
 === punjab-rented-premises-act-2009
+source: http://punjablaws.gov.pk/laws/498.html
 title: Punjab Rented Premises Act, 2009
 category: Property Law
 year: 2009
@@ -823,6 +854,7 @@ Expiry of the tenancy, non-payment of rent, breach of the agreement, breach of t
 Landlords should register the agreement. Tenants should pay by bank transfer and keep proof. Cutting off utilities to force a tenant out is not allowed.
 
 === illegal-dispossession-act-2005
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-apaUY2Npa5do-sg-jjjjjjjjjjjjj
 title: Illegal Dispossession Act, 2005
 category: Property Law
 year: 2005
@@ -847,6 +879,7 @@ Punjab now also has the Punjab Protection of Ownership of Immovable Property Act
 Collect title documents, fard, utility bills and proof of when you were put out. Choose the forum with advice, because the two laws differ in procedure and consequences.
 
 === dissolution-of-muslim-marriages-act-1939
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-cJaW-sg-jjjjjjjjjjjjj
 title: Dissolution of Muslim Marriages Act, 1939
 category: Family Law
 year: 1939
@@ -877,6 +910,7 @@ In October 2026 the Supreme Court held that serious and continuing marital break
 Plead the true ground. If you have suffered cruelty, say so with evidence, because it affects your dower.
 
 === guardians-and-wards-act-1890
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-cJc%3D-sg-jjjjjjjjjjjjj
 title: Guardians and Wards Act, 1890
 category: Family Law
 year: 1890
@@ -905,6 +939,7 @@ The child's age, schooling, health, wishes if old enough, and each parent's cond
 You need a guardianship certificate for many bank, passport and property matters involving a minor.
 
 === succession-act-1925
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-ap6Z-sg-jjjjjjjjjjjjj
 title: Succession Act, 1925
 category: Family Law
 year: 1925
@@ -929,6 +964,7 @@ In Punjab, the Letters of Administration and Succession Certificates Act, 2021 l
 Banks, National Savings and share registrars ask for a certificate before releasing a deceased person's money or securities. For land, heirs also need an inheritance mutation.
 
 === negotiable-instruments-act-1881
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-bpc%3D-sg-jjjjjjjjjjjjj
 title: Negotiable Instruments Act, 1881
 category: Corporate & Commercial
 year: 1881
@@ -954,6 +990,7 @@ Websites often mention section 138 for a bounced cheque. That is Indian law. In 
 The presumption of consideration in section 118 helps the holder of a cheque or pro note. The person who signed it must rebut that presumption with evidence, so never sign a blank instrument.
 
 === punjab-pre-emption-act-1991
+source: http://punjablaws.gov.pk/laws/381.html
 title: Punjab Pre-emption Act, 1991
 category: Property Law
 year: 1991
@@ -983,6 +1020,7 @@ Courts apply the demands strictly. The date, time and place of learning about th
 Buyers of a share in joint land should expect a possible claim by co-owners.
 
 === punjab-consumer-protection-act-2005
+source: http://punjablaws.gov.pk/laws/477.html
 title: Punjab Consumer Protection Act, 2005
 category: Civil & Procedure
 year: 2005
@@ -1008,6 +1046,7 @@ Keep the receipt, warranty card, photographs and messages. Send the 15-day notic
 Typical claims involve electronics, vehicles, online shopping, courier services, travel agents, private education and professional services.
 
 === arbitration-act-1940
+source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-cJab-sg-jjjjjjjjjjjjj
 title: Arbitration Act, 1940
 category: Corporate & Commercial
 year: 1940

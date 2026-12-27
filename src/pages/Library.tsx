@@ -35,7 +35,7 @@ const bookKey = (b: Book) => b.slug || String(b.id)
 // Our own PDF guides are part of this website (public/guides): use the address the visitor is on.
 const pdfUrl = (b: Book) => (b.file_url.startsWith(`${SITE_ORIGIN}/`) ? b.file_url.slice(SITE_ORIGIN.length) : b.file_url)
 // Some Acts link to the official government website, which has the current text, and have no PDF here.
-const hasPdf = (b: Book) => /\/storage\/v1\/object\/public\/|\.pdf($|[?#])/i.test(b.file_url)
+const hasPdf = (b: Book) => b.file_url.includes('/storage/v1/object/public/') || b.file_url.startsWith(`${SITE_ORIGIN}/`)
 const sourceName = (b: Book) => { try { return new URL(b.file_url).hostname.replace(/^www\./, '') } catch { return 'the official website' } }
 const downloadUrl = (b: Book) => apiUrl(`/api/library-download?id=${b.id}`)
 const fmtSize = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
@@ -177,7 +177,7 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
                   {current.description && <div className="lib-detail__desc cms-content" dangerouslySetInnerHTML={{ __html: noteHtml(current.description) }} />}
                   <div className="cl-actions">
                     {!hasPdf(current) ? (
-                      <Button variant="primary" icon={<ExternalLink />} href={current.file_url} target="_blank" rel="noopener noreferrer">Find the official text on {sourceName(current)}</Button>
+                      <Button variant="primary" icon={<ExternalLink />} href={current.file_url} target="_blank" rel="noopener noreferrer">Read the full text on {sourceName(current)}</Button>
                     ) : (<>
                     <Button variant="primary" icon={<BookOpen />} onClick={() => startReading(current)}>Read online</Button>
                     <Button variant="secondary" icon={<Download />} href={downloadUrl(current)}>Download PDF</Button>
