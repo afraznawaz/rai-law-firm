@@ -568,7 +568,7 @@ The Punjab Protection of Ownership of Immovable Property law was amended in 2026
 - Reports are called within 30 days.
 - Punishment is five to ten years and a fine of up to Rs 10 million.
 - An appeal lies to the Lahore High Court.
-- A false complaint can cost up to Rs 500,000.
+- A false complaint can also be penalised, so state only what you can prove.
 
 The law is new and procedure is still settling, so ask which forum is working in your district before you file.
 

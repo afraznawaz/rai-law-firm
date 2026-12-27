@@ -40,5 +40,18 @@
     "slug": "dissolution-of-muslim-marriages-act-1939",
     "from": "- Repudiation of a childhood marriage, on the conditions in the Act.",
     "to": "- Repudiation of a childhood marriage, on the conditions in the Act.\n- Lian, where the husband accuses his wife of zina and she does not accept the accusation as true."
+  },
+  {
+    "id": "dispossession-false-complaint",
+    "table": "blog_posts",
+    "slug": "illegal-dispossession-legal-remedies",
+    "from": "A false complaint can cost up to Rs 500,000.",
+    "to": "A false complaint can also be penalised, so state only what you can prove."
+  },
+  {
+    "id": "elahi-cotton-hide-until-checked",
+    "table": "case_laws",
+    "slug": "elahi-cotton-mills-v-federation-pld-1997-sc-582",
+    "hide": true
   }
 ]

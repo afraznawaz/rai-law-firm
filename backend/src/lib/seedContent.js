@@ -87,8 +87,14 @@ async function addFiles(table, items) {
 }
 
 // Corrects wording in an item that is already in the database, once. Only the exact
-// old sentence is replaced, so text rewritten in /admin is left as it is.
-async function correct({ table, slug, field, from, to }) {
+// old sentence is replaced, so text rewritten in /admin is left as it is. With "hide",
+// the item is unpublished instead; it can be published again in /admin.
+async function correct({ table, slug, field, from, to, hide }) {
+  if (hide) {
+    const { data, error } = await supabase.from(table).update({ published: false }).eq('slug', slug).eq('published', true).select('id');
+    if (error) throw error;
+    return data.length > 0;
+  }
   const { data: rows, error } = await supabase.from(table).select(`id,${field}`).eq('slug', slug);
   if (error) throw error;
   const text = rows[0]?.[field];
