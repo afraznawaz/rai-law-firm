@@ -58,6 +58,9 @@ The Court added two important points:
 Victims with a different version should insist on having it recorded and investigated in the existing case, or file a private complaint. Accused persons rely on the ruling against automatic arrest and against multiple FIRs for one event.
 
 === rana-muhammad-arshad-v-muhammad-rafique-pld-2009-sc-427
+pdf: /case-files/rana-muhammad-arshad-v-muhammad-rafique-pld-2009-sc-427-case-note.pdf
+pages: 1
+size: 362339
 title: Rana Muhammad Arshad v. Muhammad Rafique
 citation: PLD 2009 SC 427
 court: Supreme Court of Pakistan
@@ -115,6 +118,9 @@ The power belongs to the Cabinet acting collectively. A minister, secretary or t
 When a tax notification or other statutory order is issued under a power given to the Federal Government, the first question is whether the Cabinet approved it. After this judgment Parliament amended several laws to name a specific authority instead, so check the present wording of the section before relying on the case.
 
 === elahi-cotton-mills-v-federation-pld-1997-sc-582
+pdf: /case-files/elahi-cotton-mills-v-federation-pld-1997-sc-582-case-note.pdf
+pages: 1
+size: 363886
 title: Elahi Cotton Mills Ltd. v. Federation of Pakistan
 citation: PLD 1997 SC 582
 court: Supreme Court of Pakistan
@@ -194,6 +200,9 @@ No. Inheritance passes to the heirs automatically at the moment of death. No one
 Families still record mutations without daughters, or produce a statement that a sister gave her share away. This case puts a heavy burden on anyone relying on such a story. Women who have been left out should still act quickly, because later decisions look closely at delay where the property has been sold on.
 
 === shehla-zia-v-wapda-pld-1994-sc-693
+pdf: /case-files/shehla-zia-v-wapda-pld-1994-sc-693-case-note.pdf
+pages: 1
+size: 359647
 title: Shehla Zia v. WAPDA
 citation: PLD 1994 SC 693
 court: Supreme Court of Pakistan
@@ -221,6 +230,9 @@ By consent, NESPAK was appointed as Commissioner to examine the plan and suggest
 The case brought the precautionary principle into Pakistani law and is cited in almost every environmental petition. It also supports the public's right to be heard before a project begins.
 
 === asghar-leghari-v-federation-pld-2018-lahore-364
+pdf: /case-files/asghar-leghari-v-federation-pld-2018-lahore-364-case-note.pdf
+pages: 1
+size: 359420
 title: Asghar Leghari v. Federation of Pakistan
 citation: PLD 2018 Lahore 364
 court: Lahore High Court
@@ -248,6 +260,9 @@ The final order came in January 2018. The Commission reported that about 66% of 
 Judges and lawyers around the world cite this case. In Pakistan it supports petitions that ask the government to act on policies it has already adopted.
 
 === dg-khan-cement-v-government-of-punjab-2021-scmr-834
+pdf: /case-files/dg-khan-cement-v-government-of-punjab-judgment.pdf
+pages: 17
+size: 96012
 title: D.G. Khan Cement Company Ltd. v. Government of Punjab
 citation: 2021 SCMR 834
 court: Supreme Court of Pakistan
@@ -273,6 +288,9 @@ Yes. The petition was dismissed. A study by consultants had warned about the wat
 A business cannot assume that an existing plant gives it a right to expand. Before investing, check zoning notifications and environmental limits as well as the building plan.
 
 === mehram-ali-v-federation-pld-1998-sc-1445
+pdf: /case-files/mehram-ali-v-federation-pld-1998-sc-1445-case-note.pdf
+pages: 1
+size: 361612
 title: Mehram Ali v. Federation of Pakistan
 citation: PLD 1998 SC 1445
 court: Supreme Court of Pakistan
@@ -303,6 +321,9 @@ The Court found a number of provisions invalid as drafted. Among them:
 Whenever a new tribunal is created, this case supplies the test: who appoints the judges, how secure they are and which court supervises them. The 26th and 27th Amendments have since changed the court structure, so read it alongside the current Constitution.
 
 === riaz-ul-haq-v-federation-pld-2013-sc-501
+pdf: /case-files/riaz-ul-haq-v-federation-pld-2013-sc-501-case-note.pdf
+pages: 1
+size: 359692
 title: Sh. Riaz-ul-Haq v. Federation of Pakistan
 citation: PLD 2013 SC 501
 court: Supreme Court of Pakistan
@@ -382,6 +403,9 @@ A larger bench of the Supreme Court approved the scheme in Ameer Zeb v. The Stat
 Section 9 was replaced by Parliament in September 2022 with new statutory tables. For offences after that change, the statute sets the range. The case remains relevant to offences committed earlier and to the principle that similar cases should receive similar sentences.
 
 === benazir-bhutto-v-federation-pld-1988-sc-416
+pdf: /case-files/benazir-bhutto-v-federation-pld-1988-sc-416-case-note.pdf
+pages: 1
+size: 360865
 title: Miss Benazir Bhutto v. Federation of Pakistan
 citation: PLD 1988 SC 416
 court: Supreme Court of Pakistan

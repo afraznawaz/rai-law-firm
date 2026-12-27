@@ -20,6 +20,21 @@
   ],
   "headers": [
     {
+      "source": "/(library|case-files|guides)/(.*)\\.pdf",
+      "has": [
+        {
+          "type": "query",
+          "key": "download"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {

@@ -64,10 +64,32 @@ async function seedTable(table, rows, start) {
   return added;
 }
 
+// Gives items that were added without a PDF the PDF prepared for them, once. An item
+// whose link or PDF was changed in /admin in the meantime is left as it is.
+async function addFiles(table, items) {
+  const { data: rows, error } = await supabase.from(table)
+    .select(table === 'library_books' ? 'id,slug,file_url,description' : 'id,slug,file_url').in('slug', items.map((i) => i.slug));
+  if (error) throw error;
+  let changed = 0;
+  for (const item of items) {
+    const row = rows.find((r) => r.slug === item.slug);
+    if (!row || (row.file_url || null) !== item.from) continue;
+    const to = { ...item.to };
+    if (item.append && row.description && !row.description.includes(item.append)) {
+      const at = row.description.indexOf('\n\n## Related pages');
+      to.description = at < 0 ? row.description + item.append : row.description.slice(0, at) + item.append + row.description.slice(at);
+    }
+    const { error: e } = await supabase.from(table).update(to).eq('id', row.id);
+    if (e) throw new Error(`${item.slug}: ${e.message}`);
+    changed += 1;
+  }
+  return changed;
+}
+
 export async function seedContent() {
   if (!env.supabaseUrl || !env.supabaseServiceRoleKey) return;
   try {
-    const content = buildContent(env.siteUrl);
+    const { files, ...content } = buildContent(env.siteUrl);
     const done = await readDone();
     const start = Date.now();
     for (const [table, all] of Object.entries(content)) {
@@ -82,6 +104,20 @@ export async function seedContent() {
       } catch (e) {
         // For example a table that was not created yet: tried again at the next start.
         console.warn(`[content] ${table}: not added (${e.message})`);
+      }
+    }
+    for (const [table, all] of Object.entries(files)) {
+      const key = `${table}_files`;
+      const items = all.filter((i) => done[table]?.includes(i.slug) && !done[key]?.includes(i.slug));
+      if (!items.length) continue;
+      try {
+        const changed = await addFiles(table, items);
+        done[key] = [...(done[key] || []), ...items.map((i) => i.slug)];
+        await writeDone(done);
+        console.log(`[content] ${table}: ${changed} PDFs added`);
+        if (changed) broadcast(RESOURCE[table]);
+      } catch (e) {
+        console.warn(`[content] ${table}: PDFs not added (${e.message})`);
       }
     }
   } catch (e) {

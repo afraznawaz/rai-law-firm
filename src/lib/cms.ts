@@ -181,6 +181,11 @@ export function articleHtml(a: Pick<ArticleRecord, 'content' | 'content_format'>
 // ── SEO: title, description, Open Graph and JSON-LD for an article page ─────
 export const SITE_ORIGIN = 'https://raiandassociates.com.pk'
 
+/** PDFs that are part of this website open from the address the visitor is on, so they can be shown in the page. */
+export const pdfUrl = (url: string) => (url.startsWith(`${SITE_ORIGIN}/`) ? url.slice(SITE_ORIGIN.length) : url)
+/** Whether a stored link is a PDF of ours (uploaded in the admin or part of the website). */
+export const isOwnPdf = (url: string | null | undefined) => !!url && (url.includes('/storage/v1/object/public/') || url.startsWith(`${SITE_ORIGIN}/`))
+
 interface SeoInput { title: string; description?: string | null; keywords?: string | null; image?: string | null; url?: string; type?: 'article' | 'website'; publishedAt?: string | null; author?: string | null }
 
 function setMeta(attr: 'name' | 'property', key: string, value: string | null | undefined, restore: (() => void)[]) {
