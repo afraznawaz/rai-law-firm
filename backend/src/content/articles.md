@@ -229,10 +229,10 @@ Most PECA offences need intention or knowledge. Some defences go to the heart of
 6. **Attend on the date,** or ask for a new one in advance.
 
 ## Search and seizure of devices
-As a general rule, the investigating officer needs a warrant from the court to search or seize a device or data. There are limited exceptions for urgent cases, and the court must then be told promptly. Ask for a seizure memo that lists the make, IMEI and condition of each device. Do not guess passwords or hand over other people's accounts without advice.
+As a general rule, the investigating officer needs a warrant from the court to search or seize a device or data. Section 33(2) allows a search without a warrant only in urgent cases under section 10 (cyberterrorism), by a gazetted officer, and the court must be told within 24 hours. Ask for a seizure memo that lists the make, IMEI and condition of each device. Do not guess passwords or hand over other people's accounts without advice.
 
 ## Arrest and bail
-Whether an officer can arrest without a warrant, and whether the offence is bailable, depends on the section applied. Offences against modesty, child abuse material and cyberterrorism are treated most strictly. If arrest appears likely, pre-arrest bail should be considered early. For most other sections, the maximum sentence keeps the case outside the prohibitory clause, which helps at the bail stage.
+Whether an officer can arrest without a warrant, and whether the offence is bailable, depends on the section applied. Under section 43, offences under sections 10, 13, 14, 20, 21, 22 and 26A are non-bailable and cognizable. They include electronic fraud, harming a person's dignity, sexual images and false information. Most other offences, such as cyberstalking under section 24, are bailable and non-cognizable. If arrest appears likely, pre-arrest bail should be considered early. Many of the non-bailable sections carry less than ten years, which keeps the case outside the prohibitory clause and helps at the bail stage.
 
 ## Digital evidence
 Screenshots start a case but rarely finish it. The court will look at forensic reports, subscriber records, IP logs and the chain of custody of the device. The defence should ask:
@@ -774,7 +774,7 @@ An injunction is an equitable relief. The court may refuse it if you:
 - did not deposit the balance price when asked.
 
 ## Ad interim and confirmed stay
-On the first day a court may grant an **ad interim** stay without hearing the other side if delay would defeat the purpose. It then issues notice. After hearing both sides it confirms, varies or vacates the order. An ex parte order lasts for a limited period, so watch each date and ask for an extension. A stay that quietly expires protects no one.
+On the first day a court may grant an **ad interim** stay without hearing the other side if delay would defeat the purpose. It then issues notice. After hearing both sides it confirms, varies or vacates the order. Under Order XXXIX Rule 2(2A), an ex parte stay should not ordinarily last more than 15 days. Under Rule 2(2B), a stay granted after notice or hearing ends after six months unless the court extends it. Watch each date and ask for an extension in time. A stay that quietly expires protects no one.
 
 ## What to file
 - The plaint with supporting documents.
@@ -795,7 +795,7 @@ File a written reply and counter-affidavit quickly. Useful points are:
 You can apply under Order XXXIX Rule 4 to discharge or vary the order. You can also offer an undertaking, for example not to claim equity on construction, in place of a full stay.
 
 ## Breaking a stay order
-Under Rule 2-A, the court can attach the property of a person who disobeys and send that person to civil prison. A sale made in breach of an injunction gives the buyer nothing secure. The complaint must show the order, knowledge of it and the act of breach, so serve a copy and keep proof.
+Under Rule 2(3), the court can attach the property of a person who disobeys and order detention in prison for up to six months. Under Rule 2(4), attached property can be sold if the breach continues for a year. A sale made in breach of an injunction gives the buyer nothing secure. The complaint must show the order, knowledge of it and the act of breach, so serve a copy and keep proof.
 
 ## Stay against government bodies
 Section 80 CPC notice rules, special statutes and bars on injunctions may apply, for example in revenue recovery and some public projects. A writ petition may be the better remedy.

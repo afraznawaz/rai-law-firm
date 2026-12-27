@@ -1,0 +1,44 @@
+[
+  {
+    "id": "stay-orders-ex-parte-limit",
+    "table": "blog_articles",
+    "slug": "stay-orders-order-xxxix-rules-1-2-cpc",
+    "from": "An ex parte order lasts for a limited period, so watch each date and ask for an extension.",
+    "to": "Under Order XXXIX Rule 2(2A), an ex parte stay should not ordinarily last more than 15 days. Under Rule 2(2B), a stay granted after notice or hearing ends after six months unless the court extends it. Watch each date and ask for an extension in time."
+  },
+  {
+    "id": "stay-orders-breach-rule",
+    "table": "blog_articles",
+    "slug": "stay-orders-order-xxxix-rules-1-2-cpc",
+    "from": "Under Rule 2-A, the court can attach the property of a person who disobeys and send that person to civil prison.",
+    "to": "Under Rule 2(3), the court can attach the property of a person who disobeys and order detention in prison for up to six months. Under Rule 2(4), attached property can be sold if the breach continues for a year."
+  },
+  {
+    "id": "peca-search-exception",
+    "table": "blog_articles",
+    "slug": "peca-2016-offences-defence-nccia",
+    "from": "There are limited exceptions for urgent cases, and the court must then be told promptly.",
+    "to": "Section 33(2) allows a search without a warrant only in urgent cases under section 10 (cyberterrorism), by a gazetted officer, and the court must be told within 24 hours."
+  },
+  {
+    "id": "peca-non-bailable",
+    "table": "blog_articles",
+    "slug": "peca-2016-offences-defence-nccia",
+    "from": "Offences against modesty, child abuse material and cyberterrorism are treated most strictly. If arrest appears likely, pre-arrest bail should be considered early. For most other sections, the maximum sentence keeps the case outside the prohibitory clause, which helps at the bail stage.",
+    "to": "Under section 43, offences under sections 10, 13, 14, 20, 21, 22 and 26A are non-bailable and cognizable. They include electronic fraud, harming a person's dignity, sexual images and false information. Most other offences, such as cyberstalking under section 24, are bailable and non-cognizable. If arrest appears likely, pre-arrest bail should be considered early. Many of the non-bailable sections carry less than ten years, which keeps the case outside the prohibitory clause and helps at the bail stage."
+  },
+  {
+    "id": "consumer-act-section-16",
+    "table": "library_books",
+    "slug": "punjab-consumer-protection-act-2005",
+    "from": "- **Section 16:** duty to disclose prices, and section 19 on receipts.",
+    "to": "- **Section 16:** duty of a service provider to disclose capabilities, qualifications and the quality of products used.\n- **Section 18:** prices must be displayed.\n- **Section 19:** receipts."
+  },
+  {
+    "id": "marriages-act-lian",
+    "table": "library_books",
+    "slug": "dissolution-of-muslim-marriages-act-1939",
+    "from": "- Repudiation of a childhood marriage, on the conditions in the Act.",
+    "to": "- Repudiation of a childhood marriage, on the conditions in the Act.\n- Lian, where the husband accuses his wife of zina and she does not accept the accusation as true."
+  }
+]

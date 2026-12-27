@@ -141,8 +141,12 @@ export function buildContent(siteUrl) {
     case_laws: cases.filter((e) => e.pdf).map((e) => ({ slug: e.slug, from: null, to: { file_url: file(e).file_url } })),
   };
 
+  // Wording fixed after it was published: { id, table, slug, field, from, to }, as stored in the database.
+  const corrections = JSON.parse(readFileSync(`${DIR}corrections.json`, 'utf8')).map((c) => (c.table === 'library_books'
+    ? { ...c, field: 'description' } : { ...c, field: 'content', from: inline(c.from), to: inline(c.to) }));
+
   return {
-    files,
+    files, corrections,
     library_books: [...guides.map(guide), ...acts.map(act)],
     case_laws: cases.map(caseLaw),
     blog_articles: articles.map(article),
