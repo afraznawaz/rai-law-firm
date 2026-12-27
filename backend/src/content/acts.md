@@ -993,6 +993,7 @@ This Act lists the grounds on which a Muslim wife can obtain a judicial dissolut
 - Impotence continuing since the marriage.
 - Insanity for two years, or a serious disease.
 - Repudiation of a childhood marriage, on the conditions in the Act.
+- Lian, where the husband accuses his wife of zina and she does not accept the accusation as true.
 - Cruelty, which includes habitual assault and conduct that makes her life miserable.
 - Any other ground recognised by Muslim law.
 
@@ -1143,7 +1144,9 @@ This Act gives consumers in Punjab a direct remedy against defective products, f
 ## Key sections
 - **Section 4:** liability for defective products.
 - **Section 13:** liability for defective services.
-- **Section 16:** duty to disclose prices, and section 19 on receipts.
+- **Section 16:** duty of a service provider to disclose capabilities, qualifications and the quality of products used.
+- **Section 18:** prices must be displayed.
+- **Section 19:** receipts.
 - **Section 21:** false, deceptive or misleading representation.
 - **Section 25:** filing a claim.
 - **Section 28:** a written notice must go to the seller or provider first, giving 15 days to respond. The claim must be filed within 30 days of the cause of action, though the court can allow more time for good reason.

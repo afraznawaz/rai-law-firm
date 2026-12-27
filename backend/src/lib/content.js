@@ -141,8 +141,16 @@ export function buildContent(siteUrl) {
     case_laws: cases.filter((e) => e.pdf).map((e) => ({ slug: e.slug, from: null, to: { file_url: file(e).file_url } })),
   };
 
+  // Changes made after publishing: { id, table, slug, field, from, to } with the wording as stored
+  // in the database, or { id, table, slug, hide: true } for an item to unpublish until it is checked.
+  const corrections = JSON.parse(readFileSync(`${DIR}corrections.json`, 'utf8')).map((c) => {
+    if (c.hide) return c;
+    return c.table === 'library_books'
+      ? { ...c, field: 'description' } : { ...c, field: 'content', from: inline(c.from), to: inline(c.to) };
+  });
+
   return {
-    files,
+    files, corrections,
     library_books: [...guides.map(guide), ...acts.map(act)],
     case_laws: cases.map(caseLaw),
     blog_articles: articles.map(article),

@@ -129,6 +129,7 @@ category: Tax
 parties: Messrs Elahi Cotton Mills Ltd. and others v. Federation of Pakistan and others
 judges: Ajmal Mian (author), Saiduzzaman Siddiqui, Muhammad Bashir Jehangiri, Nasir Aslam Zahid and Khalil-ur-Rehman Khan, JJ.
 decision_date: 4 June 1997
+publish: draft
 related: tax-law, /e-library/income-tax-ordinance-2001
 ---
 The main authority on how far Parliament can go in taxing income on a presumptive or minimum basis. It is also reported as 1997 PTD 1555.

@@ -86,10 +86,28 @@ async function addFiles(table, items) {
   return changed;
 }
 
+// Corrects wording in an item that is already in the database, once. Only the exact
+// old sentence is replaced, so text rewritten in /admin is left as it is. With "hide",
+// the item is unpublished instead; it can be published again in /admin.
+async function correct({ table, slug, field, from, to, hide }) {
+  if (hide) {
+    const { data, error } = await supabase.from(table).update({ published: false }).eq('slug', slug).eq('published', true).select('id');
+    if (error) throw error;
+    return data.length > 0;
+  }
+  const { data: rows, error } = await supabase.from(table).select(`id,${field}`).eq('slug', slug);
+  if (error) throw error;
+  const text = rows[0]?.[field];
+  if (!text?.includes(from) || text.includes(to)) return false;
+  const { error: e } = await supabase.from(table).update({ [field]: text.replace(from, () => to) }).eq('id', rows[0].id);
+  if (e) throw e;
+  return true;
+}
+
 export async function seedContent() {
   if (!env.supabaseUrl || !env.supabaseServiceRoleKey) return;
   try {
-    const { files, ...content } = buildContent(env.siteUrl);
+    const { files, corrections, ...content } = buildContent(env.siteUrl);
     const done = await readDone();
     const start = Date.now();
     for (const [table, all] of Object.entries(content)) {
@@ -118,6 +136,18 @@ export async function seedContent() {
         if (changed) broadcast(RESOURCE[table]);
       } catch (e) {
         console.warn(`[content] ${table}: PDFs not added (${e.message})`);
+      }
+    }
+    for (const c of corrections) {
+      if (!done[c.table]?.includes(c.slug) || done.corrections?.includes(c.id)) continue;
+      try {
+        const changed = await correct(c);
+        done.corrections = [...(done.corrections || []), c.id];
+        await writeDone(done);
+        console.log(`[content] ${c.id}: ${changed ? 'corrected' : 'nothing to correct'}`);
+        if (changed) broadcast(RESOURCE[c.table]);
+      } catch (e) {
+        console.warn(`[content] ${c.id}: not corrected (${e.message})`);
       }
     }
   } catch (e) {
