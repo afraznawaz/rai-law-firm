@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rai-associates-v3';
+const CACHE_NAME = 'rai-associates-v4';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -33,6 +33,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return;
   if (req.headers.has('authorization')) return;
+  // PDFs can be large and are opened in parts: leave them to the browser.
+  if (url.pathname.endsWith('.pdf')) return;
   event.respondWith(
     fetch(req)
       .then((response) => {

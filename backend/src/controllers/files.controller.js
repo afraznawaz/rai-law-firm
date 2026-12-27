@@ -1,14 +1,17 @@
 import supabase from '../config/supabase.js';
 import { parseId } from '../lib/validate.js';
 import { mediaKeyFromUrl } from '../lib/storage.js';
+import { env } from '../config/env.js';
 
 // Named PDF downloads and e-library counters. Files are in Supabase Storage.
 
 const safeName = (name) => `${String(name || 'document').replace(/\.pdf$/i, '').replace(/[^\w\s.-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 80) || 'document'}.pdf`;
 
 // Supabase Storage sends the file as a download when ?download=<name> is set.
-// Only links to our own storage are followed, so this can't be used as an open redirect.
+// Only links to our own storage or website are followed, so this can't be used as an open redirect.
 function downloadLink(url, name) {
+  // PDFs that are part of the website: vercel.json sends them as a download with ?download=1.
+  if (url.startsWith(`${env.siteUrl.replace(/\/$/, '')}/`) && /^[\w/.-]+\.pdf$/.test(new URL(url).pathname)) return `${url.split(/[?#]/)[0]}?download=1`;
   if (!mediaKeyFromUrl(url)) return null;
   return `${url.split('?')[0]}?download=${encodeURIComponent(safeName(name))}`;
 }

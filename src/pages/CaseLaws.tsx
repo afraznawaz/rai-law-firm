@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Download, ExternalLink, FileText, Gavel, Search, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 import { useLiveVersion } from '../lib/live'
-import { noteExcerpt, noteHtml, useSeo } from '../lib/cms'
+import { isOwnPdf, noteExcerpt, noteHtml, pdfUrl, useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import '../styles/caselaw.css'
@@ -29,6 +29,8 @@ const fileName = (c: CaseLaw) => `${(c.citation || c.title).replace(/[^\w\s.-]+/
 // The backend answers with a short-lived link that saves the PDF under this name
 // (Supabase Storage sends it as a download with ?download=<name>).
 const downloadUrl = (c: CaseLaw) => apiUrl(`/api/file-download?url=${encodeURIComponent(c.file_url || '')}&name=${encodeURIComponent(fileName(c))}`)
+// Our own case notes are PDFs too, but they are not the judgment.
+const isCaseNote = (c: CaseLaw) => !c.file_url || c.file_url.endsWith('-case-note.pdf')
 const caseKey = (c: CaseLaw) => c.slug || String(c.id)
 
 // Phones and tablets don't show PDFs inside a page reliably: open them instead.
@@ -122,17 +124,18 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
                 {current.judges && <div><dt>Judges</dt><dd>{current.judges}</dd></div>}
               </dl>
               {current.summary && <div className="cl-detail__summary cms-content" dangerouslySetInnerHTML={{ __html: noteHtml(current.summary) }} />}
-              {!current.file_url ? (
+              {isCaseNote(current) && (
                 <p className="cl-viewer-note"><FileText size={16} aria-hidden="true" /> This is our own summary for general information. Read the reported judgment before you rely on it.</p>
-              ) : (<>
+              )}
+              {current.file_url && (<>
               <div className="cl-actions">
                 <Button variant="primary" icon={<Download />} href={downloadUrl(current)}>Download PDF</Button>
-                <Button variant="outline" icon={<ExternalLink />} href={current.file_url} target="_blank" rel="noopener noreferrer">Open in new tab</Button>
+                <Button variant="outline" icon={<ExternalLink />} href={pdfUrl(current.file_url)} target="_blank" rel="noopener noreferrer">Open in new tab</Button>
               </div>
-              {canEmbedPdf() ? (
-                <iframe className="cl-viewer" src={`${current.file_url}#view=FitH`} title={`Judgment: ${current.title}`} loading="lazy" />
+              {canEmbedPdf() && isOwnPdf(current.file_url) ? (
+                <iframe className="cl-viewer" src={`${pdfUrl(current.file_url)}#view=FitH`} title={`${isCaseNote(current) ? 'Case note' : 'Judgment'}: ${current.title}`} loading="lazy" />
               ) : (
-                <p className="cl-viewer-note"><FileText size={16} aria-hidden="true" /> Tap "Open in new tab" to read the judgment, or download it to keep a copy.</p>
+                <p className="cl-viewer-note"><FileText size={16} aria-hidden="true" /> Tap "Open in new tab" to read the PDF, or download it to keep a copy.</p>
               )}
               </>)}
             </article>

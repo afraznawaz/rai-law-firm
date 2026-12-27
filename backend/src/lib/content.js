@@ -108,28 +108,41 @@ export function buildContent(siteUrl) {
     seo_description: e.excerpt, seo_keywords: e.tags || null,
   });
 
+  // PDFs that are part of the website (public/library, public/case-files, public/guides).
+  const file = (e) => (e.pdf ? { file_url: `${site}${e.pdf}`, pages: Number(e.pages), file_size: Number(e.size) } : null);
+  // When our PDF is only a summary, the page also links to the official text.
+  const officialText = (e) => (/-summary\.pdf$/.test(e.pdf || '') ? `\n\n[Read the full official text](${e.source})` : '');
+
   const act = (e) => {
     const from = ISSUERS[e.issuer];
     if (!from) throw new Error(`Unknown issuer for "${e.slug}"`);
     return {
       title: e.title, slug: e.slug, category: e.category, year: Number(e.year), language: 'English',
-      author: from.author, publisher: from.publisher, file_url: e.source || from.url,
-      description: `${e.body}${related(e, 'Related pages')}`, featured: e.featured === 'yes', published: !isDraft(e),
+      author: from.author, publisher: from.publisher, file_url: e.source || from.url, ...file(e),
+      description: `${e.body}${officialText(e)}${related(e, 'Related pages')}`, featured: e.featured === 'yes', published: !isDraft(e),
     };
   };
   const guide = (e) => ({
     title: e.title, slug: e.slug, category: e.category, year: Number(e.year), language: 'English',
-    author: 'Rai & Associates', publisher: 'Rai & Associates', pages: Number(e.pages), file_size: Number(e.size),
-    file_url: `${site}${e.pdf}`, cover_url: `${site}${e.pdf.replace(/\.pdf$/, '.jpg')}`,
+    author: 'Rai & Associates', publisher: 'Rai & Associates', ...file(e), cover_url: `${site}${e.pdf.replace(/\.pdf$/, '.jpg')}`,
     description: `${e.body}${related(e, 'Related pages')}`, featured: e.featured === 'yes', published: !isDraft(e),
   });
   const caseLaw = (e) => ({
     title: e.title, slug: e.slug, citation: e.citation, court: e.court, year: Number(e.year), category: e.category,
     parties: e.parties || null, judges: e.judges || null, decision_date: e.decision_date || null,
-    summary: `${e.body}${related(e, 'Related pages')}`, file_url: null, published: !isDraft(e),
+    summary: `${e.body}${related(e, 'Related pages')}`, file_url: file(e)?.file_url ?? null, published: !isDraft(e),
   });
 
+  // Items added before their PDF was: { slug, from: the link they were added with, to: new values }.
+  const files = {
+    library_books: acts.filter((e) => e.pdf).map((e) => ({
+      slug: e.slug, from: e.source || ISSUERS[e.issuer].url, to: file(e), append: officialText(e),
+    })),
+    case_laws: cases.filter((e) => e.pdf).map((e) => ({ slug: e.slug, from: null, to: { file_url: file(e).file_url } })),
+  };
+
   return {
+    files,
     library_books: [...guides.map(guide), ...acts.map(act)],
     case_laws: cases.map(caseLaw),
     blog_articles: articles.map(article),

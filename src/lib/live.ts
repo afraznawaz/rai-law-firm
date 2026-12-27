@@ -3,13 +3,17 @@
 // show that content re-read it straight away, without a page refresh.
 import { useEffect, useState } from 'react'
 import { apiUrl } from './api'
+import { reloadIfOutdated } from './version'
 
 type Listener = (resource: string) => void
 const listeners = new Set<Listener>()
 let source: EventSource | null = null
 let connectedBefore = false
 
-function emit(resource: string) { listeners.forEach(l => l(resource)) }
+function emit(resource: string) {
+  reloadIfOutdated()
+  listeners.forEach(l => l(resource))
+}
 
 function connect() {
   if (source || typeof window === 'undefined' || typeof EventSource === 'undefined') return

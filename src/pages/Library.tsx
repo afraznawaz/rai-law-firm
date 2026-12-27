@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, BookOpen, Download, ExternalLink, Eye, FileText, Library as LibraryIcon, Search, Star, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 import { useLiveVersion } from '../lib/live'
-import { SITE_ORIGIN, noteExcerpt, noteHtml, useSeo } from '../lib/cms'
+import { SITE_ORIGIN, isOwnPdf, noteExcerpt, noteHtml, pdfUrl, useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import '../styles/caselaw.css' // shared search bar, tags, actions and PDF viewer
@@ -32,10 +32,10 @@ export interface Book {
 
 const PAGE = 24
 const bookKey = (b: Book) => b.slug || String(b.id)
-// Our own PDF guides are part of this website (public/guides): use the address the visitor is on.
-const pdfUrl = (b: Book) => (b.file_url.startsWith(`${SITE_ORIGIN}/`) ? b.file_url.slice(SITE_ORIGIN.length) : b.file_url)
 // Some Acts link to the official government website, which has the current text, and have no PDF here.
-const hasPdf = (b: Book) => b.file_url.includes('/storage/v1/object/public/') || b.file_url.startsWith(`${SITE_ORIGIN}/`)
+const hasPdf = (b: Book) => isOwnPdf(b.file_url)
+// An official text we host (public/library), as opposed to our own summaries and guides.
+const isOfficialCopy = (b: Book) => b.file_url.startsWith(`${SITE_ORIGIN}/library/`) && !b.file_url.endsWith('-summary.pdf')
 const sourceName = (b: Book) => { try { return new URL(b.file_url).hostname.replace(/^www\./, '') } catch { return 'the official website' } }
 const downloadUrl = (b: Book) => apiUrl(`/api/library-download?id=${b.id}`)
 const fmtSize = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
@@ -71,7 +71,8 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
   const [sort, setSort] = useState<Sort>('new')
   const [shown, setShown] = useState(PAGE)
   const [openKey, setOpenKey] = useState<string | null>(initialSlug ?? null)
-  const [reading, setReading] = useState(false)
+  // On a computer the PDF is shown on the book's page straight away.
+  const [reading, setReading] = useState(canEmbedPdf)
   const live = useLiveVersion('library')
 
   useEffect(() => {
@@ -85,14 +86,14 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
   // Keep the address bar in step so a book can be shared or bookmarked.
   const open = (b: Book | null) => {
     const key = b ? bookKey(b) : null
-    setOpenKey(key); setReading(false)
+    setOpenKey(key); setReading(canEmbedPdf())
     window.history.pushState({}, '', key ? `/e-library/${key}` : '/e-library')
     window.scrollTo({ top: 0 })
   }
   useEffect(() => {
     const onPop = () => {
       const m = window.location.pathname.match(/^\/e-library\/([a-z0-9-]+)\/?$/)
-      setOpenKey(m ? m[1] : null); setReading(false)
+      setOpenKey(m ? m[1] : null); setReading(canEmbedPdf())
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -129,7 +130,7 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
 
   const startReading = (b: Book) => {
     if (canEmbedPdf()) { setReading(true); setTimeout(() => document.getElementById('lib-reader')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
-    else window.open(pdfUrl(b), '_blank', 'noopener')
+    else window.open(pdfUrl(b.file_url), '_blank', 'noopener')
   }
 
   return (
@@ -181,18 +182,21 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
                     ) : (<>
                     <Button variant="primary" icon={<BookOpen />} onClick={() => startReading(current)}>Read online</Button>
                     <Button variant="secondary" icon={<Download />} href={downloadUrl(current)}>Download PDF</Button>
-                    <Button variant="outline" icon={<ExternalLink />} href={pdfUrl(current)} target="_blank" rel="noopener noreferrer">Open in new tab</Button>
+                    <Button variant="outline" icon={<ExternalLink />} href={pdfUrl(current.file_url)} target="_blank" rel="noopener noreferrer">Open in new tab</Button>
                     </>)}
                   </div>
                 </div>
               </div>
-              {reading && (
+              {isOfficialCopy(current) && (
+                <p className="cl-viewer-note"><FileText size={16} aria-hidden="true" /> Official text{current.publisher ? ` from ${current.publisher}` : ''}, downloaded in December 2026. Later amendments are not in this copy.</p>
+              )}
+              {reading && hasPdf(current) && (
                 <div id="lib-reader" className="lib-reader">
                   <div className="lib-reader__bar">
                     <span><FileText size={16} aria-hidden="true" /> {current.title}</span>
                     <button type="button" onClick={() => setReading(false)} aria-label="Close reader"><X size={18} /></button>
                   </div>
-                  <iframe className="cl-viewer" src={`${pdfUrl(current)}#view=FitH`} title={`Read: ${current.title}`} />
+                  <iframe className="cl-viewer" src={`${pdfUrl(current.file_url)}#view=FitH`} title={`Read: ${current.title}`} loading="lazy" />
                 </div>
               )}
             </article>

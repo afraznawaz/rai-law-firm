@@ -9,6 +9,7 @@ import CaseRecordsSection from './components/CaseRecordsSection'
 import { articleDate, formatDate } from './lib/cms'
 import './styles/cms.css'
 import Button from './components/ui/Button'
+import { useLatestVersion } from './lib/version'
 import { useLiveVersion } from './lib/live'
 import BackButton from './components/ui/BackButton'
 import {
@@ -157,6 +158,7 @@ const pathSlug = (prefix: string) => {
 const PageFallback = () => <div className="ra-page-loading" role="status" aria-label="Loading"><span /></div>
 
 export default function App() {
+  useLatestVersion()
   useEffect(() => {
     // Start on the visitor's first interaction (tap, scroll, key or pointer), so the homepage
     // itself never downloads code it doesn't use.
