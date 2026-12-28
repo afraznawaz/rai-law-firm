@@ -80,6 +80,9 @@ const ISSUERS = {
 
 const NOTE = 'This is general information as the law stood in December 2026. It is not legal advice for your case. Laws, fees and time limits change, so check the current position or speak to a lawyer before you act.';
 
+// Author shown on the starter blogs and articles.
+const ARTICLE_AUTHOR = 'Rai Afraz Nawaz Kharal';
+
 const isDraft = (e) => e.publish === 'draft';
 
 /** All starter rows, by table. `siteUrl` is used for the links to our own PDF guides. */
@@ -107,7 +110,7 @@ export function buildContent(siteUrl) {
   const article = (e) => ({
     title: e.title, slug: e.slug, category: e.category, excerpt: e.excerpt,
     content: toHtml(`${e.body}${related(e, 'Related pages')}\n\n**Please note:** ${NOTE}`),
-    content_format: 'html', author: 'Rai & Associates', published: !isDraft(e),
+    content_format: 'html', author: ARTICLE_AUTHOR, published: !isDraft(e),
     tags: (e.tags || '').split(',').map((t) => t.trim()).filter(Boolean),
     seo_description: e.excerpt, seo_keywords: e.tags || null, cover_image: articleCover(e),
   });
@@ -161,8 +164,11 @@ export function buildContent(siteUrl) {
       ? { ...c, field: 'description' } : { ...c, field: 'content', from: inline(c.from), to: inline(c.to) };
   });
 
+  // The starter blogs and articles were first published under the firm's name.
+  const authors = { from: 'Rai & Associates', to: ARTICLE_AUTHOR, slugs: { blog_articles: articles.map((e) => e.slug), blog_posts: blogs.map((e) => e.slug) } };
+
   return {
-    files, covers, corrections,
+    files, covers, corrections, authors,
     library_books: [...guides.map(guide), ...acts.map(act)],
     case_laws: cases.map(caseLaw),
     blog_articles: articles.map(article),

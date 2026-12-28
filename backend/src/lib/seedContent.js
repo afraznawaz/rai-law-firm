@@ -121,10 +121,18 @@ async function correct({ table, slug, field, from, to, hide }) {
   return true;
 }
 
+// Gives the starter blogs and articles their author's name, once. An item whose
+// author was changed in /admin in the meantime is left as it is.
+async function setAuthor(table, slugs, from, to) {
+  const { data, error } = await supabase.from(table).update({ author: to }).in('slug', slugs).eq('author', from).select('id');
+  if (error) throw error;
+  return data.length;
+}
+
 export async function seedContent() {
   if (!env.supabaseUrl || !env.supabaseServiceRoleKey) return;
   try {
-    const { files, covers, corrections, ...content } = buildContent(env.siteUrl);
+    const { files, covers, corrections, authors, ...content } = buildContent(env.siteUrl);
     const done = await readDone();
     const start = Date.now();
     for (const [table, all] of Object.entries(content)) {
@@ -167,6 +175,34 @@ export async function seedContent() {
         if (changed) broadcast(RESOURCE[table]);
       } catch (e) {
         console.warn(`[content] ${table}: covers not added (${e.message})`);
+      }
+    }
+    for (const [table, all] of Object.entries(authors.slugs)) {
+      const key = `${table}_authors`;
+      const slugs = all.filter((s) => done[table]?.includes(s) && !done[key]?.includes(s));
+      if (!slugs.length) continue;
+      try {
+        const changed = await setAuthor(table, slugs, authors.from, authors.to);
+        done[key] = [...(done[key] || []), ...slugs];
+        await writeDone(done);
+        console.log(`[content] ${table}: author set on ${changed} items`);
+        if (changed) broadcast(RESOURCE[table]);
+      } catch (e) {
+        console.warn(`[content] ${table}: author not set (${e.message})`);
+      }
+    }
+    // Posts written in /admin before the author's full name was used, once.
+    for (const table of ['blog_posts', 'blog_articles']) {
+      if (done.full_name_authors?.includes(table)) continue;
+      try {
+        const { data, error } = await supabase.from(table).update({ author: authors.to }).eq('author', 'Rai Afraz (Advocate)').select('id');
+        if (error) throw error;
+        done.full_name_authors = [...(done.full_name_authors || []), table];
+        await writeDone(done);
+        console.log(`[content] ${table}: full author name set on ${data.length} items`);
+        if (data.length) broadcast(RESOURCE[table]);
+      } catch (e) {
+        console.warn(`[content] ${table}: full author name not set (${e.message})`);
       }
     }
     for (const c of corrections) {
