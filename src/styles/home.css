@@ -112,6 +112,10 @@
 
 /* ===== Hero title: the firm name on one line, "Law Firm" on the next ===== */
 .ra-hero__title-gold { white-space: nowrap; }
+/* everything in the hero text block is centred on the firm name */
+.ra-hero__content { text-align: center; }
+.ra-hero__desc { margin-left: auto; margin-right: auto; }
+.ra-hero__actions { justify-content: center; }
 @media (min-width: 769px) {
   .ra-hero__content { max-width: 680px; }
   .ra-hero__title { font-size: clamp(2.6rem, 4.4vw, 4.2rem); }
