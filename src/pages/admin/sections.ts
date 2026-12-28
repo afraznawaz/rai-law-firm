@@ -1,8 +1,8 @@
 // What each CMS section edits and where it appears on the website.
 import type { ArticleManagerConfig } from './ArticleManager'
-import type { CollectionConfig, Item } from './CollectionManager'
-import { uploadMedia } from './api'
+import type { CollectionConfig } from './CollectionManager'
 import { caseCoverUrl } from '../../lib/cms'
+import { uploadMedia } from './api'
 
 const PRACTICE_CATEGORIES = ['Tax Law', 'Cybercrime & FIA', 'Intellectual Property', 'Corporate Law', 'Civil Litigation', 'Criminal Law', 'Family Law', 'Environmental Law', 'Revenue Law', 'Constitutional Law', 'Case Law', 'General Legal Advice']
 
@@ -57,31 +57,6 @@ export const CASE_RECORDS: CollectionConfig = {
 const COURTS = ['Supreme Court of Pakistan', 'Federal Shariat Court', 'Lahore High Court', 'Islamabad High Court', 'Sindh High Court', 'Peshawar High Court', 'Balochistan High Court', 'Appellate Tribunal Inland Revenue', 'Federal Tax Ombudsman', 'Customs Appellate Tribunal']
 const CASE_LAW_CATEGORIES = ['Income Tax', 'Sales Tax', 'Customs', 'Constitutional', 'Civil', 'Criminal', 'Family', 'Corporate', 'Banking', 'Property & Revenue', 'Labour', 'Cybercrime']
 
-// The cover of a case is the first page of its PDF, stored next to it.
-async function uploadCaseCover(token: string, pdf: File, pdfLink: string) {
-  const { pdfCover } = await import('./pdfCover')
-  const { cover } = await pdfCover(pdf, 720, 'image/jpeg')
-  if (cover) await uploadMedia(token, cover, 'case-law', pdfLink)
-}
-
-// Makes covers for judgments that were uploaded before covers existed. Returns whether any was made.
-async function addMissingCaseCovers(items: Item[], token: string) {
-  let made = false
-  for (const { file_url: link } of items) {
-    if (!link?.includes('/storage/v1/object/public/')) continue
-    const cover = caseCoverUrl(link)
-    if (!cover) continue
-    try {
-      if ((await fetch(cover, { method: 'HEAD', cache: 'no-store' })).ok) continue
-      const r = await fetch(link)
-      if (!r.ok) continue
-      await uploadCaseCover(token, new File([await r.blob()], 'judgment.pdf', { type: 'application/pdf' }), link)
-      made = true
-    } catch (e) { console.warn('Cover not made:', (e as Error).message) }
-  }
-  return made
-}
-
 export const CASE_LAWS: CollectionConfig = {
   title: 'Case Law', noun: 'case law', path: '/api/caselaws', folder: 'case-law',
   publicHint: 'Shown on Explore › Knowledge › Case Law, where visitors can read and download the PDF',
@@ -91,16 +66,14 @@ export const CASE_LAWS: CollectionConfig = {
     { name: 'citation', label: 'Citation', type: 'text', max: 200, hint: 'e.g. 2024 PTD 1234, 2023 SCMR 567' },
     { name: 'parties', label: 'Parties', type: 'text', max: 400 },
     { name: 'summary', label: 'Summary / headnote', type: 'textarea', max: 6000, hint: 'What the court decided and why it matters. You can use ## for a heading, - for a list and **bold**.' },
-    { name: 'file_url', label: 'Judgment PDF (optional)', type: 'media', media: 'pdf', hint: 'Visitors can read it on the page and download it. Its first page becomes the cover. Without a PDF the page shows only the summary.',
-      afterUpload: async ({ info, file, token }) => { await uploadCaseCover(token, file, info.url); return {} } },
+    { name: 'file_url', label: 'Judgment PDF (optional)', type: 'media', media: 'pdf', hint: 'Visitors can read it on the page and download it. Without a PDF the page shows only the summary.' },
     { name: 'court', label: 'Court', type: 'suggest', side: true, required: true, max: 200, options: COURTS.map(c => ({ value: c, label: '' })) },
     { name: 'category', label: 'Category', type: 'suggest', side: true, required: true, max: 120, options: CASE_LAW_CATEGORIES.map(c => ({ value: c, label: '' })) },
     { name: 'year', label: 'Year', type: 'text', side: true, required: true, max: 4, hint: 'e.g. 2024' },
     { name: 'decision_date', label: 'Decision date', type: 'text', side: true, max: 100, hint: 'e.g. 09.09.2025' },
     { name: 'judges', label: 'Judges', type: 'text', side: true, max: 300 },
   ],
-  card: c => ({ title: c.title, lines: [[c.court, c.year].filter(Boolean).join(' · '), c.citation], image: caseCoverUrl(c.file_url) || undefined, file: c.file_url, tag: c.category }),
-  afterLoad: addMissingCaseCovers,
+  card: c => ({ title: c.title, lines: [[c.court, c.year].filter(Boolean).join(' · '), c.citation], image: caseCoverUrl(c.slug) || undefined, file: c.file_url, tag: c.category }),
 }
 
 const LIBRARY_CATEGORIES = ['Statutes & Acts', 'Codes & Rules', 'Constitutional Law', 'Taxation', 'Corporate & Commercial', 'Criminal Law', 'Civil & Procedure', 'Family Law', 'Property Law', 'Human Rights', 'Legal Research', 'E-Books']

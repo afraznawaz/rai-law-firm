@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import supabase from '../config/supabase.js';
 import { env } from '../config/env.js';
-import { coverKeyFor, mediaKeyFromUrl } from '../lib/storage.js';
 
 // ── /api/sitemap (the website serves it as /sitemap.xml, see vercel.json) ───
 // Service pages of the website (the keys in src/pages/ServiceDetail.tsx).
@@ -72,18 +71,12 @@ export async function upload(req, res) {
   // Predictable storage paths: no "../", slashes or odd characters.
   const rawFolder = typeof req.query.folder === 'string' ? req.query.folder : '';
   const folder = /^[a-z0-9_-]{1,40}$/i.test(rawFolder) ? rawFolder : 'uploads';
-  // ?cover_of=<PDF link>: the JPG is stored next to that PDF, as its cover.
-  let coverPath = null;
-  if (req.query.cover_of) {
-    coverPath = coverKeyFor(mediaKeyFromUrl(req.query.cover_of));
-    if (!coverPath || ext !== 'jpg') return res.status(400).json({ error: 'A cover must be a JPG for a PDF uploaded here' });
-  }
-  const objectPath = coverPath || `${folder}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  const objectPath = `${folder}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
 
   const meta = { type: type.mime, name: file.originalname.slice(0, 200), size: file.size };
 
   const { error } = await supabase.storage.from('media')
-    .upload(objectPath, file.buffer, { contentType: type.mime, upsert: !!coverPath });
+    .upload(objectPath, file.buffer, { contentType: type.mime, upsert: false });
   if (error) throw error;
 
   const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(objectPath);

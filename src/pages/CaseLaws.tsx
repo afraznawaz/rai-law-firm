@@ -36,12 +36,21 @@ const caseKey = (c: CaseLaw) => c.slug || String(c.id)
 // Phones and tablets don't show PDFs inside a page reliably: open them instead.
 const canEmbedPdf = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 900px) and (pointer: fine)').matches
 
-// The first page of the judgment or case note. Without one, a plain cover in the site colours.
-function CaseCover({ item }: { item: CaseLaw }) {
+// The illustrated cover made for the case. Any other case (for example one added in /admin)
+// gets a cover in the same style with its own name.
+function CaseCover({ item, onMissing }: { item: CaseLaw; onMissing?: () => void }) {
   const [failed, setFailed] = useState(false)
-  const src = caseCoverUrl(item.file_url)
-  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
-  return <span className="cl-cover__plain" aria-hidden="true"><Gavel size={30} strokeWidth={1.4} />{item.citation && <span>{item.citation}</span>}</span>
+  const src = caseCoverUrl(item.slug)
+  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => { setFailed(true); onMissing?.() }} />
+  return (
+    <span className="cl-cover__auto" aria-hidden="true">
+      <span className="cl-cover__panel">
+        <strong>{item.title}</strong>
+        {item.citation && <span>{item.citation}</span>}
+        <small>Rai &amp; Associates</small>
+      </span>
+    </span>
+  )
 }
 
 export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; initialSlug?: string | null }) {
@@ -53,6 +62,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
   const [category, setCategory] = useState('All')
   const [court, setCourt] = useState('All courts')
   const [openKey, setOpenKey] = useState<string | null>(initialSlug ?? null)
+  const [noCover, setNoCover] = useState<number | null>(null) // the open case, when it has no picture to share
   const live = useLiveVersion('caselaws')
 
   useEffect(() => {
@@ -92,7 +102,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
   const current = openKey ? items.find(i => caseKey(i) === openKey) : null
 
   useSeo(current
-    ? { title: `${current.title}${current.citation ? ` (${current.citation})` : ''}`, description: noteExcerpt(current.summary, 300), url: `/case-law/${caseKey(current)}`, image: caseCoverUrl(current.file_url), author: 'Rai & Associates' }
+    ? { title: `${current.title}${current.citation ? ` (${current.citation})` : ''}`, description: noteExcerpt(current.summary, 300), url: `/case-law/${caseKey(current)}`, image: noCover === current.id ? null : caseCoverUrl(current.slug), author: 'Rai & Associates' }
     : { title: 'Case Law & Judgments', description: "Summaries of leading judgments from Pakistan's courts and tribunals: the facts, the legal question and the decision.", url: '/case-law', type: 'website' })
 
   return (
@@ -121,14 +131,10 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
           {current ? (
             <article className="cl-detail">
               <div className="cl-detail__head">
-                {caseCoverUrl(current.file_url) && (
-                  <a className="cl-cover cl-detail__cover" href={pdfUrl(current.file_url!)} target="_blank" rel="noopener noreferrer" aria-label={`Open PDF: ${current.title}`}><CaseCover key={current.id} item={current} /></a>
-                )}
-                <div>
-                  {current.category && <span className="cl-tag">{current.category}</span>}
-                  <h2 className="cl-detail__title">{current.title}</h2>
-                  {current.citation && <div className="cl-detail__citation">{current.citation}</div>}
-                </div>
+                <div className="cl-cover cl-detail__cover"><CaseCover key={current.id} item={current} onMissing={() => setNoCover(current.id)} /></div>
+                {current.category && <span className="cl-tag">{current.category}</span>}
+                <h2 className="cl-detail__title">{current.title}</h2>
+                {current.citation && <div className="cl-detail__citation">{current.citation}</div>}
               </div>
               <dl className="cl-meta">
                 {current.court && <div><dt>Court</dt><dd>{current.court}</dd></div>}
