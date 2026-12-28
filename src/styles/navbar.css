@@ -1,0 +1,73 @@
+/* Navbar: logo on the left, links in the middle, account buttons on the right.
+   One shape (8px corners) and one height (42px) for everything that can be pressed. */
+.ra-nav { background: #0a3118; backdrop-filter: none; border-bottom: 1px solid rgba(201,168,76,0.4); }
+.ra-nav--scrolled { background: #0a3118; box-shadow: 0 6px 24px -6px rgba(0,0,0,0.45); }
+.ra-nav__inner { max-width: 1440px; height: 76px; padding: 0 32px; gap: 20px; }
+
+.ra-nav__logo { gap: 12px; }
+.ra-nav__logo-img, .ra-nav__logo-img:hover {
+  width: 50px; height: 50px; padding: 0; border: 1px solid rgba(201,168,76,0.6); border-radius: 8px;
+  background: none; box-shadow: none; filter: none; transform: none;
+}
+.ra-nav__logo-name { font-size: 1.12rem; letter-spacing: 0.02em; text-shadow: none; white-space: nowrap; }
+.ra-nav__logo-sub { margin-top: 2px; font-size: 0.7rem; color: rgba(255,255,255,0.75); white-space: nowrap; }
+
+/* Links: plain text with a gold line under the current one */
+.ra-nav__center { justify-content: center; }
+.ra-nav__links { gap: 4px; }
+.ra-nav__link, .ra-nav__dropdown-toggle {
+  position: relative; height: 42px; padding: 0 11px; border: 0; border-radius: 0; background: none;
+  color: rgba(255,255,255,0.9); font-size: 0.88rem; font-weight: 700; letter-spacing: 0.01em;
+}
+.ra-nav__link:hover, .ra-nav__link--active,
+.ra-nav__dropdown:hover .ra-nav__dropdown-toggle, .ra-nav__dropdown:focus-within .ra-nav__dropdown-toggle { background: none; color: var(--gold-light); }
+.ra-nav__link::after {
+  content: ''; position: absolute; left: 11px; right: 11px; bottom: 4px; height: 2px;
+  background: var(--gold); transform: scaleX(0); transition: transform 0.2s ease;
+}
+.ra-nav__link:hover::after, .ra-nav__link--active::after { transform: scaleX(1); }
+.ra-nav__link:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 6px; }
+.ra-nav__dropdown { margin-left: 0; }
+.ra-nav__dropdown-menu { margin-top: 17px; border: 0; border-top: 3px solid var(--gold); border-radius: 0 0 10px 10px; }
+.ra-nav__dropdown-menu::before { top: -20px; height: 20px; }
+
+/* Account buttons, set apart from the links by a thin line */
+.ra-nav__right { gap: 10px; padding-left: 20px; border-left: 1px solid rgba(255,255,255,0.18); }
+.ra-nav__right .ra-nav__action { height: 42px; min-height: 42px; min-width: 0; padding: 0 18px; border-radius: 8px; font-size: 0.86rem; box-shadow: none; }
+.ra-nav__admin, .ra-nav__burger { width: 42px; height: 42px; min-width: 42px; min-height: 42px; padding: 0; border-radius: 8px; border: 1px solid rgba(201,168,76,0.5); background: none; }
+.ra-nav__admin:hover, .ra-nav__admin:focus-visible { transform: none; }
+
+@media (max-width: 1240px) {
+  .ra-nav__inner { padding: 0 20px; gap: 14px; }
+  .ra-nav__link, .ra-nav__dropdown-toggle { padding: 0 8px; }
+  .ra-nav__link::after { left: 8px; right: 8px; }
+  .ra-nav__right { padding-left: 14px; }
+  .ra-nav__right .ra-nav__action { padding: 0 14px; }
+}
+/* the longer "Register as a Lawyer" button needs the firm name's room sooner */
+@media (min-width: 861px) and (max-width: 1240px) { .ra-nav--long-action .ra-nav__logo-text { display: none; } }
+@media (max-width: 1040px) {
+  .ra-nav__inner { height: 68px; }
+  .ra-nav__logo-img, .ra-nav__logo-img:hover { width: 46px; height: 46px; }
+  .ra-nav__link, .ra-nav__dropdown-toggle { padding: 0 6px; font-size: 0.8rem; }
+  .ra-nav__link::after { left: 6px; right: 6px; }
+  .ra-nav__links { gap: 0; }
+  .ra-nav__right { gap: 8px; padding-left: 10px; }
+  .ra-nav__right .ra-nav__action { padding: 0 11px; height: 42px; font-size: 0.8rem; }
+  .ra-nav__dropdown-menu { top: 68px; margin-top: 0; }
+}
+@media (min-width: 861px) and (max-width: 940px) {
+  .ra-nav__inner { padding: 0 12px; gap: 8px; }
+  .ra-nav__link, .ra-nav__dropdown-toggle { padding: 0 5px; font-size: 0.76rem; }
+  .ra-nav__link::after { left: 5px; right: 5px; }
+}
+@media (max-width: 860px) {
+  .ra-nav__right { padding-left: 0; border-left: 0; }
+  .ra-nav__admin, .ra-nav__burger { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 768px) {
+  .ra-nav__inner { height: 64px; padding: 0 16px; }
+  .ra-nav__logo-img, .ra-nav__logo-img:hover { width: 42px; height: 42px; }
+  .ra-nav__burger { background: none !important; border: 1px solid rgba(201,168,76,0.5) !important; }
+}
+@media (max-width: 380px) { .ra-nav__logo-name { font-size: 0.92rem; } .ra-nav__logo-sub { font-size: 0.62rem; } }

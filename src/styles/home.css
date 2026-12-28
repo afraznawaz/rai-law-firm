@@ -1,0 +1,88 @@
+/* Homepage: sections alternate white and green, in this order:
+   About (white), Legal Team (green), Core Service Lines (white),
+   Why Clients Trust Us (green), How We Work (white), Contact (green). */
+/* A soft gold light in one corner and a green light in the other, over a diagonal gradient. */
+.ra-experts, .ra-trust, .ra-contact {
+  background:
+    radial-gradient(ellipse 60% 45% at 88% 0%, rgba(201,168,76,0.20), transparent 70%),
+    radial-gradient(ellipse 65% 50% at 5% 100%, rgba(46,150,84,0.32), transparent 70%),
+    linear-gradient(155deg, #06210f 0%, #0d3d1e 42%, #17602f 75%, #0a3018 100%);
+}
+.ra-about, .ra-signature, .ra-howwork {
+  background:
+    radial-gradient(ellipse 55% 60% at 100% 0%, rgba(201,168,76,0.20), transparent 70%),
+    radial-gradient(ellipse 55% 60% at 0% 100%, rgba(26,122,62,0.17), transparent 70%),
+    linear-gradient(155deg, #ffffff 0%, #fbfaf5 55%, #f0f5ef 100%);
+}
+
+/* ===== About: logo in the middle of the left column ===== */
+.ra-about__grid { align-items: center; }
+.ra-about__logo-wrap { background: linear-gradient(150deg, #1d7038 0%, #0d3d1e 55%, #072612 100%); max-width: 340px; padding: 44px; border: 1px solid rgba(201,168,76,0.45); }
+.ra-about__logo { max-width: 252px; height: auto; }
+.ra-about__text-col { padding-top: 0; }
+@media (max-width: 768px) {
+  .ra-about__logo-wrap { max-width: 240px; padding: 28px; }
+}
+
+/* ===== Cards ===== */
+.ra-experts .ra-section__label, .ra-trust .ra-section__label, .ra-contact .ra-section__label { color: var(--gold-light); }
+.ra-experts .ra-section__title, .ra-trust .ra-section__title, .ra-contact .ra-section__title { color: var(--white); }
+.ra-experts .ra-section__subtitle, .ra-trust .ra-section__subtitle, .ra-contact .ra-section__subtitle { color: rgba(255,255,255,0.82); }
+
+/* Legal Team: green cards, lighter than the section so they lift off it */
+.ra-lawyer {
+  background:
+    radial-gradient(ellipse 70% 60% at 100% 0%, rgba(201,168,76,0.16), transparent 70%),
+    linear-gradient(145deg, #1d7038 0%, #14552a 45%, #0c3a1c 100%);
+  border-color: rgba(201,168,76,0.5);
+  box-shadow: 0 28px 56px -20px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.ra-lawyer__role, .ra-lawyer__bio { color: rgba(255,255,255,0.88); }
+.ra-lawyer__facts li { color: rgba(255,255,255,0.94); }
+.ra-lawyer__facts svg { color: var(--gold-light); }
+.ra-lawyer__tags li { background: rgba(5,30,14,0.45); border-color: rgba(201,168,76,0.45); }
+
+/* Core Service Lines */
+.ra-signature .ra-section__label { color: #7a5a1c; }
+.ra-signature .ra-section__title { color: var(--green-dark); }
+.ra-signature .ra-section__subtitle { color: var(--text-mid); }
+.ra-sig-card, .ra-sig-card:hover { background: linear-gradient(160deg, #1a6534 0%, #0d3d1e 60%, #082a14 100%); border-color: rgba(201,168,76,0.4); }
+.ra-sig-card { box-shadow: 0 14px 32px -16px rgba(13,61,30,0.6); }
+.ra-sig-card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -16px rgba(13,61,30,0.7); }
+.ra-sig-card__header { background: linear-gradient(100deg, rgba(5,30,14,0.75), rgba(5,30,14,0.25)); border-bottom: 2px solid var(--gold); }
+.ra-sig-card__icon, .ra-sig-card__dot { color: var(--gold); }
+.ra-sig-card__list li { color: rgba(255,255,255,0.88); }
+
+/* Why Clients Trust Us */
+.ra-trust-card { background: linear-gradient(160deg, #ffffff 0%, #fbf8ee 60%, #eef4ec 100%); border-color: transparent; border-top: 4px solid var(--gold); box-shadow: 0 16px 36px -18px rgba(0,0,0,0.5); }
+
+/* Contact: the office box sits in the middle of the left side */
+.ra-contact__grid { align-items: center; }
+.ra-contact__info { background: linear-gradient(160deg, #1a6534 0%, #0d3d1e 50%, #072612 100%); box-shadow: 0 24px 48px -20px rgba(0,0,0,0.6); border: 1px solid rgba(201,168,76,0.35); }
+.ra-contact__info .ra-contact__detail-icon { color: var(--gold); }
+.ra-presence__title { color: var(--white); }
+.ra-presence__item--main { background: linear-gradient(180deg, #fbf6e8, #fff); }
+
+/* ===== How We Work on white ===== */
+.ra-step__num { border-color: var(--white); }
+
+/* ===== Message after signing in or registering ===== */
+.ra-notice {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 900;
+  display: flex; align-items: flex-start; gap: 12px; width: min(620px, calc(100vw - 32px)); padding: 14px 16px;
+  background: #fff; color: var(--text-dark); border-left: 4px solid var(--gold); border-radius: 10px;
+  box-shadow: 0 16px 40px -10px rgba(0,0,0,0.45); font-size: 0.92rem; line-height: 1.5;
+}
+.ra-notice > .lucide { color: var(--green-light); margin-top: 2px; }
+.ra-notice p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ra-notice a { color: var(--green-mid); font-weight: 700; text-decoration: underline; }
+.ra-notice button { display: inline-flex; padding: 4px; color: var(--text-mid); border-radius: 6px; }
+.ra-notice button:hover { background: rgba(13,61,30,0.08); }
+
+/* How We Work on small screens: number beside its text instead of four squeezed columns */
+@media (max-width: 860px) {
+  .ra-howwork__steps { grid-template-columns: 1fr; gap: 28px; max-width: 520px; margin: 0 auto; }
+  .ra-howwork__steps::before { display: none; }
+  .ra-step { flex-direction: row; align-items: flex-start; gap: 18px; padding: 0; text-align: left; }
+  .ra-step__num { width: 54px; height: 54px; margin: 0; flex-shrink: 0; font-size: 1.1rem; }
+}
