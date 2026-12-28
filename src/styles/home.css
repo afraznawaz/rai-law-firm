@@ -66,6 +66,29 @@
 /* ===== How We Work on white ===== */
 .ra-step__num { border-color: var(--white); }
 
+/* ===== WhatsApp button: a small circle that grows and shows its label on hover ===== */
+.ra-wa-chat {
+  height: 44px; min-width: 44px; padding: 0; gap: 0; justify-content: center;
+  transition: height 0.25s ease, min-width 0.25s ease, padding 0.25s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ra-wa-chat__icon { width: auto; height: auto; background: none; color: #fff; }
+.ra-wa-chat__icon svg { width: 24px; height: 24px; transition: width 0.25s ease, height 0.25s ease; }
+.ra-wa-chat__label { max-width: 0; overflow: hidden; opacity: 0; transition: max-width 0.25s ease, margin 0.25s ease, opacity 0.2s ease; }
+.ra-wa-chat:focus-visible { height: 58px; min-width: 58px; padding: 0 20px 0 16px; }
+.ra-wa-chat:focus-visible .ra-wa-chat__icon svg { width: 30px; height: 30px; }
+.ra-wa-chat:focus-visible .ra-wa-chat__label { max-width: 130px; margin-left: 10px; opacity: 1; }
+/* only with a real pointer: on phones a tap would leave the button stuck open */
+@media (hover: hover) {
+  .ra-wa-chat:hover { height: 58px; min-width: 58px; padding: 0 20px 0 16px; transform: none; }
+  .ra-wa-chat:hover .ra-wa-chat__icon svg { width: 30px; height: 30px; }
+  .ra-wa-chat:hover .ra-wa-chat__label { max-width: 130px; margin-left: 10px; opacity: 1; }
+}
+@media (max-width: 768px) {
+  .ra-wa-chat { width: auto; }
+  .ra-wa-chat__label { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .ra-wa-chat, .ra-wa-chat * { transition: none; } }
+
 /* ===== Message after signing in or registering ===== */
 .ra-notice {
   position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 900;
