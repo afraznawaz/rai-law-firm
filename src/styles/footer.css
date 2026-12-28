@@ -46,7 +46,9 @@
 
 /* ===== Chat assistant button: the logo alone; "Ask RAI AI" slides out on hover ===== */
 .ra-float-ai { height: 56px; min-width: 56px; padding: 0; gap: 0; justify-content: center; border-radius: 999px; }
-.ra-float-ai__logo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+/* clip-path, not border-radius: a radius would also round the padded picture and cut the letters */
+.ra-float-ai__logo { width: 52px; height: 52px; padding: 6px; box-sizing: border-box; background: #055021; border-radius: 0; clip-path: circle(50%); object-fit: contain; flex-shrink: 0; }
+.ra-chatbot__avatar img { padding: 4px; box-sizing: border-box; background: #055021; clip-path: circle(50%); }
 .ra-float-ai__label {
   display: inline; max-width: 0; overflow: hidden; opacity: 0;
   transition: max-width 0.25s ease, margin 0.25s ease, opacity 0.2s ease;

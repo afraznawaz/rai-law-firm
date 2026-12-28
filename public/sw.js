@@ -1,8 +1,9 @@
-const CACHE_NAME = 'rai-associates-v5';
+const CACHE_NAME = 'rai-associates-v6';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/uploads/logo.svg',
+  '/uploads/logo-mark.svg',
   '/favicon.svg'
 ];
 

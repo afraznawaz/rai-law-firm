@@ -18,7 +18,7 @@
 /* ===== About: logo in the middle of the left column ===== */
 .ra-about__grid { align-items: center; }
 .ra-about__logo-wrap { background: linear-gradient(150deg, #1d7038 0%, #0d3d1e 55%, #072612 100%); max-width: 340px; padding: 44px; border: 1px solid rgba(201,168,76,0.45); }
-.ra-about__logo { max-width: 252px; height: auto; }
+.ra-about__logo { max-width: 252px; height: auto; border-radius: 14px; }
 .ra-about__text-col { padding-top: 0; }
 @media (max-width: 768px) {
   .ra-about__logo-wrap { max-width: 240px; padding: 28px; }
