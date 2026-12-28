@@ -160,6 +160,20 @@ export async function seedContent() {
         console.warn(`[content] ${table}: author not set (${e.message})`);
       }
     }
+    // Posts written in /admin before the author's full name was used, once.
+    for (const table of ['blog_posts', 'blog_articles']) {
+      if (done.full_name_authors?.includes(table)) continue;
+      try {
+        const { data, error } = await supabase.from(table).update({ author: authors.to }).eq('author', 'Rai Afraz (Advocate)').select('id');
+        if (error) throw error;
+        done.full_name_authors = [...(done.full_name_authors || []), table];
+        await writeDone(done);
+        console.log(`[content] ${table}: full author name set on ${data.length} items`);
+        if (data.length) broadcast(RESOURCE[table]);
+      } catch (e) {
+        console.warn(`[content] ${table}: full author name not set (${e.message})`);
+      }
+    }
     for (const c of corrections) {
       if (!done[c.table]?.includes(c.slug) || done.corrections?.includes(c.id)) continue;
       try {

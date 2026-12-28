@@ -19,7 +19,7 @@ export interface ArticleManagerConfig {
 
 type Form = Omit<ArticleRecord, 'id' | 'created_at' | 'views'> & { id?: number; created_at?: string }
 
-const DEFAULT_AUTHOR = { author: 'Rai Afraz (Advocate)', author_title: 'Advocate High Court, Rai & Associates' }
+const DEFAULT_AUTHOR = { author: 'Rai Afraz Nawaz Kharal', author_title: 'Advocate High Court, Rai & Associates' }
 
 const emptyForm = (category: string): Form => ({
   title: '', slug: '', category, excerpt: '', content: '', content_format: 'html', cover_image: '', video_url: '',
