@@ -1,6 +1,8 @@
 import { apiUrl } from '../lib/api'
 import supabase from '../lib/supabase'
 import { LAWYER_OAUTH_KEY } from '../lib/oauth'
+import { navigate } from '../lib/router'
+import { markLawyer } from '../lib/session'
 import { useEffect, useState } from 'react'
 import GoogleIcon from '../components/GoogleIcon'
 import Button from '../components/ui/Button'
@@ -27,20 +29,37 @@ async function openAdminIfAdmin(token: string): Promise<boolean> {
   return false
 }
 
-// Messages for /?login=… links (expired reset link, password just changed).
-const LOGIN_NOTE = (() => {
+// Messages for /login?login=… links (expired reset link, password just changed).
+const loginNote = (): { error?: string; success?: string } => {
   const v = new URLSearchParams(window.location.search).get('login')
   return v === 'expired' ? { error: 'That password reset link has expired or was already used. Enter your email and click "Forgot password?" for a new one.' }
     : v === 'pwsaved' ? { success: 'Your new password is saved. Sign in with it below.' }
     : v === 'confirmed' ? { success: 'Your email is confirmed. The firm will now review your profile; you can sign in below to see its status.' }
     : {}
-})()
+}
 
-export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' | 'register'; onBack: () => void; onSuccess: (user: any) => void }) {
-  const [isLogin, setIsLogin] = useState(mode === 'login')
+// The lawyer profile of the signed-in account, or null if it has none.
+async function fetchLawyerProfile(token: string) {
+  const res = await fetch(apiUrl('/api/lawyer-auth'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ action: 'google' }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'Sign-in failed. Please try again.')
+  return data.profile || null
+}
+
+const openDashboard = () => { markLawyer(true); navigate('/dashboard', { replace: true }) }
+
+/** /login and /register. Someone signed in without a lawyer profile (new with Google, or known from the
+ *  comments) completes the registration form for that account, without choosing another password. */
+export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
+  const isLogin = mode === 'login'
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(LOGIN_NOTE.error || '')
-  const [success, setSuccess] = useState(LOGIN_NOTE.success || '')
+  const [error, setError] = useState(() => loginNote().error || '')
+  const [success, setSuccess] = useState(() => loginNote().success || '')
+  const [registered, setRegistered] = useState(false)
   const [step, setStep] = useState(1)
   const [selectedCourts, setSelectedCourts] = useState<string[]>([])
   const [selectedLangs, setSelectedLangs] = useState<string[]>(['Urdu', 'English'])
@@ -66,10 +85,11 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
   const f = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
   const totalSteps = 4
 
-  // Email of the Google account, while a Google user finishes registering.
-  const [googleEmail, setGoogleEmail] = useState<string | null>(null)
+  // Email of the signed-in account, while its owner finishes registering.
+  const [accountEmail, setAccountEmail] = useState<string | null>(null)
   // Busy from the start when the page opens on the way back from Google.
-  const [googleBusy, setGoogleBusy] = useState(() => { try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
+  const [fromGoogle] = useState(() => { try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
+  const [googleBusy, setGoogleBusy] = useState(fromGoogle)
 
   const startGoogle = async () => {
     setError(''); setSuccess(''); setGoogleBusy(true)
@@ -97,43 +117,38 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
     else setSuccess(`If ${addr} has an account, a password reset link is on its way. Open it on this device.`)
   }
 
-  const leaveGoogle = async () => {
-    if (googleEmail) { await supabase.auth.signOut().catch(() => {}); setGoogleEmail(null); f('email', '') }
-  }
-
   // Drop ?login=… from the address bar once its message is shown.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('login')) window.history.replaceState({}, '', window.location.pathname)
   }, [])
 
-  // Back from Google: sign straight in, or finish registration if there is no profile yet.
+  // Already signed in, or just back from Google: open the dashboard, or finish registering
+  // if this account has no lawyer profile yet.
   useEffect(() => {
-    let intent: string | null = null
-    try { intent = sessionStorage.getItem(LAWYER_OAUTH_KEY); sessionStorage.removeItem(LAWYER_OAUTH_KEY) } catch { /* ignore */ }
-    if (!intent) return
+    try { sessionStorage.removeItem(LAWYER_OAUTH_KEY) } catch { /* ignore */ }
     const urlError = new URLSearchParams(window.location.hash.slice(1) || window.location.search).get('error_description')
-    if (window.location.hash || window.location.search) window.history.replaceState({}, '', window.location.pathname)
+    let left = false
     ;(async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession()
-        if (!session) throw new Error(urlError || 'Google sign-in was cancelled. Please try again.')
-        if (await openAdminIfAdmin(session.access_token)) return
-        const res = await fetch(apiUrl('/api/lawyer-auth'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ action: 'google' }),
-        })
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(data.error || 'Google sign-in failed. Please try again.')
-        if (data.profile) { onSuccess({ user: session.user, session, profile: data.profile }); return }
+        if (fromGoogle && (window.location.hash || window.location.search)) window.history.replaceState({}, '', window.location.pathname)
+        if (!session) {
+          if (fromGoogle) throw new Error(urlError || 'Google sign-in was cancelled. Please try again.')
+          return
+        }
+        if (isLogin && await openAdminIfAdmin(session.access_token)) return
+        const profile = await fetchLawyerProfile(session.access_token)
+        if (left) return
+        if (profile) { openDashboard(); return }
+        if (isLogin) { if (fromGoogle) navigate('/register', { replace: true }); return }
         const email = session.user.email || ''
-        setGoogleEmail(email)
+        setAccountEmail(email)
         setForm(p => ({ ...p, email, password: '', full_name: p.full_name || session.user.user_metadata?.full_name || '' }))
-        setIsLogin(false); setStep(1)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.')
+        if (!left && fromGoogle) setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.')
       } finally { setGoogleBusy(false) }
     })()
+    return () => { left = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -144,7 +159,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
   // ---- Registration field checks, shown under each field as the visitor goes ----
   // A field shows its message once it has been left (blur) or its step's Next was pressed.
   const [touched, setTouched] = useState<Record<string, boolean>>({})
-  const ctx = { google: !!googleEmail, areas: selectedAreas }
+  const ctx = { google: !!accountEmail, areas: selectedAreas }
   const fieldError = (k: string) => (touched[k] ? checkField(k, form, ctx) : '')
   const touch = (k: string) => setTouched(t => (t[k] ? t : { ...t, [k]: true }))
   const bind = (k: string) => {
@@ -209,9 +224,9 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
         experience_years: parseInt(form.experience_years) || 0,
       }
       const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-      if (!isLogin && googleEmail) {
+      if (!isLogin && accountEmail) {
         const { data: { session } } = await supabase.auth.getSession()
-        if (!session) throw new Error('Your Google sign-in has expired. Please sign in with Google again.')
+        if (!session) throw new Error('Your sign-in has expired. Please log in again.')
         headers.Authorization = `Bearer ${session.access_token}`
       }
       const res = await fetch(apiUrl('/api/lawyer-auth'), {
@@ -225,16 +240,17 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
         // The server signs in; store that session in the browser's Supabase client
         // so the dashboard can load data and the token refreshes automatically.
         if (data.session?.access_token && data.session?.refresh_token) {
-          await supabase.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token })
+          const { error } = await supabase.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token })
+          if (error) throw new Error('Sign-in could not be completed. Please try again.')
           if (await openAdminIfAdmin(data.session.access_token)) return
         }
-        onSuccess(data)
+        if (data.profile) openDashboard()
+        else navigate('/register', { replace: true })
       } else {
-        setSuccess(googleEmail
-          ? 'Registration successful! Your profile is now waiting for review by the firm.'
-          : `Registration successful! We've sent a confirmation link to ${form.email.trim()}. Open it to confirm your email; the firm then reviews your profile.`)
-        if (googleEmail) { await supabase.auth.signOut().catch(() => {}); setGoogleEmail(null) }
-        setTimeout(() => setIsLogin(true), 4000)
+        if (accountEmail) { openDashboard(); return }
+        setSuccess(`Thank you. We've sent a confirmation link to ${form.email.trim()}. Open it to confirm your email; the firm then reviews your profile. If you already had an account with this email, log in instead.`)
+        setRegistered(true)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
       }
     } catch (err: any) {
       setError(err.message)
@@ -247,16 +263,15 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
 
         <div className="la-box">
           <aside className="la-aside">
-            <BackButton onClick={async () => { await leaveGoogle(); onBack() }} />
+            <BackButton />
             <div className="la-aside__brand">
-              <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="la-logo" />
+              <a href="/"><img src="/uploads/logo-256.webp" alt="RAI & Associates, home page" className="la-logo" /></a>
               <div className="la-aside__firm">RAI &amp; ASSOCIATES</div>
               <div className="la-aside__sub">Legal Professional Portal</div>
               <div className="la-aside__divider" />
               <ul className="la-aside__list">
                 <li><CheckCircle2 size={15} aria-hidden="true" /> Get listed in our Lawyer Directory</li>
                 <li><CheckCircle2 size={15} aria-hidden="true" /> Manage your public profile</li>
-                <li><CheckCircle2 size={15} aria-hidden="true" /> Receive client enquiries once approved</li>
               </ul>
             </div>
           </aside>
@@ -265,15 +280,16 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
           <div className="la-header">
             <h1 className="la-title">{isLogin ? 'Lawyer Login' : 'Register as a Lawyer'}</h1>
             <div className="la-tabs">
-              <button className={`la-tab ${isLogin ? 'active' : ''}`} onClick={() => { void leaveGoogle(); setIsLogin(true); setStep(1) }}>Login</button>
-              <button className={`la-tab ${!isLogin ? 'active' : ''}`} onClick={() => { setIsLogin(false); setStep(1) }}>Register</button>
+              <a href="/login" aria-current={isLogin ? 'page' : undefined} className={`la-tab ${isLogin ? 'active' : ''}`}>Login</a>
+              <a href="/register" aria-current={!isLogin ? 'page' : undefined} className={`la-tab ${!isLogin ? 'active' : ''}`}>Register</a>
             </div>
           </div>
 
           {error && <div className="la-error"><TriangleAlert size={16} aria-hidden="true" /> {error}</div>}
           {success && <div className="la-success">{success}</div>}
 
-          {(isLogin || (step === 1 && !googleEmail)) && (
+          {registered && <Button variant="primary" fullWidth href="/login">Go to Login</Button>}
+          {(isLogin || (step === 1 && !accountEmail && !registered)) && (
             <div className="la-google">
               <button type="button" className="la-google__btn" onClick={startGoogle} disabled={googleBusy}>
                 <GoogleIcon /> {googleBusy ? 'Connecting to Google…' : isLogin ? 'Continue with Google' : 'Register with Google'}
@@ -281,8 +297,8 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
               <div className="la-or"><span>or {isLogin ? 'sign in' : 'register'} with email</span></div>
             </div>
           )}
-          {!isLogin && googleEmail && (
-            <div className="la-success">Signed in with Google as <strong>{googleEmail}</strong>. Complete the steps below to submit your profile.</div>
+          {!isLogin && accountEmail && (
+            <div className="la-success">Signed in as <strong>{accountEmail}</strong>. Complete the steps below to submit your profile.</div>
           )}
 
           {/* ===== LOGIN FORM ===== */}
@@ -300,12 +316,12 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                 {loading ? 'Please wait...' : 'Sign In'}
               </Button>
               <div className="la-forgot"><button type="button" onClick={forgot} disabled={loading}>Forgot password?</button></div>
-              <p className="la-switch">Don't have an account? <button type="button" onClick={() => setIsLogin(false)}>Register here</button></p>
+              <p className="la-switch">Don't have an account? <a href="/register">Register here</a></p>
             </form>
           )}
 
           {/* ===== REGISTER FORM — MULTI STEP ===== */}
-          {!isLogin && (
+          {!isLogin && !registered && (
             <div className="la-register">
               {/* Progress Steps */}
               <div className="la-steps">
@@ -379,7 +395,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                       <input placeholder="Room 5, District Courts, Lahore" {...bind('address')} />
                       {err('address')}
                     </div>
-                    {!googleEmail && (
+                    {!accountEmail && (
                     <div className="la-form__row">
                       <div className="la-form__group">
                         <label htmlFor="la-email">Email Address *</label>
@@ -558,7 +574,7 @@ export default function LawyerAuth({ mode, onBack, onSuccess }: { mode: 'login' 
                   </Button>
                 </div>
 
-                <p className="la-switch">Already registered? <button type="button" onClick={() => { setIsLogin(true); setStep(1) }}>Login here</button></p>
+                <p className="la-switch">Already registered? <a href="/login">Login here</a></p>
               </form>
             </div>
           )}

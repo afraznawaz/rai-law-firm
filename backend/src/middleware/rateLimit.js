@@ -48,6 +48,8 @@ export const limiters = {
   publicWrite: rateLimit({ name: 'public-write', windowMs: 15 * 60 * 1000, max: 20 }),
   // Lawyer login / registration (password guessing)
   auth: rateLimit({ name: 'auth', windowMs: 15 * 60 * 1000, max: 10, message: 'Too many attempts. Please wait 15 minutes and try again.' }),
+  // Whether a signed-in account has a lawyer profile (needs a valid token, so nothing to guess)
+  session: rateLimit({ name: 'session', windowMs: 15 * 60 * 1000, max: 100 }),
   // Chatbot (each call can cost AI provider credits)
   chat: rateLimit({ name: 'chat', windowMs: 60 * 1000, max: 15 }),
   chatHourly: rateLimit({ name: 'chat-hour', windowMs: 60 * 60 * 1000, max: 120 }),

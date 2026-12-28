@@ -191,32 +191,6 @@
 .ld-root.dark .ld-section__header h3 { color: #c9a84c; }
 .ld-link { color: #c9a84c; font-size: 0.85rem; font-weight: 700; background: none; border: none; cursor: pointer; }
 
-/* Lead items */
-.ld-lead-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f3f4f6; }
-.ld-root.dark .ld-lead-item { border-color: #21262d; }
-.ld-lead-item:last-child { border-bottom: none; }
-.ld-lead-item__avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #0d3d1e, #155a2e); color: #c9a84c; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
-.ld-lead-item__info { flex: 1; }
-.ld-lead-item__name { font-weight: 700; font-size: 0.88rem; color: #1a1a1a; }
-.ld-root.dark .ld-lead-item__name { color: #e0e0e0; }
-.ld-lead-item__subject { font-size: 0.75rem; color: #6b7280; }
-.ld-lead-item__time { font-size: 0.72rem; color: #9ca3af; }
-.ld-lead-item__wa { background: #25d366; color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; text-decoration: none; }
-
-/* Lead Cards */
-.ld-leads-list { display: flex; flex-direction: column; gap: 12px; }
-.ld-lead-card { background: #f9fafb; border-radius: 10px; padding: 16px; border: 1px solid #e5e7eb; }
-.ld-root.dark .ld-lead-card { background: #0d1117; border-color: #21262d; }
-.ld-lead-card__header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
-.ld-lead-card__avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0d3d1e, #155a2e); color: #c9a84c; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
-.ld-lead-card__name { font-weight: 700; font-size: 0.9rem; color: #1a1a1a; }
-.ld-root.dark .ld-lead-card__name { color: #e0e0e0; }
-.ld-lead-card__date { font-size: 0.72rem; color: #9ca3af; }
-.ld-lead-card__service { margin-left: auto; background: rgba(13,61,30,0.08); color: #0d3d1e; padding: 3px 10px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; }
-.ld-root.dark .ld-lead-card__service { background: rgba(201,168,76,0.15); color: #c9a84c; }
-.ld-lead-card__msg { font-size: 0.85rem; color: #4b5563; margin-bottom: 12px; line-height: 1.5; }
-.ld-root.dark .ld-lead-card__msg { color: #9ca3af; }
-.ld-lead-card__actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* Form */
 .ld-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

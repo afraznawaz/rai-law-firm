@@ -189,7 +189,7 @@ export const isOwnPdf = (url: string | null | undefined) => !!url && (url.includ
 /** The illustrated cover made for a case (public/images/covers/cases). Cases without one get a cover drawn on the page. */
 export const caseCoverUrl = (slug: string | null | undefined) => (slug ? `/images/covers/cases/${slug}.jpg` : null)
 
-interface SeoInput { title: string; description?: string | null; keywords?: string | null; image?: string | null; url?: string; type?: 'article' | 'website'; publishedAt?: string | null; author?: string | null }
+interface SeoInput { title: string; description?: string | null; keywords?: string | null; image?: string | null; url?: string; type?: 'article' | 'website'; publishedAt?: string | null; author?: string | null; noindex?: boolean }
 
 function setMeta(attr: 'name' | 'property', key: string, value: string | null | undefined, restore: (() => void)[]) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
@@ -219,6 +219,7 @@ export function useSeo(seo: SeoInput | null) {
     setMeta('name', 'twitter:card', seo.image ? 'summary_large_image' : 'summary', restore)
     setMeta('name', 'twitter:title', seo.title, restore)
     setMeta('name', 'twitter:description', seo.description, restore)
+    setMeta('name', 'robots', seo.noindex ? 'noindex' : null, restore)
     // The address search engines should list for this page.
     const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     const prevCanonical = canonical?.getAttribute('href')

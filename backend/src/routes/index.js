@@ -103,9 +103,15 @@ router.route('/messages')
   .delete(admin, messages.deleteMessage)
   .all(methodNotAllowed);
 
+// Comments under articles (admin moderation)
+router.route('/comments')
+  .get(admin, messages.listComments)
+  .delete(admin, messages.deleteComment)
+  .all(methodNotAllowed);
+
 // Lawyers
 router.route('/lawyer-auth')
-  .post(limiters.auth, lawyers.lawyerAuthAction)
+  .post((req, res, next) => (req.body?.action === 'google' ? limiters.session : limiters.auth)(req, res, next), lawyers.lawyerAuthAction)
   .get(adminWhen((req) => req.query.action === 'list'), lawyers.listLawyerProfiles)
   .put(admin, lawyers.setLawyerProfileStatus)
   .delete(admin, lawyers.deleteLawyerProfile)

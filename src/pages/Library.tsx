@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, BookOpen, Download, ExternalLink, Eye, FileText, Library as LibraryIcon, Search, Star, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 import { useLiveVersion } from '../lib/live'
+import { navigate } from '../lib/router'
 import { SITE_ORIGIN, isOwnPdf, noteExcerpt, noteHtml, pdfUrl, useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
@@ -61,7 +62,8 @@ function Cover({ book, eager }: { book: Book; eager?: boolean }) {
   )
 }
 
-export default function Library({ onBack, initialSlug }: { onBack: () => void; initialSlug?: string | null }) {
+/** `slug` is the book in the address (/e-library/<slug>), if any. */
+export default function Library({ slug: openKey }: { slug: string | null }) {
   const [items, setItems] = useState<Book[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -70,9 +72,9 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState<Sort>('new')
   const [shown, setShown] = useState(PAGE)
-  const [openKey, setOpenKey] = useState<string | null>(initialSlug ?? null)
-  // On a computer the PDF is shown on the book's page straight away.
-  const [reading, setReading] = useState(canEmbedPdf)
+  // On a computer the PDF is shown on the book's page straight away, until the visitor closes it.
+  const [closedReader, setClosedReader] = useState<string | null>(null)
+  const reading = canEmbedPdf() && closedReader !== openKey
   const live = useLiveVersion('library')
 
   useEffect(() => {
@@ -83,21 +85,8 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
       .finally(() => setLoading(false))
   }, [reloadKey, live])
 
-  // Keep the address bar in step so a book can be shared or bookmarked.
-  const open = (b: Book | null) => {
-    const key = b ? bookKey(b) : null
-    setOpenKey(key); setReading(canEmbedPdf())
-    window.history.pushState({}, '', key ? `/e-library/${key}` : '/e-library')
-    window.scrollTo({ top: 0 })
-  }
-  useEffect(() => {
-    const onPop = () => {
-      const m = window.location.pathname.match(/^\/e-library\/([a-z0-9-]+)\/?$/)
-      setOpenKey(m ? m[1] : null); setReading(canEmbedPdf())
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  // Each book has its own address, so it can be shared or bookmarked.
+  const open = (b: Book | null) => navigate(b ? `/e-library/${bookKey(b)}` : '/e-library')
 
   const categories = useMemo(() => ['All', ...Array.from(new Set(items.map(i => i.category).filter(Boolean) as string[])).sort()], [items])
   const filtered = useMemo(() => {
@@ -129,13 +118,13 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
     : { title: 'E-Library: Acts, Rules & Free Legal Guides', description: "Plain-language guides to Pakistan's main Acts and rules, with key sections, official text and free PDF guides.", url: '/e-library', type: 'website' })
 
   const startReading = (b: Book) => {
-    if (canEmbedPdf()) { setReading(true); setTimeout(() => document.getElementById('lib-reader')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
+    if (canEmbedPdf()) { setClosedReader(null); setTimeout(() => document.getElementById('lib-reader')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
     else window.open(pdfUrl(b.file_url), '_blank', 'noopener')
   }
 
   return (
     <div className="cert-page">
-      <BackButton onClick={current ? () => open(null) : onBack}>{current ? 'All books' : 'Back to Home'}</BackButton>
+      <BackButton href={openKey ? '/e-library' : '/'}>{openKey ? 'All books' : 'Back to Home'}</BackButton>
       <div className="cert-header">
         <div className="ra-container">
           <div className="cert-header__content">
@@ -194,7 +183,7 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
                 <div id="lib-reader" className="lib-reader">
                   <div className="lib-reader__bar">
                     <span><FileText size={16} aria-hidden="true" /> {current.title}</span>
-                    <button type="button" onClick={() => setReading(false)} aria-label="Close reader"><X size={18} /></button>
+                    <button type="button" onClick={() => setClosedReader(openKey)} aria-label="Close reader"><X size={18} /></button>
                   </div>
                   <iframe className="cl-viewer" src={`${pdfUrl(current.file_url)}#view=FitH`} title={`Read: ${current.title}`} loading="lazy" />
                 </div>
@@ -235,14 +224,14 @@ export default function Library({ onBack, initialSlug }: { onBack: () => void; i
                   <div className="lib-grid">
                     {filtered.slice(0, shown).map((b, i) => (
                       <article key={b.id} className="lib-card">
-                        <a href={`/e-library/${bookKey(b)}`} className="lib-card__cover lib-cover" onClick={e => { e.preventDefault(); open(b) }} aria-label={`Open ${b.title}`}>
+                        <a href={`/e-library/${bookKey(b)}`} className="lib-card__cover lib-cover" aria-label={`Open ${b.title}`}>
                           <Cover book={b} eager={i < 4} />
                           {b.featured && <span className="lib-featured lib-featured--float"><Star size={12} aria-hidden="true" /> Featured</span>}
                           <span className="lib-card__hover"><BookOpen size={18} aria-hidden="true" /> View book</span>
                         </a>
                         <div className="lib-card__body">
                           {b.category && <span className="lib-card__cat">{b.category}</span>}
-                          <h3 className="lib-card__title"><a href={`/e-library/${bookKey(b)}`} onClick={e => { e.preventDefault(); open(b) }}>{b.title}</a></h3>
+                          <h3 className="lib-card__title"><a href={`/e-library/${bookKey(b)}`}>{b.title}</a></h3>
                           {b.author && <div className="lib-card__author">{b.author}</div>}
                           <div className="lib-card__meta">
                             {[b.pages ? `${b.pages} pages` : '', b.year ? String(b.year) : '', b.language || ''].filter(Boolean).join(' · ')}

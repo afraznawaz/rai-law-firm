@@ -21,6 +21,8 @@ type BaseProps = {
   iconRight?: ReactNode
   /** Stretch to the full width of the parent. */
   fullWidth?: boolean
+  /** Only the look, for a card that is itself a link. */
+  asLabel?: boolean
   children?: ReactNode
 }
 
@@ -30,7 +32,7 @@ type AsLink = BaseProps & AnchorHTMLAttributes<HTMLAnchorElement> & { href: stri
 export type ButtonProps = AsButton | AsLink
 
 export default function Button(props: ButtonProps) {
-  const { variant = 'primary', icon, iconRight, fullWidth, className, children, ...rest } = props
+  const { variant = 'primary', icon, iconRight, fullWidth, asLabel, className, children, ...rest } = props
   const cls = ['rbtn', `rbtn--${variant}`, fullWidth ? 'rbtn--full' : '', className || ''].filter(Boolean).join(' ')
   const content = (
     <>
@@ -39,6 +41,8 @@ export default function Button(props: ButtonProps) {
       {iconRight && <span className="rbtn__icon" aria-hidden="true">{iconRight}</span>}
     </>
   )
+
+  if (asLabel) return <span className={cls}>{content}</span>
 
   if (typeof (rest as AsLink).href === 'string') {
     const { href, target, rel, ...anchorRest } = rest as AnchorHTMLAttributes<HTMLAnchorElement>

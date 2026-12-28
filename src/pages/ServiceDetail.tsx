@@ -4,12 +4,7 @@ import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardList, Copyright, Fi
 import Button from '../components/ui/Button'
 import { useSeo } from '../lib/cms'
 import BackButton from '../components/ui/BackButton'
-
-interface ServiceDetailProps {
-  serviceKey: string
-  onBack: () => void
-  onContact: () => void
-}
+import NotFound from './NotFound'
 
 const SERVICES_DATA: Record<string, {
   icon: LucideIcon
@@ -409,14 +404,14 @@ const SERVICES_DATA: Record<string, {
   },
 }
 
-export default function ServiceDetail({ serviceKey, onBack, onContact }: ServiceDetailProps) {
+export default function ServiceDetail({ serviceKey }: { serviceKey: string }) {
   const service = SERVICES_DATA[serviceKey]
   useSeo(service ? { title: service.metaTitle.replace(/ \| Rai & Associates.*$/, ''), description: service.metaDesc, image: service.image, url: `/services/${serviceKey}`, type: 'website' } : null)
-  if (!service) return <div style={{ padding: '120px 24px', textAlign: 'center' }}>Service not found.</div>
+  if (!service) return <NotFound />
 
   return (
     <div className="svc-page">
-      <BackButton onClick={onBack}>Back to Services</BackButton>
+      <BackButton href="/services">Back to Services</BackButton>
       {/* Hero Banner */}
       <div className="svc-hero">
         <img src={service.image} alt={service.title} className="svc-hero__img" />
@@ -425,7 +420,7 @@ export default function ServiceDetail({ serviceKey, onBack, onContact }: Service
           <div className="svc-hero__icon"><service.icon size={44} strokeWidth={1.5} /></div>
           <h1 className="svc-hero__title">{service.title}</h1>
           <p className="svc-hero__tagline">{service.tagline}</p>
-          <Button variant="primary" iconRight={<ArrowRight />} onClick={onContact}>Get Free Consultation</Button>
+          <Button variant="primary" iconRight={<ArrowRight />} href="/#contact">Get Free Consultation</Button>
         </div>
       </div>
 
@@ -480,7 +475,7 @@ export default function ServiceDetail({ serviceKey, onBack, onContact }: Service
           <h2 className="svc-cta__title">Need Help with {service.title}?</h2>
           <p className="svc-cta__desc">Contact Rai & Associates for a free consultation. We are here to protect your rights.</p>
           <div className="svc-cta__actions">
-            <Button variant="primary" onClick={onContact}>Book Free Consultation</Button>
+            <Button variant="primary" href="/#contact">Book Free Consultation</Button>
             <Button variant="whatsapp" icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
             <Button variant="outline-light" icon={<Phone />} href="tel:+923044840937">Call Now</Button>
           </div>

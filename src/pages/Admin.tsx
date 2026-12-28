@@ -2,18 +2,16 @@ import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
 import Button from '../components/ui/Button'
-import { FileText, Inbox, Award, Newspaper, Trash2, Mail, Check, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert, LayoutDashboard, HelpCircle, Link2, MessageSquareQuote, Users, Bot, Menu, X, Library } from 'lucide-react'
+import { FileText, Inbox, Award, Newspaper, Check, Globe, LogOut, BookOpen, IdCard, Gavel, Loader2, ShieldAlert, LayoutDashboard, HelpCircle, Link2, MessageCircle, MessageSquareQuote, Users, Bot, Menu, X, Library } from 'lucide-react'
 import { S } from './admin/styles'
 import { checkAdmin } from './admin/api'
 import ArticleManager from './admin/ArticleManager'
 import CollectionManager from './admin/CollectionManager'
 import { BLOG, ARTICLES, CASE_LAWS, LIBRARY, MEMBERSHIPS, CASE_RECORDS, CERTIFICATES, NEWS, FAQS, PORTALS, REVIEWS } from './admin/sections'
 import { Dashboard, DirectorySection, ChatbotSection, ReviewSubmissions } from './admin/OpsSections'
+import { CommentsSection, MessagesSection, type Message } from './admin/InboxSections'
 import AdminLogin from './admin/AdminLogin'
 import '../styles/cms.css'
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-interface Message { id: number; name: string; email: string; phone: string; subject: string; message: string; read: boolean; created_at: string }
 
 // ─── Sidebar nav items ────────────────────────────────────────────────────────
 const NAV = [
@@ -31,6 +29,7 @@ const NAV = [
   { key: 'news',         icon: <Newspaper size={18} />, label: 'News & Events' },
   { group: 'Clients' },
   { key: 'messages',     icon: <Inbox size={18} />,     label: 'Messages' },
+  { key: 'comments',     icon: <MessageCircle size={18} />, label: 'Comments' },
   { key: 'reviews',      icon: <MessageSquareQuote size={18} />, label: 'Client Reviews' },
   { group: 'Lawyers' },
   { key: 'directory',    icon: <Users size={18} />,     label: 'Lawyer Directory' },
@@ -70,52 +69,6 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => void }) {
   )
 }
 
-// ─── Messages Section ─────────────────────────────────────────────────────────
-function MessagesSection({ token }: { token: string }) {
-  const [msgs, setMsgs] = useState<Message[]>([]); const [loading, setLoading] = useState(true); const [open, setOpen] = useState<Message|null>(null)
-  const load = async () => { setLoading(true); const r = await fetch(apiUrl('/api/messages'), { headers:{ Authorization:`Bearer ${token}` } }); const d = await r.json(); setMsgs(Array.isArray(d)?d:[]); setLoading(false) }
-  useEffect(() => { load() }, [])
-  const markRead = async (id: number) => { await fetch(apiUrl('/api/messages'), { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id, read:true }) }); load() }
-  const del = async (id: number) => { await fetch(apiUrl('/api/messages'), { method:'DELETE', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ id }) }); setOpen(null); load() }
-  const unread = msgs.filter(m => !m.read).length
-  return (
-    <div>
-      <div style={S.hdr} className="cms-hdr"><div><h1 style={S.hTitle}>Messages</h1><p style={S.hSub}>{msgs.length} total · <span style={{ color:'#ef4444', fontWeight:700 }}>{unread} unread</span></p></div></div>
-      {loading ? <p style={{color:'#888'}}>Loading...</p> : msgs.length === 0 ? <div style={{ textAlign:'center', padding:60, color:'#aaa' }}>No messages yet</div> : msgs.map(m => (
-        <div key={m.id} style={{ ...S.card, borderLeft: m.read ? '3px solid #e8e8e0' : '3px solid #ef4444', cursor:'pointer' }} onClick={() => { setOpen(m); if(!m.read) markRead(m.id) }}>
-          <div style={S.row}>
-            <div style={{ flex:1 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:4 }}>
-                {!m.read && <span style={S.unread} />}
-                <span style={{ fontWeight:700, color:'#0d3d1e' }}>{m.name}</span>
-                <span style={S.tag}>{m.subject||'General'}</span>
-              </div>
-              <div style={{ fontSize:'0.82rem', color:'#666' }}>{m.email} · {m.phone}</div>
-              <div style={{ fontSize:'0.83rem', color:'#888', marginTop:4 }}>{m.message?.substring(0,100)}...</div>
-            </div>
-            <div style={{ fontSize:'0.75rem', color:'#aaa', whiteSpace:'nowrap' as const }}>{new Date(m.created_at).toLocaleDateString('en-PK',{day:'numeric',month:'short',year:'numeric'})}</div>
-          </div>
-        </div>
-      ))}
-      {open && (
-        <div style={S.modal} onClick={() => setOpen(null)}>
-          <div style={{ ...S.modalBox, maxWidth:540 }} onClick={e=>e.stopPropagation()}>
-            <h3 style={{ fontFamily:'Georgia,serif', color:'#0d3d1e', marginBottom:4 }}>{open.name}</h3>
-            <div style={{ fontSize:'0.8rem', color:'#888', marginBottom:16 }}>{open.email} · {open.phone} · {new Date(open.created_at).toLocaleString('en-PK')}</div>
-            <div style={{ marginBottom:8 }}><span style={S.tag}>{open.subject||'General'}</span></div>
-            <div style={{ background:'#f8f5ef', borderRadius:8, padding:16, fontSize:'0.92rem', color:'#333', lineHeight:1.7, marginBottom:20 }}>{open.message}</div>
-            <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
-              <Button variant="danger" icon={<Trash2 />} onClick={() => del(open.id)}>Delete</Button>
-              <Button variant="primary" icon={<Mail />} href={`mailto:${open.email}`}>Reply</Button>
-              <Button variant="outline" onClick={() => setOpen(null)}>Close</Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
 // ─── Main Admin ───────────────────────────────────────────────────────────────
 type SectionKey = Extract<(typeof NAV)[number], { key: string }>['key']
 
@@ -131,6 +84,7 @@ export default function Admin() {
     return (NAV.some(n => 'key' in n && n.key === h) ? h : 'dashboard') as SectionKey
   })
   const [unreadCount, setUnreadCount] = useState(0)
+  const [messagesKey, setMessagesKey] = useState(0) // counts the unread messages again after one is read or deleted
   const [menuOpen, setMenuOpen] = useState(false)
   // Opened from a password reset link: ask for a new password before anything else.
   const [recovery, setRecovery] = useState(() => { try { return !!sessionStorage.getItem(RECOVERY_KEY) } catch { return false } })
@@ -183,7 +137,7 @@ export default function Admin() {
     if (!token || access !== 'ok') return
     fetch(apiUrl('/api/messages'), { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(d => { if (Array.isArray(d)) setUnreadCount(d.filter((m: Message) => !m.read).length) }).catch(() => {})
-  }, [token, section, access])
+  }, [token, section, access, messagesKey])
 
   if (!ready) return <div className="cms-gate"><Loader2 className="rbtn-spin" size={28} /></div>
   // Signed out: the admin sign-in page (opened from the admin icon in the site's navbar).
@@ -199,6 +153,7 @@ export default function Admin() {
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
             {access === 'error' && <Button variant="primary" onClick={() => { setAccess('checking'); checkAdmin(token).then(() => setAccess('ok')).catch((e: any) => { setAccessErr(e.message); setAccess(e.status === 403 ? 'denied' : 'error') }) }}>Try again</Button>}
             <Button variant="outline" icon={<LogOut />} onClick={() => supabase.auth.signOut()}>Sign out</Button>
+            <Button variant="outline" href="/">Back to website</Button>
           </div>
         </div>
       )}
@@ -216,10 +171,10 @@ export default function Admin() {
 
       {/* Sidebar: fixed to the viewport, full height, thin gold edge */}
       <aside style={S.sidebar} className={`cms-sidebar${menuOpen ? ' open' : ''}`}>
-        <div style={S.sLogo}>
-          <img src="/uploads/logo-256.webp" alt="RAI" style={S.sLogoImg} />
+        <a href="/" title="Go to the website" style={{ ...S.sLogo, textDecoration:'none' }}>
+          <img src="/uploads/logo-256.webp" alt="" style={S.sLogoImg} />
           <span style={S.sLogoTxt}>Admin CMS</span>
-        </div>
+        </a>
         <nav style={S.sNav} aria-label="Admin sections">
           {NAV.map(n => 'group' in n ? <div key={n.group} className="cms-nav-group">{n.group}</div> : (
             <button key={n.key} style={{ ...S.sLink, ...(section===n.key ? S.sLinkA : {}) }} className={section === n.key ? 'cms-nav-active' : undefined} aria-current={section === n.key ? 'page' : undefined} onClick={() => go(n.key)}>
@@ -249,7 +204,8 @@ export default function Admin() {
         {section === 'case-records' && <CollectionManager key="case-records" token={token} config={CASE_RECORDS} />}
         {section === 'certs'        && <CollectionManager key="certs" token={token} config={CERTIFICATES} />}
         {section === 'news'         && <CollectionManager key="news" token={token} config={NEWS} />}
-        {section === 'messages'     && <MessagesSection token={token} />}
+        {section === 'messages'     && <MessagesSection token={token} onRead={() => setMessagesKey(k => k + 1)} />}
+        {section === 'comments'     && <CommentsSection token={token} />}
         {section === 'reviews'      && <><ReviewSubmissions token={token} onApproved={() => setReviewsKey(k => k + 1)} /><CollectionManager key={`reviews-${reviewsKey}`} token={token} config={REVIEWS} /></>}
         {section === 'directory'    && <DirectorySection token={token} />}
         {section === 'portals'      && <CollectionManager key="portals" token={token} config={PORTALS} />}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Download, ExternalLink, FileText, Gavel, Search, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 import { useLiveVersion } from '../lib/live'
+import { navigate } from '../lib/router'
 import { caseCoverUrl, isOwnPdf, noteExcerpt, noteHtml, pdfUrl, useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
@@ -55,7 +56,8 @@ function CaseCover({ item, onMissing }: { item: CaseLaw; onMissing?: () => void 
   )
 }
 
-export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; initialSlug?: string | null }) {
+/** `slug` is the case in the address (/case-law/<slug>), if any. */
+export default function CaseLaws({ slug: openKey }: { slug: string | null }) {
   const [items, setItems] = useState<CaseLaw[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -63,7 +65,6 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
   const [court, setCourt] = useState('All courts')
-  const [openKey, setOpenKey] = useState<string | null>(initialSlug ?? null)
   const [noCover, setNoCover] = useState<number | null>(null) // the open case, when it has no picture to share
   const live = useLiveVersion('caselaws')
 
@@ -75,21 +76,8 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
       .finally(() => setLoading(false))
   }, [reloadKey, live])
 
-  // Keep the address bar in step so a judgment can be shared or bookmarked.
-  const open = (c: CaseLaw | null) => {
-    const key = c ? caseKey(c) : null
-    setOpenKey(key)
-    window.history.pushState({}, '', key ? `/case-law/${key}` : '/case-law')
-    window.scrollTo({ top: 0 })
-  }
-  useEffect(() => {
-    const onPop = () => {
-      const m = window.location.pathname.match(/^\/case-law\/([a-z0-9-]+)\/?$/)
-      setOpenKey(m ? m[1] : null)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  // Each judgment has its own address, so it can be shared or bookmarked.
+  const open = (c: CaseLaw | null) => navigate(c ? `/case-law/${caseKey(c)}` : '/case-law')
 
   const categories = useMemo(() => ['All', ...Array.from(new Set(items.map(i => i.category).filter(Boolean) as string[])).sort()], [items])
   const courts = useMemo(() => ['All courts', ...Array.from(new Set(items.map(i => i.court).filter(Boolean) as string[])).sort()], [items])
@@ -109,7 +97,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
 
   return (
     <div className="cert-page">
-      <BackButton onClick={current ? () => open(null) : onBack}>{current ? 'All case law' : 'Back to Home'}</BackButton>
+      <BackButton href={openKey ? '/case-law' : '/'}>{openKey ? 'All case law' : 'Back to Home'}</BackButton>
       <div className="cert-header">
         <div className="ra-container">
           <div className="cert-header__content">
@@ -195,12 +183,12 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
                   <div className="cl-grid">
                     {filtered.map(c => (
                       <div key={c.id} className="cl-card">
-                        <a className="cl-cover cl-card__cover" href={`/case-law/${caseKey(c)}`} onClick={e => { e.preventDefault(); open(c) }} tabIndex={-1} aria-hidden="true"><CaseCover item={c} /></a>
+                        <a className="cl-cover cl-card__cover" href={`/case-law/${caseKey(c)}`} tabIndex={-1} aria-hidden="true"><CaseCover item={c} /></a>
                         <div className="cl-card__top">
                           {c.category && <span className="cl-tag">{c.category}</span>}
                           {c.year && <span className="cl-card__year">{c.year}</span>}
                         </div>
-                        <h3 className="cl-card__title"><a href={`/case-law/${caseKey(c)}`} onClick={e => { e.preventDefault(); open(c) }}>{c.title}</a></h3>
+                        <h3 className="cl-card__title"><a href={`/case-law/${caseKey(c)}`}>{c.title}</a></h3>
                         {c.citation && <div className="cl-card__citation">{c.citation}</div>}
                         {c.court && <div className="cl-card__court"><Gavel size={14} aria-hidden="true" /> {c.court}</div>}
                         {c.summary && <p className="cl-card__summary">{noteExcerpt(c.summary)}</p>}

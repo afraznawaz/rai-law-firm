@@ -1,7 +1,9 @@
+import BackButton from '../components/ui/BackButton'
 import { MapPin, MessageCircle, Phone } from 'lucide-react'
 export default function Disclaimer() {
   return (
     <div className="ra-legal-page">
+      <BackButton />
       <div className="ra-legal-page__hero">
         <h1>Legal Disclaimer</h1>
         <p>Last updated: January 1, 2025</p>

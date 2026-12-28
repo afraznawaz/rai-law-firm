@@ -2,7 +2,8 @@
    Loaded after App.css so these rules win. */
 
 /* Inline icon + text */
-.lucide { flex-shrink: 0; vertical-align: -0.15em; }
+/* inline: an icon sits beside its text, not on a line of its own */
+.lucide { display: inline-block; flex-shrink: 0; vertical-align: -0.15em; }
 .ra-icon-text { display: inline-flex; align-items: center; gap: 6px; }
 li.ra-icon-text { display: flex; }
 
@@ -24,7 +25,6 @@ li.ra-icon-text { display: flex; }
 .ra-hero3d__badge--4 span { display: inline-flex; color: var(--gold); }
 .ra-reviews__stars,
 .ra-review-card__stars,
-.ra-rev__trust-stars,
 .ra-rev__bottom-stars { display: inline-flex; gap: 2px; color: #f5b301; vertical-align: middle; }
 .ra-faq__arrow { display: inline-flex; transition: transform 0.25s ease; }
 .ra-faq__q.open .ra-faq__arrow { transform: rotate(180deg); }
@@ -39,8 +39,7 @@ li.ra-icon-text { display: flex; }
 .blog-post-cta__btns,
 .svc-cta__actions,
 .la-nav-btns,
-.ll-detail__contact-card,
-.ra-rev__trust-banner { flex-wrap: wrap; }
+.ll-detail__contact-card { flex-wrap: wrap; }
 .ra-service-card__footer { display: flex; gap: 10px; justify-content: flex-start; }
 .ra-branch-card .rbtn { margin-top: 14px; }
 .ra-cert-card .rbtn { margin-top: 12px; }
@@ -496,3 +495,39 @@ li.ra-icon-text { display: flex; }
 
 /* Active / hovered nav link: lighter gold so it keeps AA contrast on the green bar */
 .ra-nav__link:hover, .ra-nav__link--active { color: var(--gold-light); }
+
+/* ===== Links that replaced buttons and clickable boxes keep their look ===== */
+.ra-nav__mobile-link, .ba-card, .ra-blog-card { display: block; }
+.ra-nav__dropdown--closed .ra-nav__dropdown-menu { opacity: 0 !important; visibility: hidden !important; }
+.ba-card:focus-visible, .ra-blog-card:focus-visible, .ll-card:focus-visible, .ra-nav__logo:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.ra-form__error { color: #b3261e; font-size: 0.88rem; margin: 0 0 12px; }
+.ra-contact__success .rbtn { margin-top: 18px; }
+.ra-legal-page { min-height: 0; }
+.ra-legal-page__hero { padding-top: 170px; }
+
+/* ===== Page not found ===== */
+.ra-notfound { min-height: 70vh; padding: 170px 24px 80px; text-align: center; background: var(--off-white); }
+.ra-notfound__code { font-family: var(--font-serif); font-size: 4rem; font-weight: 900; color: var(--gold); line-height: 1; }
+.ra-notfound h1 { font-family: var(--font-serif); color: var(--green-dark); margin: 12px 0; }
+.ra-notfound p:not(.ra-notfound__code) { color: var(--text-mid); }
+.ra-notfound__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+
+/* ===== Placement fixes ===== */
+/* legal article: the cover starts below the Back button, not under it */
+.ba-detail { padding-top: 144px; }
+.ba-detail__wrap--plain { padding-top: 16px; }
+.cert-header .ra-section__label { color: var(--gold); }
+/* the chosen filter was dark green on dark green */
+.cert-header .ra-blog__filter.active { background: var(--gold); color: var(--green-dark); border-color: var(--gold); }
+.svc-hero__content { max-width: 1280px; margin: 0 auto; padding-left: 40px; padding-right: 40px; }
+.ll-detail__sidebar .rbtn { padding: 0 14px; }
+.blog-post-meta { flex-wrap: wrap; }
+@media (max-width: 860px) {
+  .ba-detail { padding-top: 134px; }
+  .svc-hero__content { padding-left: 20px; padding-right: 20px; }
+}
+.ld-stat-card__icon { display: flex; justify-content: center; }
+
+/* Reviews page while no review is published */
+.ra-reviews__empty { text-align: center; padding: 48px 20px; background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(201, 168, 76, 0.5); border-radius: 16px; margin-bottom: 28px; }
+.ra-reviews__empty p { margin: 0 0 16px; color: rgba(255, 255, 255, 0.85); }

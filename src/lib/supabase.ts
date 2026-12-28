@@ -3,6 +3,7 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import { createClient } from '@supabase/supabase-js';
+import { sessionChanged } from './session';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -13,5 +14,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 // A placeholder keeps the app loading (sign-in then fails with a clear error) when the settings are missing.
 const supabase = createClient(supabaseUrl || 'https://not-configured.supabase.co', supabaseAnonKey || 'not-configured');
+// Keeps the navbar's Login / Sign out in step.
+supabase.auth.onAuthStateChange((_event, session) => { sessionChanged(!!session); });
 export { supabase };
 export default supabase;

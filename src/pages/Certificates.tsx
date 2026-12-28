@@ -17,7 +17,7 @@ const TYPE_COLORS: Record<string, string> = {
   'Legal Training': '#ef4444',
 }
 
-export default function Certificates({ onBack }: { onBack: () => void }) {
+export default function Certificates() {
   const [CERTS, setCerts] = useState<Cert[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -37,7 +37,7 @@ export default function Certificates({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="cert-page">
-      <BackButton onClick={onBack} />
+      <BackButton />
       {/* Header */}
       <div className="cert-header">
         <div className="ra-container">
