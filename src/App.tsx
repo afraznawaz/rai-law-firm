@@ -387,7 +387,7 @@ function Site({ route }: { route: Route }) {
               <div className="ra-nav__links">
                 {SECTION_LINKS.map(link => (
                   <a key={link.id} href={sectionHref(link.id)} onClick={closeMenus}
-                    className={`ra-nav__link ${isHome && activeSection === link.id ? 'ra-nav__link--active' : ''}`}>{link.label}</a>
+                    className={`ra-nav__link ra-nav__link--${link.id} ${isHome && activeSection === link.id ? 'ra-nav__link--active' : ''}`}>{link.label}</a>
                 ))}
                 <div className={`ra-nav__dropdown ${exploreClosed ? 'ra-nav__dropdown--closed' : ''}`} onMouseEnter={() => setExploreClosed(false)} onMouseLeave={() => setExploreClosed(false)} onFocus={() => setExploreClosed(false)}>
                   <button className={`ra-nav__link ra-nav__dropdown-toggle ${EXPLORE_PAGES.has(page) ? 'ra-nav__link--active' : ''}`} aria-haspopup="true" onClick={() => setExploreClosed(false)}>
