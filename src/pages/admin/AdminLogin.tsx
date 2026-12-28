@@ -65,7 +65,7 @@ export default function AdminLogin({ onLogin }: { onLogin: (u: any) => void }) {
   return (
     <main className="al-page">
       <div className="al-card">
-        <a href="/"><img src="/uploads/logo-256.webp" alt="RAI & Associates, home page" className="al-logo" width={64} height={64} /></a>
+        <a href="/"><img src="/uploads/logo.svg" alt="RAI & Associates, home page" className="al-logo" width={64} height={64} /></a>
         <div className="al-badge"><ShieldCheck size={14} aria-hidden="true" /> Administrator</div>
         <h1 className="al-title">Admin Sign In</h1>
         <p className="al-sub">Manage the RAI & Associates website</p>

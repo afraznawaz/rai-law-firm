@@ -376,7 +376,7 @@ function Site({ route }: { route: Route }) {
             {/* LEFT — Est. badge */}
             <div className="ra-nav__left">
               <a href="/" className="ra-nav__logo" aria-label="RAI & Associates, home page" onClick={closeMenus}>
-                <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-nav__logo-img" />
+                <img src="/uploads/logo.svg" alt="RAI & Associates" className="ra-nav__logo-img" />
                 <div className="ra-nav__logo-text">
                   <span className="ra-nav__logo-name">RAI & ASSOCIATES</span>
                   <span className="ra-nav__logo-sub">Law Firm — Est. 1993</span>
@@ -429,7 +429,7 @@ function Site({ route }: { route: Route }) {
               <div className="ra-nav__backdrop" onClick={() => setMenuOpen(false)} />
               <div className="ra-nav__mobile">
                 <a href="/" className="ra-nav__mobile-logo" onClick={closeMenus}>
-                  <img src="/uploads/logo-256.webp" alt="" className="ra-nav__mobile-logo-img" />
+                  <img src="/uploads/logo.svg" alt="" className="ra-nav__mobile-logo-img" />
                   <span>RAI & Associates</span>
                 </a>
                 {SECTION_LINKS.map(link => (
@@ -499,7 +499,7 @@ function Site({ route }: { route: Route }) {
             <div className="ra-hero3d__ring ra-hero3d__ring--mid" />
             <div className="ra-hero3d__card">
               <div className="ra-hero3d__card-glow" />
-              <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-hero3d__logo" />
+              <img src="/uploads/logo.svg" alt="RAI & Associates" className="ra-hero3d__logo" />
               <div className="ra-hero3d__firm">RAI & ASSOCIATES</div>
               <div className="ra-hero3d__est">Est. 1993</div>
               <div className="ra-hero3d__divider" />
@@ -537,7 +537,7 @@ function Site({ route }: { route: Route }) {
           <div className="ra-about__grid">
             <div className="ra-about__img-col">
               <div className="ra-about__logo-wrap">
-                <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-about__logo" width={220} height={220} loading="lazy" decoding="async" />
+                <img src="/uploads/logo.svg" alt="RAI & Associates" className="ra-about__logo" width={220} height={220} loading="lazy" decoding="async" />
                 <div className="ra-about__est">EST. 1993</div>
               </div>
             </div>
@@ -1015,7 +1015,7 @@ function Site({ route }: { route: Route }) {
         <div className="ra-container">
           <div className="ra-footer__grid">
             <div className="ra-footer__brand">
-              <a href="/"><img src="/uploads/logo-256.webp" alt="RAI & Associates, home page" className="ra-footer__logo" /></a>
+              <a href="/"><img src="/uploads/logo.svg" alt="RAI & Associates, home page" className="ra-footer__logo" /></a>
               <p className="ra-footer__brand-text">Committed to Justice since 1993. Trusted legal advocates serving Lahore and all of Pakistan.</p>
 
             </div>
@@ -1087,7 +1087,7 @@ function Site({ route }: { route: Route }) {
           <div className="ra-install-modal" onClick={e => e.stopPropagation()}>
             <button className="ra-install-modal__close" aria-label="Close" onClick={() => setShowInstallModal(false)}><X size={20} /></button>
             <div className="ra-install-modal__logo">
-              <img src="/uploads/logo-256.webp" alt="RAI" />
+              <img src="/uploads/logo.svg" alt="RAI" />
             </div>
             <h3 className="ra-install-modal__title">Install RAI & Associates App</h3>
             {installModalType === 'ios' && (

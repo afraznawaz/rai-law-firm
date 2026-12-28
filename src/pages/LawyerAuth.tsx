@@ -279,7 +279,7 @@ export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
           <aside className="la-aside">
             <BackButton />
             <div className="la-aside__brand">
-              <a href="/"><img src="/uploads/logo-256.webp" alt="RAI & Associates, home page" className="la-logo" /></a>
+              <a href="/"><img src="/uploads/logo.svg" alt="RAI & Associates, home page" className="la-logo" /></a>
               <div className="la-aside__firm">RAI &amp; ASSOCIATES</div>
               <div className="la-aside__sub">Legal Professional Portal</div>
               <div className="la-aside__divider" />
