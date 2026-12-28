@@ -4,31 +4,16 @@ import { useState, useEffect, useRef } from 'react'
 import { useLiveVersion } from '../lib/live'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
-import { Calendar, CircleCheck, Eye, MessageCircle, PenLine, Phone } from 'lucide-react'
+import { Calendar, Eye, MessageCircle, PenLine, Phone } from 'lucide-react'
 import { type ArticleRecord, articleHtml, articleDate, articleSeo, formatDate, useSeo } from '../lib/cms'
+import ArticleComments from '../components/ArticleComments'
 import { ArticleTags, AuthorBox, ArticleSocialLinks, FeaturedVideo } from '../components/ArticleExtras'
 
-interface Comment {
-  id: number
-  user_name: string
-  user_email: string
-  comment: string
-  created_at: string
-}
-
-interface Post extends ArticleRecord {
-  comments?: Comment[]
-}
-
 export default function BlogPost({ slug, onBack }: { slug: string; onBack: () => void }) {
-  const [post, setPost] = useState<Post | null>(null)
+  const [post, setPost] = useState<ArticleRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [commentName, setCommentName] = useState('')
-  const [commentEmail, setCommentEmail] = useState('')
-  const [commentText, setCommentText] = useState('')
-  const [commentSubmitted, setCommentSubmitted] = useState(false)
-  const [commentLoading, setCommentLoading] = useState(false)
+  const [commentCount, setCommentCount] = useState(0)
 
   const live = useLiveVersion('blog')
   const counted = useRef(false)
@@ -40,7 +25,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
       .then(async r => {
         if (r.status === 404) { setPost(null); return }
         if (!r.ok) throw new Error('Could not load this post. Please try again.')
-        const d: Post = await r.json()
+        const d: ArticleRecord = await r.json()
         setPost(d); setLoadError('')
         if (counted.current) return
         counted.current = true
@@ -51,26 +36,6 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
   }, [slug, live])
 
   useSeo(articleSeo(post, `/blog/${slug}`))
-
-  const handleComment = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!post) return
-    setCommentLoading(true)
-    try {
-      await fetch(apiUrl('/api/blog'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'comment', post_id: post.id, user_name: commentName, user_email: commentEmail, comment: commentText })
-      })
-      setCommentSubmitted(true)
-      setCommentName(''); setCommentEmail(''); setCommentText('')
-      // Refresh post to show new comment
-      const res = await fetch(apiUrl(`/api/blog?slug=${slug}`))
-      const data = await res.json()
-      setPost(data)
-    } catch (e) { console.error(e) }
-    finally { setCommentLoading(false) }
-  }
 
   if (loading) return <div className="blog-post-loading"><div className="blog-post-spinner" /></div>
   if (loadError || !post || !post.title) return (
@@ -112,7 +77,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
             <span><PenLine size={16} aria-hidden="true" /> {post.author}</span>
             <span><Calendar size={16} aria-hidden="true" /> {formatDate(articleDate(post), 'long')}</span>
             <span className="blog-post-views"><Eye size={16} aria-hidden="true" /> {post.views?.toLocaleString() || 0} views</span>
-            <span><MessageCircle size={16} aria-hidden="true" /> {post.comments?.length || 0} comments</span>
+            <span><MessageCircle size={16} aria-hidden="true" /> {commentCount} {commentCount === 1 ? 'comment' : 'comments'}</span>
           </div>
 
           {/* Content */}
@@ -154,58 +119,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
             </div>
           </div>
 
-          {/* Comments Section */}
-          <div className="blog-post-comments">
-            <h3 className="blog-post-comments__title">Comments ({post.comments?.length || 0})</h3>
-
-            {/* Existing Comments */}
-            {post.comments && post.comments.length > 0 ? (
-              <div className="blog-post-comments__list">
-                {post.comments.map(c => (
-                  <div key={c.id} className="blog-comment">
-                    <div className="blog-comment__avatar">{c.user_name.charAt(0).toUpperCase()}</div>
-                    <div className="blog-comment__body">
-                      <div className="blog-comment__header">
-                        <span className="blog-comment__name">{c.user_name}</span>
-                        <span className="blog-comment__date">{new Date(c.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                      </div>
-                      <p className="blog-comment__text">{c.comment}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="blog-post-comments__empty">No comments yet. Be the first to comment!</p>
-            )}
-
-            {/* Leave a Comment */}
-            <div className="blog-post-comment-form">
-              <h4 className="blog-post-comment-form__title">Leave a Comment</h4>
-              {commentSubmitted ? (
-                <div className="blog-post-comment-success"><CircleCheck size={16} aria-hidden="true" /> Your comment has been submitted!</div>
-              ) : (
-                <form onSubmit={handleComment}>
-                  <div className="bpcf-row">
-                    <div className="bpcf-group">
-                      <label>Name *</label>
-                      <input required placeholder="Your name" value={commentName} onChange={e => setCommentName(e.target.value)} />
-                    </div>
-                    <div className="bpcf-group">
-                      <label>Email (optional)</label>
-                      <input type="email" placeholder="your@email.com" value={commentEmail} onChange={e => setCommentEmail(e.target.value)} />
-                    </div>
-                  </div>
-                  <div className="bpcf-group">
-                    <label>Comment *</label>
-                    <textarea required rows={4} placeholder="Write your comment here..." value={commentText} onChange={e => setCommentText(e.target.value)} />
-                  </div>
-                  <Button type="submit" variant="primary" disabled={commentLoading}>
-                    {commentLoading ? 'Submitting...' : 'Post Comment'}
-                  </Button>
-                </form>
-              )}
-            </div>
-          </div>
+          <ArticleComments articleId={post.id} articleType="blog_post" onCount={setCommentCount} />
         </div>
       </article>
     </div>

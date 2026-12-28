@@ -1,7 +1,7 @@
 import { apiUrl } from './lib/api'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import './App.css'
-import { LAWYER_OAUTH_KEY } from './lib/oauth'
+import { LAWYER_OAUTH_KEY, resumeCommentLogin } from './lib/oauth'
 import './styles/dashboard.css'
 import './styles/ui-polish.css'
 import TeamSection from './components/TeamSection'
@@ -157,6 +157,9 @@ const pathSlug = (prefix: string) => {
   const m = window.location.pathname.match(new RegExp(`^/${prefix}/([a-z0-9-]+)/?$`))
   return m ? m[1] : null
 }
+
+// Back from Google after "sign in to comment": reopen that article (before the first render reads the URL).
+resumeCommentLogin()
 
 const PageFallback = () => <div className="ra-page-loading" role="status" aria-label="Loading"><span /></div>
 

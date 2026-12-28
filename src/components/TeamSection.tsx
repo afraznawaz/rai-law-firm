@@ -35,14 +35,14 @@ const TEAM: Lawyer[] = [
     ],
   },
   {
-    name: 'Rai Afraz (Advocate)',
+    name: 'Rai Afraz Nawaz Kharal',
     position: 'CEO & Managing Partner',
     role: 'CEO — RAI & Associates',
     membership: 'Member, Lahore Tax Bar Association',
     photo: { src: '/uploads/rai-afraz-hd.webp', width: 738, height: 923 },
     practiceAreas: ['Tax Law Litigation', 'FIA Cases', 'Corporate Law', 'Cybercrime Defense', 'IPO & Trademark'],
     bio: [
-      "Rai Afraz is the CEO and Managing Partner of RAI & Associates Law Firm. Son of the Founder Rai Haq Nawaz Kharal, he carries forward the firm's legacy with modern legal expertise. Specialized in Tax Law Litigation and FIA Cases, he is a registered member of the Lahore Tax Bar Association.",
+      "Rai Afraz Nawaz Kharal is the CEO and Managing Partner of RAI & Associates Law Firm. Son of the Founder Rai Haq Nawaz Kharal, he carries forward the firm's legacy with modern legal expertise. Specialized in Tax Law Litigation and FIA Cases, he is a registered member of the Lahore Tax Bar Association.",
       'He has successfully represented hundreds of clients before FBR, tax tribunals, the Lahore High Court, and the Supreme Court of Pakistan. His expertise extends to cybercrime defense, FIA investigations, corporate law, intellectual property, and trademark registration. He holds a verified certificate from HarvardX in Contract Law and is committed to continuous legal education.',
     ],
     facts: [

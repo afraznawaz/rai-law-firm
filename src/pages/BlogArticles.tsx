@@ -1,11 +1,11 @@
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
-import supabase from '../lib/supabase'
 import { useLiveVersion } from '../lib/live'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import { ArrowRight, Calendar, Eye, PenLine } from 'lucide-react'
 import { type ArticleRecord, articleHtml, articleDate, articleSeo, formatDate, useSeo } from '../lib/cms'
+import ArticleComments from '../components/ArticleComments'
 import { ArticleTags, AuthorBox, ArticleSocialLinks, FeaturedVideo } from '../components/ArticleExtras'
 
 type Article = ArticleRecord
@@ -24,11 +24,6 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
   const [notFound, setNotFound] = useState(false)
   const [selected, setSelected] = useState<Article | null>(null)
   const [filter, setFilter] = useState('All')
-  const [user, setUser] = useState<any>(null)
-  const [comment, setComment] = useState('')
-  const [comments, setComments] = useState<any[]>([])
-  const [commentsLoading, setCommentsLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     loadList()
@@ -38,9 +33,6 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
         .then(d => { if (d?.id) openArticle(d); else setNotFound(true) })
         .catch(() => setNotFound(true))
     }
-    supabase.auth.getSession().then((d: any) => { const s = d.data?.session; setUser(s?.user ?? null) })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, s: any) => setUser(s?.user ?? null))
-    return () => subscription.unsubscribe()
     // runs once per mount; App remounts this page when the article in the URL changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -86,28 +78,12 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
     if (window.location.pathname.startsWith('/articles/')) window.history.pushState({}, '', '/articles')
   }
 
-  async function openArticle(article: Article) {
+  function openArticle(article: Article) {
     setSelected(article); setNotFound(false)
     if (window.location.pathname !== `/articles/${article.slug}`) window.history.pushState({}, '', `/articles/${article.slug}`)
     // increment views
     fetch(apiUrl('/api/article-views'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'blog_articles', id: article.id }) })
-    // load comments
-    setCommentsLoading(true)
-    const { data } = await supabase.from('article_comments').select('*').eq('article_id', article.id).eq('article_type', 'blog_article').order('created_at', { ascending: false })
-    setComments(data || [])
-    setCommentsLoading(false)
     window.scrollTo(0, 0)
-  }
-
-  const handleComment = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!user || !comment.trim() || !selected) return
-    setSubmitting(true)
-    await supabase.from('article_comments').insert({ article_id: selected.id, article_type: 'blog_article', user_id: user.id, user_name: user.email?.split('@')[0] || 'User', comment: comment.trim() })
-    setComment('')
-    const { data } = await supabase.from('article_comments').select('*').eq('article_id', selected.id).eq('article_type', 'blog_article').order('created_at', { ascending: false })
-    setComments(data || [])
-    setSubmitting(false)
   }
 
   const categories = ['All', ...Array.from(new Set(articles.map(a => a.category)))]
@@ -154,39 +130,7 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
             </div>
           </div>}
 
-          {/* Comments */}
-          <div className="ba-comments">
-            <h3 className="ba-comments__title">Comments</h3>
-            {commentsLoading ? <p className="ba-comments__loading">Loading comments...</p> : (
-              <>
-                {comments.length === 0 && <p className="ba-comments__empty">No comments yet. Be the first to comment!</p>}
-                {comments.map(c => (
-                  <div key={c.id} className="ba-comment">
-                    <div className="ba-comment__avatar">{c.user_name?.charAt(0).toUpperCase()}</div>
-                    <div>
-                      <div className="ba-comment__name">{c.user_name}</div>
-                      <div className="ba-comment__date">{new Date(c.created_at).toLocaleDateString()}</div>
-                      <div className="ba-comment__text">{c.comment}</div>
-                    </div>
-                  </div>
-                ))}
-              </>
-            )}
-            <div className="ba-comment-form">
-              <h4>Leave a Comment</h4>
-              {user ? (
-                <form onSubmit={handleComment}>
-                  <textarea required rows={4} placeholder="Write your comment..." value={comment} onChange={e => setComment(e.target.value)} className="ba-comment-input" />
-                  <Button type="submit" variant="primary" disabled={submitting}>{submitting ? 'Posting...' : 'Post Comment'}</Button>
-                </form>
-              ) : (
-                <div className="ba-comment-login">
-                  <p>You must be logged in to post a comment.</p>
-                  <Button variant="outline" href="/lawyer-login">Login as Lawyer</Button>
-                </div>
-              )}
-            </div>
-          </div>
+          <ArticleComments key={selected.id} articleId={selected.id} articleType="blog_article" />
         </div>
       </div>
     )
