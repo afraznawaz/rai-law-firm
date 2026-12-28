@@ -2,6 +2,9 @@ import { WhatsAppIcon } from '../components/SocialIcons'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
+import { navigate } from '../lib/router'
+import { markLawyer, signOut } from '../lib/session'
+import { useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import { checkField, PRACTICE_AREAS, CITIES } from '../lib/lawyerValidation'
 
@@ -19,7 +22,7 @@ const NAV_ITEMS: { id: string; icon: LucideIcon; label: string }[] = [
   { id: 'settings', icon: Settings, label: 'Settings' },
 ]
 
-export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) {
+export default function LawyerDashboard() {
   const [copied, setCopied] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
   const [user, setUser] = useState<any>(null)
@@ -36,6 +39,10 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [settingsMsg, setSettingsMsg] = useState('')
   const [showNotif, setShowNotif] = useState(false)
+
+  useSeo({ title: 'Lawyer Dashboard', url: '/dashboard', type: 'website', noindex: true })
+
+  const logout = async () => { await signOut(); navigate('/') }
 
   const approved = !!profile?.approved
   const statusLabel = approved ? 'Approved' : profile?.status === 'rejected' ? 'Not approved' : profile?.status === 'suspended' ? 'Suspended' : 'Pending review'
@@ -54,7 +61,11 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
       const session = d.data?.session
       setUser(session?.user ?? null)
       if (session?.user) fetchData(session.access_token)
+      else navigate('/login', { replace: true })
     })
+    // Signed out in another tab.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: string) => { if (event === 'SIGNED_OUT') navigate('/login', { replace: true }) })
+    return () => subscription.unsubscribe()
   }, [])
 
   const fetchData = async (token: string) => {
@@ -66,7 +77,10 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
       ])
       const profileData = await profileRes.json().catch(() => ({}))
       const leadsData = await leadsRes.json().catch(() => [])
+      // Signed in, but not registered as a lawyer yet (for example an account made to comment).
+      if (profileRes.status === 404) { markLawyer(false); navigate('/register', { replace: true }); return }
       if (!profileRes.ok) { setLoadError(profileData?.error || 'Your profile could not be loaded. Please try again.'); return }
+      markLawyer(true)
       setProfile(profileData)
       setEditProfile(toEdit(profileData))
       setAvailability(profileData?.available_for_consultation ? 'Yes' : 'No')
@@ -161,7 +175,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
     <div className={`ld-root ${darkMode ? 'dark' : ''}`}>
       <div className="ld-loading">
         <p>{loadError}</p>
-        <Button variant="outline" icon={<LogOut />} onClick={async () => { await supabase.auth.signOut(); onLogout() }}>Back to website</Button>
+        <Button variant="outline" icon={<LogOut />} onClick={logout}>Sign out</Button>
       </div>
     </div>
   )
@@ -173,13 +187,13 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
 
       {/* SIDEBAR */}
       <aside className={`ld-sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="ld-sidebar__logo">
-          <img src="/uploads/logo-256.webp" alt="R&A" />
+        <a href="/" className="ld-sidebar__logo" title="Go to the website">
+          <img src="/uploads/logo-256.webp" alt="" />
           <div>
             <div className="ld-sidebar__firm">R&A Law Firm</div>
             <div className="ld-sidebar__portal">Lawyer Portal</div>
           </div>
-        </div>
+        </a>
 
         {/* Profile mini */}
         <div className="ld-sidebar__profile">
@@ -214,7 +228,7 @@ export default function LawyerDashboard({ onLogout }: { onLogout: () => void }) 
 
         <div className="ld-sidebar__bottom">
           <a href="/" className="ld-sidebar__link"><span><Globe size={16} aria-hidden="true" /></span><span>View Website</span></a>
-          <button className="ld-sidebar__link ld-sidebar__logout" onClick={async () => { await supabase.auth.signOut(); onLogout() }}><span><LogOut size={16} aria-hidden="true" /></span><span>Logout</span></button>
+          <button className="ld-sidebar__link ld-sidebar__logout" onClick={logout}><span><LogOut size={16} aria-hidden="true" /></span><span>Logout</span></button>
         </div>
       </aside>
 

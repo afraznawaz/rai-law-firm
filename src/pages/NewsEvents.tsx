@@ -24,7 +24,7 @@ interface NewsItem {
   created_at: string
 }
 
-export default function NewsEvents({ onBack }: { onBack: () => void }) {
+export default function NewsEvents() {
   const [items, setItems] = useState<NewsItem[]>([])
   const [loading, setLoading] = useState(true)
   const [lightbox, setLightbox] = useState<NewsItem | null>(null)
@@ -71,7 +71,7 @@ export default function NewsEvents({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="cert-page">
-      <BackButton onClick={onBack} />
+      <BackButton />
       <div className="cert-header">
         <div className="ra-container">
           <div className="cert-header__content">

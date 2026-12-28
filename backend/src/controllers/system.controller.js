@@ -20,9 +20,13 @@ export async function sitemap(req, res) {
   const staticPages = [
     { url: '/', priority: '1.0', changefreq: 'weekly' },
     ...SERVICE_PAGES.map((key) => ({ url: `/services/${key}`, priority: '0.9', changefreq: 'monthly' })),
+    { url: '/services', priority: '0.9', changefreq: 'monthly' },
+    { url: '/blog', priority: '0.8', changefreq: 'weekly' },
     { url: '/articles', priority: '0.8', changefreq: 'weekly' },
     { url: '/case-law', priority: '0.8', changefreq: 'weekly' },
     { url: '/e-library', priority: '0.8', changefreq: 'weekly' },
+    ...['/faq', '/reviews', '/memberships', '/lawyers', '/news', '/legal-portals', '/certificate-gallery'].map((url) => ({ url, priority: '0.6', changefreq: 'monthly' })),
+    ...['/privacy-policy', '/terms-of-service', '/disclaimer'].map((url) => ({ url, priority: '0.2', changefreq: 'yearly' })),
   ];
   const blogUrls = (posts || []).map((p) => ({ url: `/blog/${p.slug}`, priority: '0.8', changefreq: 'monthly', lastmod: p.updated_at ? p.updated_at.split('T')[0] : today }));
   const articleUrls = (articles || []).map((p) => ({ url: `/articles/${p.slug}`, priority: '0.8', changefreq: 'monthly', lastmod: p.updated_at ? p.updated_at.split('T')[0] : today }));

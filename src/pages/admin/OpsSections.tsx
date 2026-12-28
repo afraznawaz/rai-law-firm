@@ -1,35 +1,11 @@
 // Admin screens that are not simple content lists: Dashboard, Lawyer Directory approvals and Chatbot settings.
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Loader2, Check, X, Eye, Save, Trash2 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { S } from './styles'
 import { adminFetch } from './api'
 import { Notice, Field, ConfirmDelete, LoadingList, LoadError, type Flash } from './ui'
-
-// Load something once (and again on reload()), with loading and error states.
-function useAdminData<T>(token: string, path: string, initial: T) {
-  const [data, setData] = useState<T>(initial)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [nonce, setNonce] = useState(0)
-  useEffect(() => {
-    let alive = true
-    adminFetch<T>(token, path)
-      .then(d => { if (alive) { setData(d); setError('') } })
-      .catch((e: Error) => { if (alive) setError(e.message) })
-      .finally(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
-  }, [token, path, nonce])
-  const reload = useCallback(() => setNonce(n => n + 1), [])
-  const retry = useCallback(() => { setLoading(true); setNonce(n => n + 1) }, [])
-  return { data, loading, error, reload, retry }
-}
-
-function Header({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
-  return <div style={S.hdr} className="cms-hdr"><div><h1 style={S.hTitle}>{title}</h1>{sub && <p style={S.hSub}>{sub}</p>}</div>{children}</div>
-}
-
-const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })
+import { fmtDate, Header, useAdminData } from './shared'
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 type Stat = { total: number | null; published?: number | null; unread?: number | null; pending?: number | null }
@@ -223,7 +199,7 @@ export function ChatbotSection({ token }: { token: string }) {
   const [draft, setDraft] = useState<ChatSettings | null>(null)
   const [flash, setFlash] = useState<Flash>(null)
   const [saving, setSaving] = useState(false)
-  const form = draft ?? data
+  const form = draft ?? data ?? { enabled: true, welcome_message: '' } // nothing saved yet
   const save = async () => {
     setSaving(true); setFlash(null)
     try {

@@ -3,6 +3,7 @@ import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import Button from '../components/ui/Button'
 import { useLiveVersion } from '../lib/live'
+import { useSeo } from '../lib/cms'
 import BackButton from '../components/ui/BackButton'
 import { ArrowRight, CircleCheck, Landmark, MapPin, Phone, Plus, Scale, Search } from 'lucide-react'
 
@@ -28,20 +29,22 @@ interface Lawyer {
 const CITIES = ['All Cities', 'Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Sialkot', 'Gujranwala', 'Other']
 const AREAS = ['All Areas', 'Tax Law', 'Criminal Law', 'Civil Litigation', 'Family Law', 'Corporate Law', 'Constitutional Law', 'Property & Revenue Law', 'Intellectual Property', 'Cybercrime & FIA', 'Environmental Law', 'Banking & Finance', 'Labour Law', 'General Practice']
 
-export default function LawyerList({ onBack, onRegister }: { onBack: () => void; onRegister: () => void }) {
+/** `id` is the lawyer in the address (/lawyers/<id>), if any. */
+export default function LawyerList({ id }: { id: string | null }) {
   const [lawyers, setLawyers] = useState<Lawyer[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [cityFilter, setCityFilter] = useState('All Cities')
   const [areaFilter, setAreaFilter] = useState('All Areas')
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState<Lawyer | null>(null)
   const live = useLiveVersion('lawyer-auth')
 
   useEffect(() => {
     fetch(apiUrl('/api/lawyer-auth'))
-      .then(r => r.json())
-      .then(d => { setLawyers(Array.isArray(d) ? d : []); setLoading(false) })
-      .catch(() => setLoading(false))
+      .then(r => { if (!r.ok) throw new Error(); return r.json() })
+      .then(d => { setLawyers(Array.isArray(d) ? d : []); setFailed(false) })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false))
   }, [live])
 
   const filtered = lawyers.filter(l => {
@@ -51,11 +54,24 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
     return matchCity && matchArea && matchSearch
   })
 
+  const selected = id ? lawyers.find(l => String(l.id) === id) : null
+  useSeo(id && selected
+    ? { title: `${selected.full_name}, ${selected.city}`, description: selected.bio?.slice(0, 300), url: `/lawyers/${selected.id}`, type: 'website' }
+    : { title: 'Lawyer Directory', description: 'Find a registered lawyer in Pakistan by city and practice area.', url: '/lawyers', type: 'website' })
+
+  if (id && !selected) return (
+    <div className="ll-page">
+      <BackButton href="/lawyers">Back to Lawyers</BackButton>
+      {loading ? <div className="blog-post-loading"><div className="blog-post-spinner" /></div>
+        : <div className="cms-public-state"><h2>{failed ? 'Something went wrong' : 'Lawyer not found'}</h2><p>{failed ? 'The directory could not be loaded. Please refresh the page.' : 'This lawyer is not listed in the directory any more.'}</p></div>}
+    </div>
+  )
+
   if (selected) {
     return (
       <div className="ll-detail">
         <div className="ll-detail__nav">
-          <BackButton onClick={() => setSelected(null)} underNav>Back to Lawyers</BackButton>
+          <BackButton href="/lawyers">Back to Lawyers</BackButton>
         </div>
         <div className="ll-detail__wrap">
           <div className="ll-detail__hero">
@@ -102,7 +118,7 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
             <div className="ll-detail__sidebar">
               <div className="ll-detail__contact-card">
                 <h3>Get in Touch</h3>
-                <Button variant="whatsapp" fullWidth icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Consultation</Button>
+                <Button variant="whatsapp" fullWidth icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
                 <Button variant="primary" fullWidth icon={<Phone />} href="tel:+923044840937">Call Office</Button>
                 <div className="ll-detail__note">Contact via RAI & Associates office for verified lawyer connections</div>
               </div>
@@ -115,13 +131,13 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
 
   return (
     <div className="ll-page">
-      <BackButton onClick={onBack} underNav />
+      <BackButton />
       <div className="ll-header">
         <div className="ll-header__text">
           <h1 className="ll-header__title">Lawyer Directory</h1>
           <p className="ll-header__sub">Find verified legal professionals registered with RAI & Associates network</p>
         </div>
-        <Button variant="primary" icon={<Plus />} onClick={onRegister}>Register as Lawyer</Button>
+        <Button variant="primary" icon={<Plus />} href="/register">Register as Lawyer</Button>
       </div>
 
       {/* Filters */}
@@ -147,14 +163,14 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
       ) : filtered.length === 0 ? (
         <div className="ll-empty">
           <div className="ll-empty__icon"><Scale size={44} strokeWidth={1.4} aria-hidden="true" /></div>
-          <h3>No Lawyers Found</h3>
-          <p>No verified lawyers match your search. Try different filters or be the first to register!</p>
-          <Button variant="primary" onClick={onRegister}>Register as a Lawyer</Button>
+          <h3>{failed ? 'The directory could not be loaded' : 'No Lawyers Found'}</h3>
+          <p>{failed ? 'Please refresh the page to try again.' : 'No verified lawyers match your search. Try different filters or be the first to register!'}</p>
+          <Button variant="primary" href="/register">Register as a Lawyer</Button>
         </div>
       ) : (
         <div className="ll-grid">
           {filtered.map(l => (
-            <div key={l.id} className="ll-card" onClick={() => setSelected(l)}>
+            <a key={l.id} href={`/lawyers/${l.id}`} className="ll-card">
               <div className="ll-card__top">
                 <div className="ll-card__avatar">
                   {l.profile_photo_url
@@ -177,8 +193,8 @@ export default function LawyerList({ onBack, onRegister }: { onBack: () => void;
                 <span><Scale size={16} aria-hidden="true" /> {l.experience_years}+ yrs</span>
                 <span><Landmark size={16} aria-hidden="true" /> {(l.bar_council || '').replace(' Bar Council', '').replace(' Bar Association', '')}</span>
               </div>
-              <Button variant="secondary" iconRight={<ArrowRight />}>View Profile</Button>
-            </div>
+              <Button asLabel variant="secondary" iconRight={<ArrowRight />}>View Profile</Button>
+            </a>
           ))}
         </div>
       )}

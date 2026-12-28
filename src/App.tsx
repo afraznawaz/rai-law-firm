@@ -1,7 +1,9 @@
 import { apiUrl } from './lib/api'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import './App.css'
-import { LAWYER_OAUTH_KEY, resumeCommentLogin } from './lib/oauth'
+import { resumeSignIn } from './lib/oauth'
+import { openOwnLinks, PAGE_PATHS, parseRoute, scrollToSection, usePath, type PageKey, type Route } from './lib/router'
+import { signOut, useSignIn } from './lib/session'
 import './styles/dashboard.css'
 import './styles/ui-polish.css'
 import TeamSection from './components/TeamSection'
@@ -9,7 +11,7 @@ import WhatsAppFloat from './components/WhatsAppFloat'
 import { WhatsAppIcon } from './components/SocialIcons'
 import CertificatesSection from './components/CertificatesSection'
 import CaseRecordsSection from './components/CaseRecordsSection'
-import { articleDate, formatDate } from './lib/cms'
+import { articleDate, formatDate, useSeo } from './lib/cms'
 import './styles/cms.css'
 import Button from './components/ui/Button'
 import { useLatestVersion } from './lib/version'
@@ -18,7 +20,7 @@ import BackButton from './components/ui/BackButton'
 import {
   Scale, Landmark, ClipboardList, Zap, Lock, Globe, FileText, Search, Building2, BarChart3, House, Users,
   ShieldCheck, PenLine, Copyright, Laptop, Leaf, ScrollText, MapPin, Phone, MessageCircle, Mail, Clock, Eye,
-  ArrowRight, ChevronDown, Briefcase, Download, Star, Plus, Check, X, UserCog, type LucideIcon,
+  ArrowRight, ChevronDown, Briefcase, Download, Star, Plus, Check, X, UserCog, LayoutDashboard, LogOut, type LucideIcon,
 } from 'lucide-react'
 
 // Pages that are not part of the homepage load on demand, so phones download less up front.
@@ -44,8 +46,7 @@ const Library = lazy(loadLibrary)
 const NewsEvents = lazy(loadNewsEvents)
 const loadCertificates = () => import('./pages/Certificates')
 const Certificates = lazy(loadCertificates)
-const loadCertificatesPage = () => import('./pages/CertificatesPage')
-const CertificatesPage = lazy(loadCertificatesPage)
+const NotFound = lazy(() => import('./pages/NotFound'))
 const loadBlogArticles = () => import('./pages/BlogArticles')
 const BlogArticles = lazy(loadBlogArticles)
 const loadLawyerAuth = () => import('./pages/LawyerAuth')
@@ -57,7 +58,7 @@ const LawyerList = lazy(loadLawyerList)
 const ReviewForm = lazy(() => import('./components/ReviewForm'))
 // Fetch them in the background once the visitor starts using the page, so opening a page stays instant.
 // (the admin panel and the lawyer dashboard are left out: few visitors open them)
-const PRELOAD = [loadAiChatbot, loadServiceDetail, loadBlogPost, loadBlogArticles, loadCaseLaws, loadLibrary, loadNewsEvents, loadCertificatesPage, loadCertificates, loadLawyerAuth, loadLawyerList]
+const PRELOAD = [loadAiChatbot, loadServiceDetail, loadBlogPost, loadBlogArticles, loadCaseLaws, loadLibrary, loadNewsEvents, loadCertificates, loadLawyerAuth, loadLawyerList]
 
 // Homepage sections, shown directly in the navbar (id = element id on the page)
 const SECTION_LINKS = [
@@ -71,7 +72,6 @@ const SECTION_LINKS = [
 
 // Separate pages, grouped in the "Explore" dropdown
 type SubPageKey = 'all-services' | 'credentials' | 'blog' | 'reviews' | 'faq' | 'resources'
-type PageKey = SubPageKey | 'news' | 'certificates' | 'articles' | 'case-law' | 'e-library' | 'directory' | 'lawyer-login' | 'lawyer-register'
 const SUB_PAGES: Record<SubPageKey, { label: string; title: string; intro: string }> = {
   'all-services': { label: 'Practice Areas', title: 'Legal Services', intro: 'Twelve practice areas, from tax and corporate law to criminal defence and constitutional petitions.' },
   credentials: { label: 'Credentials', title: 'Memberships & Case Record', intro: 'Bar memberships, certifications and reported Lahore High Court judgments.' },
@@ -124,20 +124,39 @@ const SIGNATURE_SERVICES: { title: string; icon: LucideIcon; items: string[] }[]
   { title: 'Provincial Sales Tax', icon: BarChart3, items: ['PRA, SRB, KPRA, BRA registrations', 'Monthly & quarterly sales tax filings', 'Withholding and exemptions guidance', 'Provincial audits and notices'] },
 ]
 
-const SERVICES: { icon: LucideIcon; title: string; summary: string; desc: string }[] = [
-  { icon: Scale, title: 'Tax Law', summary: 'Expert tax advisory & FBR litigation for individuals and businesses.', desc: 'Comprehensive tax advisory, planning, and litigation services for individuals and corporations. We navigate complex tax codes, respond to FBR notices, represent clients before tax tribunals, and ensure full legal compliance while minimizing your tax liability.' },
-  { icon: Landmark, title: 'Civil Litigation', summary: 'Professional representation in civil disputes before all courts.', desc: 'Skilled representation in civil disputes, contract matters, property conflicts, money recovery, and commercial litigation before all courts of Pakistan including District Courts, High Court, and Supreme Court.' },
-  { icon: Briefcase, title: 'Corporate Law', summary: 'Company formation, governance & regulatory compliance.', desc: 'Company formation, mergers & acquisitions, corporate governance, SECP compliance, shareholder agreements, joint ventures, and regulatory compliance for businesses of all sizes from startups to large corporations.' },
-  { icon: House, title: 'Property & Real Estate', summary: 'Title verification, mutations & property dispute resolution.', desc: 'Property transactions, title verification, mutation assistance, lease agreements, land acquisition, housing society disputes, and real estate litigation across Punjab and all of Pakistan.' },
-  { icon: Users, title: 'Family Law', summary: 'Divorce, custody, inheritance & matrimonial matters handled sensitively.', desc: 'Sensitive and professional handling of divorce (talaq & khula), child custody, maintenance, inheritance distribution, guardianship, and all matrimonial property matters before Family Courts.' },
-  { icon: ShieldCheck, title: 'Criminal Defense', summary: 'Strong defense in criminal cases from FIR to acquittal.', desc: 'Vigorous criminal defense from FIR registration to acquittal — including pre-arrest bail, post-arrest bail, trial representation, and appeals before Sessions Court, High Court, and Supreme Court.' },
-  { icon: PenLine, title: 'Contract Drafting', summary: 'Precise drafting & review of all commercial agreements.', desc: 'Precise drafting, review, and negotiation of commercial contracts, MOUs, NDAs, employment agreements, lease deeds, sale agreements, and all forms of legal documents.' },
-  { icon: ScrollText, title: 'Constitutional Law', summary: 'Writ petitions & fundamental rights enforcement in High Court.', desc: 'High Court and Supreme Court writ petitions, constitutional challenges, habeas corpus, fundamental rights enforcement, quo warranto, mandamus, and all constitutional law matters.' },
-  { icon: Copyright, title: 'Intellectual Property', summary: 'Trademark, copyright & IPO registration services.', desc: 'Complete trademark registration through IPO Pakistan, copyright protection, patent advisory, trade secret protection, IP infringement litigation, and brand protection strategies.' },
-  { icon: Laptop, title: 'Cybercrime & FIA', summary: 'PECA defense & FIA cybercrime case representation.', desc: 'Specialized defense in FIA cybercrime cases under PECA 2016 — including online harassment, defamation, electronic fraud, unauthorized access, and social media related offenses.' },
-  { icon: Leaf, title: 'Environmental Law', summary: 'EPA complaints, EIA compliance & environmental rights.', desc: 'Environmental compliance advisory, EPA complaint filing, Environmental Impact Assessment (EIA) guidance, pollution disputes, and constitutional petitions for environmental rights enforcement.' },
-  { icon: FileText, title: 'Revenue Law', summary: 'Land records, mutations & property revenue disputes.', desc: 'Land record disputes, fraudulent mutation challenges, fard verification, pre-emption rights, revenue court representation, and complete Punjab Land Records Authority (PLRA) matters.' }
+// key = the address of the service's own page, /services/<key>
+const SERVICES: { key: string; icon: LucideIcon; title: string; summary: string; desc: string }[] = [
+  { key: 'tax-law', icon: Scale, title: 'Tax Law', summary: 'Expert tax advisory & FBR litigation for individuals and businesses.', desc: 'Comprehensive tax advisory, planning, and litigation services for individuals and corporations. We navigate complex tax codes, respond to FBR notices, represent clients before tax tribunals, and ensure full legal compliance while minimizing your tax liability.' },
+  { key: 'civil-litigation', icon: Landmark, title: 'Civil Litigation', summary: 'Professional representation in civil disputes before all courts.', desc: 'Skilled representation in civil disputes, contract matters, property conflicts, money recovery, and commercial litigation before all courts of Pakistan including District Courts, High Court, and Supreme Court.' },
+  { key: 'corporate-law', icon: Briefcase, title: 'Corporate Law', summary: 'Company formation, governance & regulatory compliance.', desc: 'Company formation, mergers & acquisitions, corporate governance, SECP compliance, shareholder agreements, joint ventures, and regulatory compliance for businesses of all sizes from startups to large corporations.' },
+  { key: 'property-law', icon: House, title: 'Property & Real Estate', summary: 'Title verification, mutations & property dispute resolution.', desc: 'Property transactions, title verification, mutation assistance, lease agreements, land acquisition, housing society disputes, and real estate litigation across Punjab and all of Pakistan.' },
+  { key: 'family-law', icon: Users, title: 'Family Law', summary: 'Divorce, custody, inheritance & matrimonial matters handled sensitively.', desc: 'Sensitive and professional handling of divorce (talaq & khula), child custody, maintenance, inheritance distribution, guardianship, and all matrimonial property matters before Family Courts.' },
+  { key: 'criminal-defense', icon: ShieldCheck, title: 'Criminal Defense', summary: 'Strong defense in criminal cases from FIR to acquittal.', desc: 'Vigorous criminal defense from FIR registration to acquittal — including pre-arrest bail, post-arrest bail, trial representation, and appeals before Sessions Court, High Court, and Supreme Court.' },
+  { key: 'contract-drafting', icon: PenLine, title: 'Contract Drafting', summary: 'Precise drafting & review of all commercial agreements.', desc: 'Precise drafting, review, and negotiation of commercial contracts, MOUs, NDAs, employment agreements, lease deeds, sale agreements, and all forms of legal documents.' },
+  { key: 'constitutional-law', icon: ScrollText, title: 'Constitutional Law', summary: 'Writ petitions & fundamental rights enforcement in High Court.', desc: 'High Court and Supreme Court writ petitions, constitutional challenges, habeas corpus, fundamental rights enforcement, quo warranto, mandamus, and all constitutional law matters.' },
+  { key: 'intellectual-property', icon: Copyright, title: 'Intellectual Property', summary: 'Trademark, copyright & IPO registration services.', desc: 'Complete trademark registration through IPO Pakistan, copyright protection, patent advisory, trade secret protection, IP infringement litigation, and brand protection strategies.' },
+  { key: 'cybercrime-fia', icon: Laptop, title: 'Cybercrime & FIA', summary: 'PECA defense & FIA cybercrime case representation.', desc: 'Specialized defense in FIA cybercrime cases under PECA 2016 — including online harassment, defamation, electronic fraud, unauthorized access, and social media related offenses.' },
+  { key: 'environmental-law', icon: Leaf, title: 'Environmental Law', summary: 'EPA complaints, EIA compliance & environmental rights.', desc: 'Environmental compliance advisory, EPA complaint filing, Environmental Impact Assessment (EIA) guidance, pollution disputes, and constitutional petitions for environmental rights enforcement.' },
+  { key: 'revenue-law', icon: FileText, title: 'Revenue Law', summary: 'Land records, mutations & property revenue disputes.', desc: 'Land record disputes, fraudulent mutation challenges, fard verification, pre-emption rights, revenue court representation, and complete Punjab Land Records Authority (PLRA) matters.' }
 ]
+
+// Title and description of pages that don't set their own.
+const PAGE_SEO: Partial<Record<Route['page'], { title: string; description: string }>> = {
+  news: { title: 'News & Events', description: 'Updates, seminars and activities of Rai & Associates Law Firm, Lahore.' },
+  certificates: { title: 'Certificates & Memberships', description: 'Bar memberships, certifications and academic achievements of Rai & Associates Law Firm.' },
+  'lawyer-login': { title: 'Login', description: 'Sign in to the Rai & Associates lawyer portal.' },
+  'lawyer-register': { title: 'Register as a Lawyer', description: 'Join the Rai & Associates lawyer directory and receive client enquiries.' },
+  privacy: { title: 'Privacy Policy', description: 'How Rai & Associates Law Firm collects, uses and protects your information.' },
+  terms: { title: 'Terms of Service', description: 'The terms for using the Rai & Associates Law Firm website.' },
+  disclaimer: { title: 'Legal Disclaimer', description: 'The information on this website is general and is not legal advice.' },
+}
+
+const EXPLORE_PAGES = new Set<Route['page']>([...PAGE_GROUPS.flatMap(g => g.items.map(i => i.key)), 'post', 'service'])
+
+// The top of the homepage needs no "#home" in the address.
+const sectionHref = (id: string) => (id === 'home' ? '/' : `/#${id}`)
+
+const CONTACT_ERROR = 'Your message could not be sent. Please try again, or call us on 0304 4840937.'
 
 const STATS = [
   { value: '30+', label: 'Years of Excellence' },
@@ -152,14 +171,9 @@ interface Post {
   published_at?: string | null; cover_image?: string | null; image_url?: string | null; views?: number
 }
 
-// Deep links: /blog/<slug> opens a blog post, /articles/<slug> a legal article.
-const pathSlug = (prefix: string) => {
-  const m = window.location.pathname.match(new RegExp(`^/${prefix}/([a-z0-9-]+)/?$`))
-  return m ? m[1] : null
-}
-
-// Back from Google after "sign in to comment": reopen that article (before the first render reads the URL).
-resumeCommentLogin()
+// Back from Google or a confirmation email: go on to the page the sign-in started from
+// (before the first render reads the address).
+resumeSignIn()
 
 const PageFallback = () => <div className="ra-page-loading" role="status" aria-label="Loading"><span /></div>
 
@@ -179,42 +193,37 @@ export default function App() {
     events.forEach(e => window.addEventListener(e, run, { once: true, passive: true }))
     return () => events.forEach(e => window.removeEventListener(e, run))
   }, [])
-  return <Suspense fallback={<PageFallback />}><AppRoutes /></Suspense>
+  // Links to our own pages open without reloading the website.
+  useEffect(() => {
+    document.addEventListener('click', openOwnLinks)
+    return () => document.removeEventListener('click', openOwnLinks)
+  }, [])
+
+  const route = parseRoute(usePath())
+  return (
+    <Suspense fallback={<PageFallback />}>
+      {route.page === 'admin' ? <Admin /> : route.page === 'dashboard' ? <LawyerDashboard /> : <Site route={route} />}
+    </Suspense>
+  )
 }
 
-function AppRoutes() {
-  const path = window.location.pathname
-  if (path === '/admin') return <Admin />
-  if (path === '/privacy-policy') return <PrivacyPolicy />
-  if (path === '/terms-of-service') return <TermsOfService />
-  if (path === '/disclaimer') return <Disclaimer />
-
-  const [showNews, setShowNews] = useState(false)
-  const [showCerts, setShowCerts] = useState(false)
-  const onArticlesPath = () => /^\/articles(\/|$)/.test(window.location.pathname)
-  const [showBlogArticles, setShowBlogArticles] = useState(onArticlesPath)
-  const [articleSlug, setArticleSlug] = useState<string | null>(() => pathSlug('articles'))
-  const onCaseLawPath = () => /^\/case-law(\/|$)/.test(window.location.pathname)
-  const [showCaseLaw, setShowCaseLaw] = useState(onCaseLawPath)
-  const onLibraryPath = () => /^\/e-library(\/|$)/.test(window.location.pathname)
-  const [showLibrary, setShowLibrary] = useState(onLibraryPath)
-  // Coming back from Google sign-in, or sent here by /admin (?login=…): open the login page.
-  const [showLawyerLogin, setShowLawyerLogin] = useState(() => { if (new URLSearchParams(window.location.search).has('login')) return true; try { return !!sessionStorage.getItem(LAWYER_OAUTH_KEY) } catch { return false } })
-  const [showLawyerRegister, setShowLawyerRegister] = useState(false)
-  const [showLawyerList, setShowLawyerList] = useState(false)
-  const [lawyerUser, setLawyerUser] = useState<any>(null)
+function Site({ route }: { route: Route }) {
+  const { page, slug } = route
+  const isHome = page === 'home'
+  const subPage = page in SUB_PAGES ? page as SubPageKey : null
+  const signIn = useSignIn()
   const [activeSection, setActiveSection] = useState('home')
-  const [subPage, setSubPage] = useState<SubPageKey | null>(null)
   const [lightbox, setLightbox] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: '', message: '' })
   const [submitted, setSubmitted] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [formError, setFormError] = useState('')
+  // Closes the Explore menu after a choice, even while the pointer is still over it.
+  const [exploreClosed, setExploreClosed] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [posts, setPosts] = useState<Post[]>([])
   const [postsLoading, setPostsLoading] = useState(true)
-  const [openPost, setOpenPost] = useState<string | null>(() => pathSlug('blog'))
-  const [openCerts, setOpenCerts] = useState(false)
-  const [openNews, setOpenNews] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
   const [showInstallBtn, setShowInstallBtn] = useState(false)
   const [showInstallModal, setShowInstallModal] = useState(false)
@@ -245,40 +254,14 @@ function AppRoutes() {
     }
   }
 
-  const openBlogPost = (slug: string) => {
-    window.history.pushState({}, '', `/blog/${slug}`)
-    setOpenPost(slug)
-    window.scrollTo(0, 0)
-  }
-  // Each practice area has its own address: /services/<key>
-  const [activeServicePage, setActiveServicePage] = useState<string | null>(() => pathSlug('services'))
-  const openServicePage = (key: string) => {
-    window.history.pushState({}, '', `/services/${key}`)
-    setActiveServicePage(key)
-  }
-  const closeServicePage = () => {
-    window.history.pushState({}, '', '/')
-    setActiveServicePage(null)
-  }
-  const closeBlogPost = () => {
-    window.history.pushState({}, '', '/')
-    setOpenPost(null)
-    setSubPage('blog')
-  }
+  // Every page has its own title and description, for the browser tab and search engines.
+  const seo = subPage ? { title: SUB_PAGES[subPage].title, description: SUB_PAGES[subPage].intro } : PAGE_SEO[page]
+  useSeo(seo ? { ...seo, url: window.location.pathname, type: 'website' } : null)
 
-  // Browser back/forward between the homepage and a blog post / legal article
+  // Opened with a link to a homepage section, such as /#contact.
   useEffect(() => {
-    const onPop = () => {
-      const blog = pathSlug('blog'), article = pathSlug('articles')
-      setOpenPost(blog)
-      setActiveServicePage(pathSlug('services'))
-      setShowCaseLaw(onCaseLawPath())
-      setShowLibrary(onLibraryPath())
-      if (article) { setArticleSlug(article); setShowBlogArticles(true) }
-      else { setArticleSlug(null); setShowBlogArticles(onArticlesPath()) }
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    const id = window.location.hash.slice(1)
+    if (window.location.pathname === '/' && SECTION_LINKS.some(l => l.id === id)) scrollToSection(id)
   }, [])
 
   const [blogFilter, setBlogFilter] = useState('All')
@@ -286,13 +269,18 @@ function AppRoutes() {
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [reviewFormOpen, setReviewFormOpen] = useState(false)
   const [activeReview, setActiveReview] = useState(0)
-  const [reviewTab, setReviewTab] = useState<'google' | 'clients'>('google')
-  const [openFaq, setOpenFaq] = useState<number | null>(null)
+  // A new page always starts with the menus closed.
+  const [menuPath, setMenuPath] = useState(route)
+  if (menuPath.page !== page || menuPath.slug !== slug) {
+    setMenuPath(route)
+    setMenuOpen(false); setReviewFormOpen(false); setLightbox(null)
+  }
+
+  const [openFaqs, setOpenFaqs] = useState<number[]>([])
   // FAQ answers and Official Legal Portals are managed in /admin.
   const [faqs, setFaqs] = useState<{ id: number; question: string; answer: string }[] | null>(null)
   const [portals, setPortals] = useState<{ id: number; name: string; full_name: string | null; url: string; description: string | null; color: string }[] | null>(null)
   const [extrasError, setExtrasError] = useState(false)
-  const [openService, setOpenService] = useState<number | null>(null)
 
   // Content managed in /admin; each list is read again as soon as the admin changes it.
   const liveBlog = useLiveVersion('blog')
@@ -339,52 +327,32 @@ function AppRoutes() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // close whichever separate page is open
-  const closeAllPages = () => {
-    setShowNews(false); setOpenNews(false); setShowCerts(false); setOpenCerts(false)
-    setShowBlogArticles(false); setArticleSlug(null); setShowCaseLaw(false); setShowLibrary(false); setShowLawyerList(false); setShowLawyerLogin(false); setShowLawyerRegister(false)
-    setActiveServicePage(null); setOpenPost(null); setSubPage(null)
-    if (onCaseLawPath() || onLibraryPath() || onArticlesPath() || pathSlug('services')) window.history.replaceState({}, '', '/')
-  }
-  const openPage = (key: PageKey) => {
-    setMenuOpen(false)
-    closeAllPages()
+  const closeMenus = () => {
+    setMenuOpen(false); setExploreClosed(true)
     // release focus so the hover menu (kept open by :focus-within) closes
     ;(document.activeElement as HTMLElement | null)?.blur()
-    if (key in SUB_PAGES) { setSubPage(key as SubPageKey); window.scrollTo({ top: 0 }); return }
-    if (key === 'news') setOpenNews(true)
-    if (key === 'certificates') setOpenCerts(true)
-    if (key === 'articles') { setShowBlogArticles(true); window.history.pushState({}, '', '/articles') }
-    if (key === 'case-law') { setShowCaseLaw(true); window.history.pushState({}, '', '/case-law') }
-    if (key === 'e-library') { setShowLibrary(true); window.history.pushState({}, '', '/e-library') }
-    if (key === 'directory') setShowLawyerList(true)
-    if (key === 'lawyer-login') setShowLawyerLogin(true)
-    if (key === 'lawyer-register') setShowLawyerRegister(true)
-    window.scrollTo({ top: 0 })
-  }
-
-  const scrollTo = (id: string) => {
-    setMenuOpen(false)
-    closeAllPages()
-    // wait for the homepage to render (when leaving a separate page) before scrolling
-    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 60)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (sending) return
+    setSending(true); setFormError('')
     try {
       const res = await fetch(apiUrl('/api/contact'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       })
-      if (!res.ok) throw new Error('Failed')
+      if (!res.ok) {
+        const d = await res.json().catch(() => null)
+        setFormError(res.status === 400 || res.status === 429 ? d?.error || CONTACT_ERROR : CONTACT_ERROR)
+        return
+      }
       setSubmitted(true)
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' })
-      setTimeout(() => setSubmitted(false), 5000)
-    } catch (err) {
-      alert('Message send karne mein masla hua. Please call karein: 0304-4840937')
-    }
+    } catch {
+      setFormError(CONTACT_ERROR)
+    } finally { setSending(false) }
   }
 
   const categories = ['All', ...Array.from(new Set(posts.map(p => p.category)))]
@@ -397,24 +365,23 @@ function AppRoutes() {
           <div className="ra-nav__inner">
             {/* LEFT — Est. badge */}
             <div className="ra-nav__left">
-              <div className="ra-nav__logo" onClick={() => scrollTo('home')}>
+              <a href="/" className="ra-nav__logo" aria-label="RAI & Associates, home page" onClick={closeMenus}>
                 <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-nav__logo-img" />
                 <div className="ra-nav__logo-text">
                   <span className="ra-nav__logo-name">RAI & ASSOCIATES</span>
                   <span className="ra-nav__logo-sub">Law Firm — Est. 1993</span>
                 </div>
-              </div>
+              </a>
             </div>
             {/* CENTER — section links + pages dropdown */}
             <div className="ra-nav__center">
               <div className="ra-nav__links">
                 {SECTION_LINKS.map(link => (
-                  <button key={link.id}
-                    className={`ra-nav__link ${!subPage && activeSection === link.id ? 'ra-nav__link--active' : ''}`}
-                    onClick={() => scrollTo(link.id)}>{link.label}</button>
+                  <a key={link.id} href={sectionHref(link.id)} onClick={closeMenus}
+                    className={`ra-nav__link ${isHome && activeSection === link.id ? 'ra-nav__link--active' : ''}`}>{link.label}</a>
                 ))}
-                <div className="ra-nav__dropdown">
-                  <button className="ra-nav__link ra-nav__dropdown-toggle" aria-haspopup="true">
+                <div className={`ra-nav__dropdown ${exploreClosed ? 'ra-nav__dropdown--closed' : ''}`} onMouseEnter={() => setExploreClosed(false)} onMouseLeave={() => setExploreClosed(false)} onFocus={() => setExploreClosed(false)}>
+                  <button className={`ra-nav__link ra-nav__dropdown-toggle ${EXPLORE_PAGES.has(page) ? 'ra-nav__link--active' : ''}`} aria-haspopup="true" onClick={() => setExploreClosed(false)}>
                     Explore <ChevronDown size={14} aria-hidden="true" />
                   </button>
                   <div className="ra-nav__dropdown-menu" role="menu">
@@ -422,10 +389,10 @@ function AppRoutes() {
                       <div key={group.title} className="ra-nav__dropdown-group">
                         <div className="ra-nav__dropdown-title">{group.title}</div>
                         {group.items.map(item => (
-                          <button key={item.key} role="menuitem" className="ra-nav__dropdown-item" onClick={() => openPage(item.key)}>
+                          <a key={item.key} href={PAGE_PATHS[item.key]} role="menuitem" aria-current={page === item.key ? 'page' : undefined} className="ra-nav__dropdown-item" onClick={closeMenus}>
                             <span className="ra-nav__dropdown-label">{item.label}</span>
                             <span className="ra-nav__dropdown-desc">{item.desc}</span>
-                          </button>
+                          </a>
                         ))}
                       </div>
                     ))}
@@ -435,10 +402,14 @@ function AppRoutes() {
             </div>
             {/* RIGHT — mobile menu toggle */}
             <div className="ra-nav__right">
-              <Button variant="outline-light" className="ra-nav__action" onClick={() => openPage('lawyer-login')}>Login</Button>
-              <Button variant="primary" className="ra-nav__action" onClick={() => openPage('lawyer-register')}>Register</Button>
+              {signIn === 'none'
+                ? <Button variant="outline-light" className="ra-nav__action" href="/login">Login</Button>
+                : <Button variant="outline-light" className="ra-nav__action" onClick={() => void signOut()}>Sign out</Button>}
+              {signIn === 'lawyer'
+                ? <Button variant="primary" className="ra-nav__action" href="/dashboard">Dashboard</Button>
+                : <Button variant="primary" className="ra-nav__action" href="/register">Register</Button>}
               <a href="/admin" className="ra-nav__admin" aria-label="Admin login" title="Admin login"><UserCog size={20} aria-hidden="true" /></a>
-              <button className={`ra-nav__burger ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
+              <button className={`ra-nav__burger ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>
                 <span /><span /><span />
               </button>
             </div>
@@ -447,24 +418,28 @@ function AppRoutes() {
             <>
               <div className="ra-nav__backdrop" onClick={() => setMenuOpen(false)} />
               <div className="ra-nav__mobile">
-                <div className="ra-nav__mobile-logo">
-                  <img src="/uploads/logo-256.webp" alt="RAI" className="ra-nav__mobile-logo-img" />
+                <a href="/" className="ra-nav__mobile-logo" onClick={closeMenus}>
+                  <img src="/uploads/logo-256.webp" alt="" className="ra-nav__mobile-logo-img" />
                   <span>RAI & Associates</span>
-                </div>
+                </a>
                 {SECTION_LINKS.map(link => (
-                  <button key={link.id} className="ra-nav__mobile-link" onClick={() => scrollTo(link.id)}>{link.label}</button>
+                  <a key={link.id} href={sectionHref(link.id)} className="ra-nav__mobile-link" onClick={closeMenus}>{link.label}</a>
                 ))}
                 {PAGE_GROUPS.map(group => (
                   <div key={group.title} className="ra-nav__mobile-group">
                     <div className="ra-nav__mobile-group-title">{group.title}</div>
                     {group.items.map(item => (
-                      <button key={item.key} className="ra-nav__mobile-link" onClick={() => openPage(item.key)}>{item.label}</button>
+                      <a key={item.key} href={PAGE_PATHS[item.key]} className="ra-nav__mobile-link" onClick={closeMenus}>{item.label}</a>
                     ))}
                   </div>
                 ))}
                 <div className="ra-nav__mobile-actions">
-                  <Button variant="outline-light" fullWidth onClick={() => openPage('lawyer-login')}>Login</Button>
-                  <Button variant="primary" fullWidth onClick={() => openPage('lawyer-register')}>Register</Button>
+                  {signIn === 'none'
+                    ? <Button variant="outline-light" fullWidth href="/login" onClick={closeMenus}>Login</Button>
+                    : <Button variant="outline-light" fullWidth icon={<LogOut />} onClick={() => { closeMenus(); void signOut() }}>Sign out</Button>}
+                  {signIn === 'lawyer'
+                    ? <Button variant="primary" fullWidth icon={<LayoutDashboard />} href="/dashboard">Dashboard</Button>
+                    : <Button variant="primary" fullWidth href="/register" onClick={closeMenus}>Register</Button>}
                   <Button variant="outline-light" fullWidth icon={<UserCog />} href="/admin">Admin Login</Button>
                   <Button variant="whatsapp" fullWidth icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
                 </div>
@@ -475,102 +450,34 @@ function AppRoutes() {
     </>
   )
 
-  // Every separate page shares the site navbar and the same Back button position
-  if (showNews || openNews) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <NewsEvents onBack={() => { setShowNews(false); setOpenNews(false) }} />
-      </main>
-    </div>
-  )
-
-  if (showCerts) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <CertificatesPage onBack={() => setShowCerts(false)} />
-      </main>
-    </div>
-  )
-
-  if (openCerts) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <Certificates onBack={() => setOpenCerts(false)} />
-      </main>
-    </div>
-  )
-
-  if (showCaseLaw) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <CaseLaws initialSlug={pathSlug('case-law')} onBack={() => { setShowCaseLaw(false); window.history.pushState({}, '', '/') }} />
-      </main>
-    </div>
-  )
-
-  if (showLibrary) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <Library initialSlug={pathSlug('e-library')} onBack={() => { setShowLibrary(false); window.history.pushState({}, '', '/') }} />
-      </main>
-    </div>
-  )
-
-  if (showBlogArticles) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <BlogArticles key={articleSlug || 'list'} initialSlug={articleSlug} onBack={() => { setShowBlogArticles(false); setArticleSlug(null); window.history.pushState({}, '', '/') }} />
-      </main>
-    </div>
-  )
-
-  if (showLawyerList) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <LawyerList onBack={() => setShowLawyerList(false)} onRegister={() => { setShowLawyerList(false); setShowLawyerRegister(true) }} />
-      </main>
-    </div>
-  )
-
-  if (showLawyerLogin || showLawyerRegister) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <LawyerAuth
-          mode={showLawyerLogin ? 'login' : 'register'}
-          onBack={() => { setShowLawyerLogin(false); setShowLawyerRegister(false) }}
-          onSuccess={(data) => { setLawyerUser(data); setShowLawyerLogin(false); setShowLawyerRegister(false) }}
-        />
-      </main>
-    </div>
-  )
-
-  if (lawyerUser) return (
-    <LawyerDashboard onLogout={() => setLawyerUser(null)} />
-  )
-
-  if (openPost) return (
-    <div className="ra-page-shell">
-      {siteNav}
-      <main>
-        <BlogPost key={openPost} slug={openPost} onBack={closeBlogPost} />
-      </main>
-    </div>
-  )
+  // Pages kept in their own files. They all share the navbar, footer and floating buttons below.
+  const separatePage = (() => {
+    switch (page) {
+      case 'service': return <ServiceDetail key={slug} serviceKey={slug!} />
+      case 'post': return <BlogPost key={slug} slug={slug!} />
+      case 'articles': return <BlogArticles slug={slug} />
+      case 'case-law': return <CaseLaws slug={slug} />
+      case 'e-library': return <Library slug={slug} />
+      case 'news': return <NewsEvents />
+      case 'certificates': return <Certificates />
+      case 'directory': return <LawyerList id={slug} />
+      case 'lawyer-login': return <LawyerAuth key="login" mode="login" />
+      case 'lawyer-register': return <LawyerAuth key="register" mode="register" />
+      case 'privacy': return <PrivacyPolicy />
+      case 'terms': return <TermsOfService />
+      case 'disclaimer': return <Disclaimer />
+      case 'not-found': return <NotFound />
+      default: return null
+    }
+  })()
 
   return (
     <div className="ra-root">
       {siteNav}
       <main id="main-content">
+      {separatePage && <Suspense fallback={<PageFallback />}>{separatePage}</Suspense>}
 
-      {!subPage && (<>
+      {isHome && (<>
       {/* HERO */}
       <section id="home" className="ra-hero">
         <div className="ra-hero__overlay" />
@@ -596,8 +503,8 @@ function AppRoutes() {
           <p className="ra-hero__tagline">Committed to Justice</p>
           <p className="ra-hero__desc">Three decades of legal practice in Tax, Corporate, Civil and Constitutional law, before every court in Pakistan.</p>
           <div className="ra-hero__actions">
-            <Button variant="primary" onClick={() => scrollTo('contact')}>Book Consultation</Button>
-            <Button variant="outline-light" onClick={() => scrollTo('services')}>Our Services</Button>
+            <Button variant="primary" href="/#contact">Book Consultation</Button>
+            <Button variant="outline-light" href="/#services">Our Services</Button>
             <Button variant="outline-light" icon={<Download />} onClick={handleInstallClick}>Install App</Button>
           </div>
         </div>
@@ -668,7 +575,7 @@ function AppRoutes() {
             ))}
           </div>
           <div className="ra-section__cta">
-            <Button variant="primary" iconRight={<ArrowRight />} onClick={() => openPage('all-services')}>View All Legal Services</Button>
+            <Button variant="primary" iconRight={<ArrowRight />} href="/services">View All Legal Services</Button>
           </div>
         </div>
       </section>
@@ -725,7 +632,7 @@ function AppRoutes() {
       {/* SEPARATE PAGES (opened from Explore) */}
       {subPage && (
         <header className="ra-subpage__hero">
-          <BackButton onClick={() => scrollTo('home')} underNav />
+          <BackButton />
           <div className="ra-container">
             <div className="ra-section__label">{SUB_PAGES[subPage].label}</div>
             <h1 className="ra-subpage__title">{SUB_PAGES[subPage].title}</h1>
@@ -746,23 +653,17 @@ function AppRoutes() {
               <p className="ra-section__subtitle">Comprehensive legal solutions tailored to protect your rights and interests</p>
             </div>
             <div className="ra-services__grid">
-              {SERVICES.map((s, i) => {
-                const serviceKeys = ['tax-law','civil-litigation','corporate-law','property-law','family-law','criminal-defense','contract-drafting','constitutional-law','intellectual-property','cybercrime-fia','environmental-law','revenue-law']
-                return (
-                <div key={i} className="ra-service-card" onClick={() => setOpenService(openService === i ? null : i)}>
+              {SERVICES.map(s => (
+                <div key={s.key} className="ra-service-card">
                   <div className="ra-service-card__icon"><s.icon size={30} strokeWidth={1.6} /></div>
-                  <h3 className="ra-service-card__title">{s.title}</h3>
+                  <h3 className="ra-service-card__title"><a href={`/services/${s.key}`}>{s.title}</a></h3>
                   <p className="ra-service-card__summary">{s.summary}</p>
-                  {openService === i && (
-                    <p className="ra-service-card__desc ra-service-card__desc--expanded">{s.desc}</p>
-                  )}
                   <div className="ra-service-card__footer">
-                    <Button variant="secondary" onClick={e => { e.stopPropagation(); openServicePage(serviceKeys[i]) }}>View Details</Button>
-                    <Button variant="outline" iconRight={<ArrowRight />} onClick={e => { e.stopPropagation(); scrollTo('contact') }}>Enquire</Button>
+                    <Button variant="secondary" href={`/services/${s.key}`}>View Details</Button>
+                    <Button variant="outline" iconRight={<ArrowRight />} href="/#contact">Enquire</Button>
                   </div>
                 </div>
-                )
-              })}
+              ))}
             </div>
           </div>
         </section>
@@ -830,7 +731,7 @@ function AppRoutes() {
             ) : (
               <div className="ra-blog__grid">
                 {filteredPosts.map(post => (
-                  <div key={post.id} className="ra-blog-card" onClick={() => openBlogPost(post.slug)}>
+                  <a key={post.id} href={`/blog/${post.slug}`} className="ra-blog-card">
                     {(post.cover_image || post.image_url) && (
                       <div className="ra-blog-card__img-wrap">
                         <img src={(post.cover_image || post.image_url)!} alt={post.title} className="ra-blog-card__img" loading="lazy" />
@@ -847,10 +748,10 @@ function AppRoutes() {
                       </div>
                       <div className="ra-blog-card__bottom">
                         <span className="ra-blog-card__views ra-icon-text"><Eye size={14} /> {(post.views || 0).toLocaleString()} views</span>
-                        <Button variant="secondary" iconRight={<ArrowRight />}>Read Article</Button>
+                        <Button asLabel variant="secondary" iconRight={<ArrowRight />}>Read Article</Button>
                       </div>
                     </div>
-                  </div>
+                  </a>
                 ))}
               </div>
             )}
@@ -998,13 +899,13 @@ function AppRoutes() {
             <div className="ra-faq__grid">
               {faqs.map(f => ({ q: f.question, a: f.answer, id: f.id })).map((item) => (
                 <div key={item.id} className="ra-faq__item">
-                  <button className="ra-faq__q" onClick={e => { const el = e.currentTarget.nextElementSibling as HTMLElement; el.style.display = el.style.display === 'none' ? 'block' : 'none'; e.currentTarget.classList.toggle('open') }}>
+                  <button className={`ra-faq__q ${openFaqs.includes(item.id) ? 'open' : ''}`} aria-expanded={openFaqs.includes(item.id)} onClick={() => setOpenFaqs(open => (open.includes(item.id) ? open.filter(id => id !== item.id) : [...open, item.id]))}>
                     <span>{item.q}</span>
                     <span className="ra-faq__arrow"><ChevronDown size={18} /></span>
                   </button>
-                  <div className="ra-faq__a" style={{display:'none'}}>
+                  {openFaqs.includes(item.id) && <div className="ra-faq__a">
                     <p style={{ whiteSpace: 'pre-line' }}>{item.a}</p>
-                  </div>
+                  </div>}
                 </div>
               ))}
             </div>
@@ -1047,7 +948,7 @@ function AppRoutes() {
       )}
 
       {/* CONTACT */}
-      {!subPage && (
+      {isHome && (
       <section id="contact" className="ra-section ra-contact">
         <div className="ra-container">
           <div className="ra-section__header">
@@ -1072,7 +973,7 @@ function AppRoutes() {
             <div className="ra-contact__form-wrap">
               <h3 className="ra-contact__form-title">Send Us a Message</h3>
               {submitted ? (
-                <div className="ra-contact__success"><div className="ra-contact__success-icon"><Check size={28} /></div><p>Thank you! We will contact you shortly.</p></div>
+                <div className="ra-contact__success"><div className="ra-contact__success-icon"><Check size={28} /></div><p role="status">Thank you! We will contact you shortly.</p><Button variant="outline" onClick={() => setSubmitted(false)}>Send another message</Button></div>
               ) : (
                 <form className="ra-contact__form" onSubmit={handleSubmit}>
                   <div className="ra-form__row">
@@ -1083,13 +984,13 @@ function AppRoutes() {
                   <div className="ra-form__group"><label>Subject *</label>
                     <select required aria-label="Subject" value={formData.subject} onChange={e => setFormData({ ...formData, subject: e.target.value })}>
                       <option value="">Select a service</option>
-                      <option>Tax Law</option><option>Civil Litigation</option><option>Corporate Law</option>
-                      <option>Property & Real Estate</option><option>Family Law</option><option>Criminal Defense</option>
-                      <option>Contract Drafting</option><option>Constitutional Law</option><option>Other</option>
+                      {SERVICES.map(v => <option key={v.key}>{v.title}</option>)}
+                      <option>Other</option>
                     </select>
                   </div>
                   <div className="ra-form__group"><label>Message *</label><textarea required rows={4} placeholder="Briefly describe your legal matter..." value={formData.message} onChange={e => setFormData({ ...formData, message: e.target.value })} /></div>
-                  <Button type="submit" variant="primary" fullWidth>Send Message</Button>
+                  {formError && <p className="ra-form__error" role="alert">{formError}</p>}
+                  <Button type="submit" variant="primary" fullWidth disabled={sending}>{sending ? 'Sending...' : 'Send Message'}</Button>
                 </form>
               )}
             </div>
@@ -1129,17 +1030,17 @@ function AppRoutes() {
         <div className="ra-container">
           <div className="ra-footer__grid">
             <div className="ra-footer__brand">
-              <img src="/uploads/logo-256.webp" alt="RAI & Associates" className="ra-footer__logo" />
+              <a href="/"><img src="/uploads/logo-256.webp" alt="RAI & Associates, home page" className="ra-footer__logo" /></a>
               <p className="ra-footer__brand-text">Committed to Justice since 1993. Trusted legal advocates serving Lahore and all of Pakistan.</p>
 
             </div>
             <div className="ra-footer__col">
               <h4>Services</h4>
-              <ul>{SERVICES.slice(0, 4).map((s, i) => <li key={i}><button onClick={() => openPage('all-services')}>{s.title}</button></li>)}</ul>
+              <ul>{SERVICES.slice(0, 6).map(s => <li key={s.key}><a href={`/services/${s.key}`}>{s.title}</a></li>)}</ul>
             </div>
             <div className="ra-footer__col">
               <h4>More Services</h4>
-              <ul>{SERVICES.slice(4).map((s, i) => <li key={i}><button onClick={() => openPage('all-services')}>{s.title}</button></li>)}</ul>
+              <ul>{SERVICES.slice(6).map(s => <li key={s.key}><a href={`/services/${s.key}`}>{s.title}</a></li>)}</ul>
             </div>
             <div className="ra-footer__col">
               <h4>Contact</h4>
@@ -1149,7 +1050,7 @@ function AppRoutes() {
                 <li><a href="tel:+923044840937" className="ra-icon-text"><Phone size={15} /> +92 304 484 0937</a></li>
                 <li><a href="https://wa.me/923394249807" target="_blank" rel="noopener noreferrer" className="ra-icon-text"><MessageCircle size={15} /> +92 339 424 9807</a></li>
                 <li><a href="mailto:afrazrai4457@gmail.com" className="ra-icon-text"><Mail size={15} /> afrazrai4457@gmail.com</a></li>
-                <li><a href="https://www.raiandassociates.com.pk" target="_blank" rel="noopener noreferrer" className="ra-icon-text"><Globe size={15} /> www.raiandassociates.com.pk</a></li>
+                <li><a href="/" className="ra-icon-text"><Globe size={15} /> raiandassociates.com.pk</a></li>
               </ul>
             </div>
           </div>
@@ -1189,7 +1090,7 @@ function AppRoutes() {
           </div>
           <div className="ra-footer__bottom">
             <span>© {new Date().getFullYear()} <span className="ra-brand-caps">RAI & ASSOCIATES</span> Law Firm. All Rights Reserved.</span>
-            <span><a href="https://www.raiandassociates.com.pk" target="_blank" rel="noopener noreferrer" className="ra-footer__web">www.raiandassociates.com.pk</a> · Est. 1993 — Lahore, Pakistan</span>
+            <span><a href="/" className="ra-footer__web">raiandassociates.com.pk</a> · Est. 1993 — Lahore, Pakistan</span>
           </div>
         </div>
       </footer>
@@ -1258,19 +1159,6 @@ function AppRoutes() {
       {/* AI CHATBOT FLOATING BUTTON */}
       <Suspense fallback={null}><AiChatbot /></Suspense>
 
-      {/* SERVICE DETAIL PAGE OVERLAY */}
-      {activeServicePage && (
-        <div className="svc-overlay">
-          {siteNav}
-          <Suspense fallback={<PageFallback />}>
-            <ServiceDetail
-              serviceKey={activeServicePage}
-              onBack={closeServicePage}
-              onContact={() => { closeServicePage(); setTimeout(() => scrollTo('contact'), 100) }}
-            />
-          </Suspense>
-        </div>
-      )}
     </div>
   )
 }

@@ -9,7 +9,7 @@ import { type ArticleRecord, articleHtml, articleDate, articleSeo, formatDate, u
 import ArticleComments from '../components/ArticleComments'
 import { ArticleTags, AuthorBox, ArticleSocialLinks, FeaturedVideo } from '../components/ArticleExtras'
 
-export default function BlogPost({ slug, onBack }: { slug: string; onBack: () => void }) {
+export default function BlogPost({ slug }: { slug: string }) {
   const [post, setPost] = useState<ArticleRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -40,7 +40,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
   if (loading) return <div className="blog-post-loading"><div className="blog-post-spinner" /></div>
   if (loadError || !post || !post.title) return (
     <div className="blog-post-page">
-      <BackButton onClick={onBack} underNav>Back to Blogs</BackButton>
+      <BackButton href="/blog">Back to Blogs</BackButton>
       <div className="cms-public-state">
         <h2>{loadError ? 'Something went wrong' : 'Post not found'}</h2>
         <p>{loadError || 'This post may have been moved or unpublished.'}</p>
@@ -50,7 +50,7 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
 
   return (
     <div className="blog-post-page">
-      <BackButton onClick={onBack} underNav>Back to Blogs</BackButton>
+      <BackButton href="/blog">Back to Blogs</BackButton>
 
       <article className="blog-post-wrap">
         {/* Hero Image */}

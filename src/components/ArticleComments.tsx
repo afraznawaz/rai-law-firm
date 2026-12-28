@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import supabase from '../lib/supabase'
-import { COMMENT_OAUTH_KEY, commentLoginError, commentLoginResumed } from '../lib/oauth'
+import { COMMENT_OAUTH_KEY, commentLoginError, commentLoginResumed, rememberCommentSignup } from '../lib/oauth'
 import Button from './ui/Button'
 import GoogleIcon from './GoogleIcon'
 
@@ -88,15 +88,21 @@ export default function ArticleComments({ articleId, articleType, onCount }: { a
   )
 }
 
+type EmailMode = 'login' | 'signup' | null
+
 function CommentLogin() {
-  const [withEmail, setWithEmail] = useState(false)
+  const [mode, setMode] = useState<EmailMode>(null)
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(commentLoginError)
+  const [info, setInfo] = useState('')
+
+  const choose = (m: EmailMode) => { setMode(m); setError(''); setInfo('') }
 
   const google = async () => {
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setInfo('')
     try { sessionStorage.setItem(COMMENT_OAUTH_KEY, window.location.pathname) } catch { /* private mode */ }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -108,24 +114,63 @@ function CommentLogin() {
     }
   }
 
-  const signIn = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setBusy(true); setError('')
+  const logIn = async () => {
     // On success the auth listener above swaps this box for the comment form.
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (error) { setError(error.message); setBusy(false) }
+    if (!error) return
+    setError(error.code === 'invalid_credentials' ? 'That email and password do not match an account. New here? Create an account below.'
+      : error.code === 'email_not_confirmed' ? 'Please confirm your email first, using the link we sent you.'
+      : error.message)
+  }
+
+  const signUp = async () => {
+    if (!name.trim()) { setError('Please enter your name.'); return }
+    if (!/[a-z]/i.test(password) || !/\d/.test(password)) { setError('Use both letters and numbers in the password.'); return }
+    rememberCommentSignup()
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(), password,
+      options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/` },
+    })
+    if (error) { setError(error.message); return }
+    if (data.session) return // no confirmation needed: signed in already
+    setMode('login'); setPassword('')
+    setInfo(`We've sent a confirmation link to ${email.trim()}. Open it to come back to this article and comment. If you already have an account with this email, log in below.`)
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true); setError(''); setInfo('')
+    try { await (mode === 'signup' ? signUp() : logIn()) }
+    catch { setError('Could not connect. Please try again.') }
+    finally { setBusy(false) }
+  }
+
+  const forgot = async () => {
+    setError(''); setInfo('')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Enter your email above first, then click "Forgot password?".'); return }
+    setBusy(true)
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin` })
+    setBusy(false)
+    if (error) setError(error.message)
+    else setInfo(`If ${email.trim()} has an account, a password reset link is on its way.`)
   }
 
   return (
     <div className="ba-comment-login">
       <p>You must be logged in to post a comment. Your name will be shown with it.</p>
       {error && <p className="ba-comment-error" role="alert">{error}</p>}
+      {info && <p className="ba-comment-info" role="status">{info}</p>}
       <button type="button" className="la-google__btn" onClick={google} disabled={busy}><GoogleIcon /> Continue with Google</button>
-      {!withEmail ? <button type="button" className="ba-comment-login__toggle" onClick={() => setWithEmail(true)}>Log in with email instead</button> : (
-        <form className="ba-comment-login__form" onSubmit={signIn}>
+      {mode === null ? <button type="button" className="ba-comment-login__toggle" onClick={() => choose('login')}>Use email instead</button> : (
+        <form className="ba-comment-login__form" onSubmit={submit}>
+          {mode === 'signup' && <label>Your name<input required autoComplete="name" maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>}
           <label>Email<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-          <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
-          <Button type="submit" variant="primary" fullWidth disabled={busy}>{busy ? 'Please wait...' : 'Log in'}</Button>
+          <label>Password<input type="password" required minLength={mode === 'signup' ? 8 : undefined} maxLength={72} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder={mode === 'signup' ? 'Min 8, letters + numbers' : undefined} value={password} onChange={e => setPassword(e.target.value)} /></label>
+          <Button type="submit" variant="primary" fullWidth disabled={busy}>{busy ? 'Please wait...' : mode === 'signup' ? 'Create account' : 'Log in'}</Button>
+          {mode === 'login'
+            ? <p className="ba-comment-login__switch">New here? <button type="button" onClick={() => choose('signup')}>Create an account</button> · <button type="button" onClick={forgot} disabled={busy}>Forgot password?</button></p>
+            : <p className="ba-comment-login__switch">Already have an account? <button type="button" onClick={() => choose('login')}>Log in</button></p>}
         </form>
       )}
     </div>
