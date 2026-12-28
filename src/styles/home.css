@@ -109,3 +109,10 @@
   .ra-step { flex-direction: row; align-items: flex-start; gap: 18px; padding: 0; text-align: left; }
   .ra-step__num { width: 54px; height: 54px; margin: 0; flex-shrink: 0; font-size: 1.1rem; }
 }
+
+/* ===== Hero title: the firm name on one line, "Law Firm" on the next ===== */
+.ra-hero__title-gold { white-space: nowrap; }
+@media (min-width: 769px) {
+  .ra-hero__content { max-width: 680px; }
+  .ra-hero__title { font-size: clamp(2.6rem, 4.4vw, 4.2rem); }
+}
