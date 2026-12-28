@@ -376,7 +376,7 @@ function Site({ route }: { route: Route }) {
             {/* LEFT — Est. badge */}
             <div className="ra-nav__left">
               <a href="/" className="ra-nav__logo" aria-label="RAI & Associates, home page" onClick={closeMenus}>
-                <img src="/uploads/logo.svg" alt="RAI & Associates" className="ra-nav__logo-img" />
+                <img src="/uploads/logo-mark.svg" alt="RAI & Associates" className="ra-nav__logo-img" />
                 <div className="ra-nav__logo-text">
                   <span className="ra-nav__logo-name">RAI & ASSOCIATES</span>
                   <span className="ra-nav__logo-sub">Law Firm — Est. 1993</span>
@@ -429,7 +429,7 @@ function Site({ route }: { route: Route }) {
               <div className="ra-nav__backdrop" onClick={() => setMenuOpen(false)} />
               <div className="ra-nav__mobile">
                 <a href="/" className="ra-nav__mobile-logo" onClick={closeMenus}>
-                  <img src="/uploads/logo.svg" alt="" className="ra-nav__mobile-logo-img" />
+                  <img src="/uploads/logo-mark.svg" alt="" className="ra-nav__mobile-logo-img" />
                   <span>RAI & Associates</span>
                 </a>
                 {SECTION_LINKS.map(link => (

@@ -11,7 +11,7 @@
 .ra-nav__logo { gap: 12px; }
 .ra-nav__logo-text { display: flex; }
 .ra-nav__logo-img, .ra-nav__logo-img:hover {
-  width: 50px; height: 50px; padding: 0; border: 1px solid rgba(201,168,76,0.6); border-radius: 8px;
+  width: 62px; height: 62px; padding: 0; border: 1px solid rgba(201,168,76,0.6); border-radius: 8px;
   background: none; box-shadow: none; filter: none; transform: none;
 }
 .ra-nav__logo-name { font-size: 1.12rem; letter-spacing: 0.02em; text-shadow: none; white-space: nowrap; }
@@ -73,7 +73,7 @@
 }
 @media (max-width: 768px) {
   .ra-nav__inner { height: 64px; padding: 0 16px; }
-  .ra-nav__logo-img, .ra-nav__logo-img:hover { width: 42px; height: 42px; }
+  .ra-nav__logo-img, .ra-nav__logo-img:hover { width: 54px; height: 54px; }
   .ra-nav__burger { background: none !important; border: 1px solid rgba(201,168,76,0.5) !important; }
 }
 @media (max-width: 380px) { .ra-nav__logo-name { font-size: 0.92rem; } .ra-nav__logo-sub { font-size: 0.62rem; } }
