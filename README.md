@@ -128,5 +128,5 @@ in `/admin`; changing the file does not change an entry that was already added.
 
 Covers of the starter content are part of the website: `public/images/covers/<slug>.jpg` (blogs and articles) and
 `public/library/covers/<slug>.jpg` (Acts). The backend links them once, only where no cover was set in `/admin`.
-The cover of a case is the first page of its PDF, a JPG next to the PDF with the same name. For PDFs uploaded in
-`/admin` it is made in the admin's browser; opening Case Law there also makes any that are missing.
+Case covers are `public/images/covers/cases/<slug>.jpg`. A case without one, such as a new case added in `/admin`, gets a
+cover in the same design with its own name, drawn by the page (`CaseCover` in `src/pages/CaseLaws.tsx`).
