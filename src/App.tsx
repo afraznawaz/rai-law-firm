@@ -430,7 +430,7 @@ function Site({ route }: { route: Route }) {
               <div className="ra-nav__mobile">
                 <a href="/" className="ra-nav__mobile-logo" onClick={closeMenus}>
                   <img src="/uploads/logo-mark.svg" alt="" className="ra-nav__mobile-logo-img" />
-                  <span>RAI & Associates</span>
+                  <span>RAI & ASSOCIATES</span>
                 </a>
                 {SECTION_LINKS.map(link => (
                   <a key={link.id} href={sectionHref(link.id)} className="ra-nav__mobile-link" onClick={closeMenus}>{link.label}</a>
