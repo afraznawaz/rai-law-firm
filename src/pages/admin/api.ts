@@ -41,12 +41,12 @@ export const IMAGE_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/avif
 export const VIDEO_TYPES = 'video/mp4,video/webm,video/quicktime'
 export const PDF_TYPES = 'application/pdf'
 
-export async function uploadMedia(token: string, file: File, folder: string): Promise<{ url: string; type: string; name: string; size?: number }> {
+export async function uploadMedia(token: string, file: File, folder: string, coverOf?: string): Promise<{ url: string; type: string; name: string; size?: number }> {
   const max = file.type === 'application/pdf' ? MAX_PDF_MB : MAX_UPLOAD_MB
   if (file.size > max * 1024 * 1024) throw new ApiError(413, `File is larger than ${max} MB`)
   const form = new FormData()
   form.append('file', file)
-  return call(token, `/api/upload?folder=${encodeURIComponent(folder)}`, { method: 'POST', body: form })
+  return call(token, `/api/upload?folder=${encodeURIComponent(folder)}${coverOf ? `&cover_of=${encodeURIComponent(coverOf)}` : ''}`, { method: 'POST', body: form })
 }
 
 export function checkAdmin(token: string) {

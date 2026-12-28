@@ -92,19 +92,13 @@ export default function BlogPost({ slug, onBack }: { slug: string; onBack: () =>
         {(post.cover_image || post.image_url) && (
           <div className="blog-post-hero">
             <img src={post.cover_image || post.image_url || undefined} alt={post.title} className="blog-post-hero__img" />
-            <div className="blog-post-hero__overlay" />
-            <div className="blog-post-hero__content">
-              <span className="blog-post-cat">{post.category}</span>
-              <h1 className="blog-post-title">{post.title}</h1>
-            </div>
           </div>
         )}
-        {!(post.cover_image || post.image_url) && (
-          <div className="blog-post-body-wrap" style={{ paddingBottom: 0 }}>
-            <span className="blog-post-cat" style={{ display: 'inline-block', marginBottom: 10 }}>{post.category}</span>
-            <h1 className="blog-post-title" style={{ color: 'var(--green-dark)' }}>{post.title}</h1>
-          </div>
-        )}
+        {/* The title is below the picture: our covers already carry it. */}
+        <div className="blog-post-body-wrap" style={{ paddingBottom: 0 }}>
+          <span className="blog-post-cat" style={{ display: 'inline-block', marginBottom: 10 }}>{post.category}</span>
+          <h1 className="blog-post-title" style={{ color: 'var(--green-dark)' }}>{post.title}</h1>
+        </div>
 
         <div className="blog-post-body-wrap">
           {/* Meta bar */}

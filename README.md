@@ -125,3 +125,8 @@ domain changes, change it there too.
 `backend/src/content/*.md` holds the Acts, guides, case summaries, articles and blogs that the backend adds to the
 database at startup (`backend/src/lib/seedContent.js`). Each entry is added once. After that it is edited or deleted
 in `/admin`; changing the file does not change an entry that was already added.
+
+Covers of the starter content are part of the website: `public/images/covers/<slug>.jpg` (blogs and articles) and
+`public/library/covers/<slug>.jpg` (Acts). The backend links them once, only where no cover was set in `/admin`.
+The cover of a case is the first page of its PDF, a JPG next to the PDF with the same name. For PDFs uploaded in
+`/admin` it is made in the admin's browser; opening Case Law there also makes any that are missing.
