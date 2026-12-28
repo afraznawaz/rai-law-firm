@@ -9,6 +9,7 @@ import HomeNotice from './components/HomeNotice'
 import './styles/dashboard.css'
 import './styles/ui-polish.css'
 import TeamSection from './components/TeamSection'
+import WhatsAppFloat from './components/WhatsAppFloat'
 import SideSocial from './components/SideSocial'
 import { FacebookIcon, WhatsAppIcon } from './components/SocialIcons'
 import CertificatesSection from './components/CertificatesSection'
@@ -1117,6 +1118,9 @@ function Site({ route }: { route: Route }) {
           </div>
         </div>
       )}
+
+      {/* WHATSAPP FLOATING BUTTON */}
+      <WhatsAppFloat />
 
       {/* AI CHATBOT FLOATING BUTTON */}
       <Suspense fallback={null}><AiChatbot /></Suspense>

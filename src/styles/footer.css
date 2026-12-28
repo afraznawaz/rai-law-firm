@@ -37,9 +37,9 @@
 }
 .ra-side-social__toggle .lucide { transition: transform 0.25s ease; }
 .ra-side-social--open .ra-side-social__toggle .lucide { transform: rotate(180deg); }
-/* phones: down in the corner, so the arrow doesn't sit on the page's text and buttons */
+/* phones: low down, just above the WhatsApp button, so the arrow doesn't sit on the page's text and buttons */
 @media (max-width: 768px) {
-  .ra-side-social { top: auto; bottom: 24px; align-items: flex-end; transform: translateX(-44px); }
+  .ra-side-social { top: auto; bottom: 84px; align-items: flex-end; transform: translateX(-44px); }
   .ra-side-social--open { transform: none; }
   .ra-side-social__links { border-radius: 0 8px 0 0; }
 }
