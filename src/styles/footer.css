@@ -14,9 +14,9 @@
   .ra-footer__social-label { width: 100%; margin: 0; text-align: center; }
 }
 
-/* ===== Social links on the left edge: only the arrow shows until it is hovered or tapped ===== */
+/* ===== WhatsApp and social links on the left edge: only the arrow shows until it is hovered or tapped ===== */
 .ra-side-social {
-  flex-direction: row; gap: 0; padding: 0;
+  display: flex; flex-direction: row; gap: 0; padding: 0;
   transform: translate(-44px, -50%); transition: transform 0.25s ease;
 }
 .ra-side-social--open { transform: translate(0, -50%); }
@@ -26,6 +26,8 @@
 }
 .ra-side-social--open .ra-side-social__links { visibility: visible; box-shadow: 0 10px 28px -8px rgba(0,0,0,0.5); }
 .ra-side-social__link, .ra-side-social__link:hover { transition: filter 0.2s ease; width: 44px; height: 42px; border-radius: 0; transform: none; }
+.ra-side-social__wa { background: #0e8345; }
+.ra-side-social__link svg { width: 18px; height: 18px; }
 .ra-side-social__link:hover { filter: brightness(1.18); }
 .ra-side-social__link:focus-visible, .ra-side-social__toggle:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 .ra-side-social__toggle {
@@ -35,7 +37,29 @@
 }
 .ra-side-social__toggle .lucide { transition: transform 0.25s ease; }
 .ra-side-social--open .ra-side-social__toggle .lucide { transform: rotate(180deg); }
+/* phones: down in the corner, so the arrow doesn't sit on the page's text and buttons */
+@media (max-width: 768px) {
+  .ra-side-social { top: auto; bottom: 24px; align-items: flex-end; transform: translateX(-44px); }
+  .ra-side-social--open { transform: none; }
+  .ra-side-social__links { border-radius: 0 8px 0 0; }
+}
 @media (prefers-reduced-motion: reduce) { .ra-side-social, .ra-side-social * { transition: none; } }
+
+/* ===== Chat assistant button: the logo alone; "Ask RAI AI" slides out on hover ===== */
+.ra-float-ai { height: 56px; min-width: 56px; padding: 0; gap: 0; justify-content: center; border-radius: 999px; }
+.ra-float-ai__logo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.ra-float-ai__label {
+  display: inline; max-width: 0; overflow: hidden; opacity: 0;
+  transition: max-width 0.25s ease, margin 0.25s ease, opacity 0.2s ease;
+}
+.ra-float-ai:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--green-dark); }
+.ra-float-ai:focus-visible .ra-float-ai__label { max-width: 130px; margin: 0 20px 0 10px; opacity: 1; }
+/* only with a real pointer: on phones a tap would leave the label stuck open */
+@media (hover: hover) {
+  .ra-float-ai:hover { animation: none; transform: none; }
+  .ra-float-ai:hover .ra-float-ai__label { max-width: 130px; margin: 0 20px 0 10px; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .ra-float-ai, .ra-float-ai * { animation: none; transition: none; } }
 
 /* Copyright in the middle too, clear of the floating buttons in the corners */
 .ra-footer__bottom { flex-direction: column; justify-content: center; gap: 6px; text-align: center; }

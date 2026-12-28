@@ -1,4 +1,3 @@
-import WhatsAppFloat from '../components/WhatsAppFloat'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import Button from '../components/ui/Button'
@@ -171,7 +170,6 @@ export default function NewsEvents() {
         </div>
       )}
 
-      <WhatsAppFloat />
     </div>
   )
 }

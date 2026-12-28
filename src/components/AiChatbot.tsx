@@ -126,12 +126,7 @@ export default function AiChatbot() {
             <path d="M18 6L6 18M6 6l12 12"/>
           </svg>
         ) : (
-          <svg viewBox="0 0 24 24" fill="currentColor" className="ra-float-ai__icon">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-            <path d="M9 8h2v8H9zm4 0h2v8h-2z" fill="none"/>
-            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="0"/>
-            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
-          </svg>
+          <img src="/uploads/logo-256.webp" alt="" className="ra-float-ai__logo" />
         )}
         {!open && <span className="ra-float-ai__label">Ask RAI AI</span>}
         {!open && <span className="ra-float-ai__pulse" />}
