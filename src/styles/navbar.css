@@ -2,9 +2,14 @@
    One shape (8px corners) and one height (42px) for everything that can be pressed. */
 .ra-nav { background: #0a3118; backdrop-filter: none; border-bottom: 1px solid rgba(201,168,76,0.4); }
 .ra-nav--scrolled { background: #0a3118; box-shadow: 0 6px 24px -6px rgba(0,0,0,0.45); }
-.ra-nav__inner { max-width: 1640px; height: 76px; padding: 0 clamp(24px, 3vw, 56px); gap: clamp(20px, 2.4vw, 44px); }
+/* equal side columns keep the links in the exact middle of the page */
+.ra-nav__inner {
+  display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center;
+  max-width: 1640px; height: 76px; padding: 0 clamp(24px, 3vw, 56px); gap: clamp(12px, 1.6vw, 32px);
+}
 
 .ra-nav__logo { gap: 12px; }
+.ra-nav__logo-text { display: flex; }
 .ra-nav__logo-img, .ra-nav__logo-img:hover {
   width: 50px; height: 50px; padding: 0; border: 1px solid rgba(201,168,76,0.6); border-radius: 8px;
   background: none; box-shadow: none; filter: none; transform: none;
@@ -32,34 +37,38 @@
 .ra-nav__dropdown-menu::before { top: -20px; height: 20px; }
 
 /* Account buttons, set apart from the links by a thin line */
-.ra-nav__right { gap: 14px; padding-left: clamp(20px, 2.2vw, 36px); border-left: 1px solid rgba(255,255,255,0.18); }
+.ra-nav__right { justify-self: end; margin-left: 0; gap: 14px; padding-left: clamp(20px, 2.2vw, 36px); border-left: 1px solid rgba(255,255,255,0.18); }
 .ra-nav__right .ra-nav__action { height: 42px; min-height: 42px; min-width: 0; padding: 0 18px; border-radius: 8px; font-size: 0.86rem; box-shadow: none; }
 .ra-nav__admin, .ra-nav__burger { width: 42px; height: 42px; min-width: 42px; min-height: 42px; padding: 0; border-radius: 8px; border: 1px solid rgba(201,168,76,0.5); background: none; }
 .ra-nav__admin:hover, .ra-nav__admin:focus-visible { transform: none; }
 
-/* Less room: drop what is repeated (the logo already leads home) before squeezing the spacing */
-@media (min-width: 861px) and (max-width: 1360px) { .ra-nav__link--home { display: none; } }
-@media (min-width: 861px) and (max-width: 1200px) { .ra-nav__logo-text { display: none; } }
-/* the longer "Register as a Lawyer" button needs the firm name's room sooner */
-@media (min-width: 861px) and (max-width: 1300px) { .ra-nav--long-action .ra-nav__logo-text { display: none; } }
-@media (max-width: 1040px) {
-  .ra-nav__inner { height: 68px; padding: 0 20px; gap: 16px; }
-  .ra-nav__logo-img, .ra-nav__logo-img:hover { width: 46px; height: 46px; }
-  .ra-nav__link, .ra-nav__dropdown-toggle { padding: 0 8px; font-size: 0.84rem; }
-  .ra-nav__link::after { left: 8px; right: 8px; }
-  .ra-nav__right { gap: 10px; padding-left: 16px; }
-  .ra-nav__right .ra-nav__action { padding: 0 12px; height: 42px; font-size: 0.82rem; }
-  .ra-nav__dropdown-menu { top: 68px; margin-top: 0; }
+/* Less room: the firm name always stays, so the "Home" link goes first (the logo already leads
+   home), then the spacing tightens, and below 1151px the links move into the menu button. */
+@media (max-width: 1360px) { .ra-nav__link--home { display: none; } }
+@media (max-width: 1520px) {
+  .ra-nav--long-action .ra-nav__links { gap: 4px; }
+  .ra-nav--long-action .ra-nav__right { gap: 10px; padding-left: 20px; }
 }
-@media (min-width: 861px) and (max-width: 940px) {
-  .ra-nav--long-action .ra-nav__inner { padding: 0 14px; gap: 10px; }
+@media (max-width: 1400px) { .ra-nav--long-action .ra-nav__link--home { display: none; } }
+@media (min-width: 769px) and (max-width: 1330px) { .ra-nav--long-action .ra-nav__inner { padding: 0 24px; } }
+@media (max-width: 1330px) {
+  .ra-nav--long-action .ra-nav__links { gap: 6px; }
+  .ra-nav--long-action .ra-nav__link { padding: 0 9px; font-size: 0.85rem; }
+  .ra-nav--long-action .ra-nav__link::after { left: 9px; right: 9px; }
+  .ra-nav--long-action .ra-nav__right { gap: 8px; padding-left: 14px; }
+  .ra-nav--long-action .ra-nav__right .ra-nav__action { padding: 0 12px; font-size: 0.82rem; }
+}
+@media (max-width: 1200px) {
+  .ra-nav__links { gap: 2px; }
   .ra-nav--long-action .ra-nav__links { gap: 0; }
-  .ra-nav--long-action .ra-nav__link { padding: 0 6px; font-size: 0.8rem; }
-  .ra-nav--long-action .ra-nav__link::after { left: 6px; right: 6px; }
-  .ra-nav--long-action .ra-nav__right { gap: 8px; padding-left: 10px; }
+}
+@media (max-width: 1150px) {
+  .ra-nav__inner { grid-template-columns: 1fr auto; }
+  .ra-nav__center { display: none !important; }
+  .ra-nav__burger { display: flex !important; }
+  .ra-nav__right { padding-left: 0; border-left: 0; }
 }
 @media (max-width: 860px) {
-  .ra-nav__right { padding-left: 0; border-left: 0; }
   .ra-nav__admin, .ra-nav__burger { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 }
 @media (max-width: 768px) {
