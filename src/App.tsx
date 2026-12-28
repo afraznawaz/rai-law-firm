@@ -15,6 +15,7 @@ import CertificatesSection from './components/CertificatesSection'
 import CaseRecordsSection from './components/CaseRecordsSection'
 import { articleDate, formatDate, useSeo } from './lib/cms'
 import './styles/cms.css'
+import './styles/navbar.css'
 import './styles/home.css'
 import Button from './components/ui/Button'
 import { useLatestVersion } from './lib/version'
@@ -67,8 +68,8 @@ const PRELOAD = [loadAiChatbot, loadServiceDetail, loadBlogPost, loadBlogArticle
 const SECTION_LINKS = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
-  { id: 'services', label: 'Legal Services' },
   { id: 'team', label: 'Legal Team' },
+  { id: 'services', label: 'Legal Services' },
   { id: 'why-us', label: 'Why Us' },
   { id: 'contact', label: 'Contact' },
 ]
@@ -557,6 +558,9 @@ function Site({ route }: { route: Route }) {
         </div>
       </section>
 
+      {/* TEAM */}
+      <TeamSection />
+
       {/* CORE SERVICE LINES */}
       <section id="services" className="ra-section ra-signature">
         <div className="ra-container">
@@ -587,9 +591,6 @@ function Site({ route }: { route: Route }) {
           </div>
         </div>
       </section>
-
-      {/* TEAM */}
-      <TeamSection />
 
       {/* WHY US */}
       <section id="why-us" className="ra-section ra-trust">

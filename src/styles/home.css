@@ -1,8 +1,8 @@
 /* Homepage: sections alternate white and green, in this order:
-   About (white), Core Service Lines (green), Legal Team (white),
+   About (white), Legal Team (green), Core Service Lines (white),
    Why Clients Trust Us (green), How We Work (white), Contact (green). */
-.ra-about, .ra-experts, .ra-howwork { background: var(--white); }
-.ra-signature, .ra-trust, .ra-contact { background: var(--green-dark); }
+.ra-about, .ra-signature, .ra-howwork { background: var(--white); }
+.ra-experts, .ra-trust, .ra-contact { background: var(--green-dark); }
 
 /* ===== About: logo in the middle of the left column ===== */
 .ra-about__grid { align-items: center; }
@@ -13,30 +13,38 @@
   .ra-about__logo-wrap { max-width: 240px; padding: 28px; }
 }
 
-/* ===== Legal Team on white ===== */
-.ra-experts .ra-section__label { color: #7a5a1c; }
-.ra-experts .ra-section__title { color: var(--green-dark); }
-.ra-experts .ra-section__subtitle { color: var(--text-mid); }
-.ra-lawyer { background: var(--white); border-color: #e8e0d0; box-shadow: 0 12px 36px -18px rgba(13,61,30,0.28); }
+/* ===== Green sections: white cards. White sections: green cards. ===== */
+.ra-experts .ra-section__label, .ra-trust .ra-section__label, .ra-contact .ra-section__label { color: var(--gold-light); }
+.ra-experts .ra-section__title, .ra-trust .ra-section__title, .ra-contact .ra-section__title { color: var(--white); }
+.ra-experts .ra-section__subtitle, .ra-trust .ra-section__subtitle, .ra-contact .ra-section__subtitle { color: rgba(255,255,255,0.82); }
+
+/* Legal Team */
+.ra-lawyer { background: var(--white); border-color: transparent; border-top: 4px solid var(--gold); box-shadow: 0 24px 48px -20px rgba(0,0,0,0.55); }
 .ra-lawyer__position { color: #7a5a1c; }
 .ra-lawyer__name { color: var(--green-dark); }
 .ra-lawyer__role, .ra-lawyer__bio { color: var(--text-mid); }
 .ra-lawyer__role strong { color: var(--text-dark); }
-.ra-lawyer__tags, .ra-lawyer__facts { border-top-color: #e8e0d0; }
-.ra-lawyer__tags li { color: var(--green-dark); background: rgba(13,61,30,0.05); border-color: rgba(13,61,30,0.16); }
+.ra-lawyer__tags, .ra-lawyer__facts { border-top-color: #e3e0d6; }
+.ra-lawyer__tags li { color: var(--green-dark); background: rgba(13,61,30,0.06); border-color: rgba(13,61,30,0.18); }
 .ra-lawyer__facts li { color: var(--text-dark); }
 .ra-lawyer__facts svg { color: var(--gold-dark); }
 
-/* ===== Why Clients Trust Us and Contact on green ===== */
-.ra-trust .ra-section__label, .ra-contact .ra-section__label { color: var(--gold-light); }
-.ra-trust .ra-section__title, .ra-contact .ra-section__title { color: var(--white); }
-.ra-signature .ra-section__subtitle, .ra-trust .ra-section__subtitle, .ra-contact .ra-section__subtitle { color: rgba(255,255,255,0.78); }
-.ra-trust-card { background: rgba(255,255,255,0.05); border-color: rgba(201,168,76,0.25); border-top-color: var(--gold); }
-.ra-trust-card:hover { background: rgba(255,255,255,0.09); }
-.ra-trust-card__icon { color: var(--gold); }
-.ra-trust-card__title { color: var(--gold-light); }
-.ra-trust-card__desc { color: rgba(255,255,255,0.8); }
-.ra-contact__info { background: #092c15; border: 1px solid rgba(201,168,76,0.3); }
+/* Core Service Lines */
+.ra-signature .ra-section__label { color: #7a5a1c; }
+.ra-signature .ra-section__title { color: var(--green-dark); }
+.ra-signature .ra-section__subtitle { color: var(--text-mid); }
+.ra-sig-card, .ra-sig-card:hover { background: var(--green-dark); border-color: var(--green-dark); }
+.ra-sig-card { box-shadow: 0 14px 32px -16px rgba(13,61,30,0.6); }
+.ra-sig-card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -16px rgba(13,61,30,0.7); }
+.ra-sig-card__header { background: #092c15; border-bottom: 2px solid var(--gold); }
+.ra-sig-card__icon, .ra-sig-card__dot { color: var(--gold); }
+.ra-sig-card__list li { color: rgba(255,255,255,0.88); }
+
+/* Why Clients Trust Us */
+.ra-trust-card { background: var(--white); border-color: transparent; border-top: 4px solid var(--gold); box-shadow: 0 16px 36px -18px rgba(0,0,0,0.5); }
+
+/* Contact */
+.ra-contact__info { background: #092c15; border: 1px solid rgba(201,168,76,0.35); }
 .ra-contact__info .ra-contact__detail-icon { color: var(--gold); }
 .ra-presence__title { color: var(--white); }
 .ra-presence__item--main { background: linear-gradient(180deg, #fbf6e8, #fff); }
@@ -79,13 +87,6 @@
 .ra-notice a { color: var(--green-mid); font-weight: 700; text-decoration: underline; }
 .ra-notice button { display: inline-flex; padding: 4px; color: var(--text-mid); border-radius: 6px; }
 .ra-notice button:hover { background: rgba(13,61,30,0.08); }
-
-/* ===== Navbar: room for the longer "Register as a Lawyer" button ===== */
-@media (min-width: 861px) and (max-width: 1200px) { .ra-nav--long-action .ra-nav__logo-text { display: none; } }
-@media (min-width: 861px) and (max-width: 920px) {
-  .ra-nav--long-action .ra-nav__inner { gap: 8px; padding: 6px 14px; }
-  .ra-nav--long-action .ra-nav__right .ra-nav__action { padding: 0 12px; font-size: 0.82rem; }
-}
 
 /* How We Work on small screens: number beside its text instead of four squeezed columns */
 @media (max-width: 860px) {
