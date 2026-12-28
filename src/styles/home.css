@@ -56,7 +56,8 @@
 /* Why Clients Trust Us */
 .ra-trust-card { background: linear-gradient(160deg, #ffffff 0%, #fbf8ee 60%, #eef4ec 100%); border-color: transparent; border-top: 4px solid var(--gold); box-shadow: 0 16px 36px -18px rgba(0,0,0,0.5); }
 
-/* Contact */
+/* Contact: the office box sits in the middle of the left side */
+.ra-contact__grid { align-items: center; }
 .ra-contact__info { background: linear-gradient(160deg, #1a6534 0%, #0d3d1e 50%, #072612 100%); box-shadow: 0 24px 48px -20px rgba(0,0,0,0.6); border: 1px solid rgba(201,168,76,0.35); }
 .ra-contact__info .ra-contact__detail-icon { color: var(--gold); }
 .ra-presence__title { color: var(--white); }
