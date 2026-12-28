@@ -179,7 +179,7 @@ export default function LawyerDashboard() {
       {/* SIDEBAR */}
       <aside className={`ld-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <a href="/" className="ld-sidebar__logo" title="Go to the website">
-          <img src="/uploads/logo-256.webp" alt="" />
+          <img src="/uploads/logo.svg" alt="" />
           <div>
             <div className="ld-sidebar__firm">R&A Law Firm</div>
             <div className="ld-sidebar__portal">Lawyer Portal</div>

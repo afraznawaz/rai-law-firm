@@ -126,7 +126,7 @@ export default function AiChatbot() {
             <path d="M18 6L6 18M6 6l12 12"/>
           </svg>
         ) : (
-          <img src="/uploads/logo-256.webp" alt="" className="ra-float-ai__logo" />
+          <img src="/uploads/logo.svg" alt="" className="ra-float-ai__logo" />
         )}
         {!open && <span className="ra-float-ai__label">Ask RAI AI</span>}
         {!open && <span className="ra-float-ai__pulse" />}
@@ -139,7 +139,7 @@ export default function AiChatbot() {
           <div className="ra-chatbot__header">
             <div className="ra-chatbot__header-left">
               <div className="ra-chatbot__avatar">
-                <img src="/uploads/logo-256.webp" alt="RAI" />
+                <img src="/uploads/logo.svg" alt="RAI" />
               </div>
               <div>
                 <div className="ra-chatbot__name">RAI AI Assistant</div>

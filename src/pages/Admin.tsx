@@ -55,7 +55,7 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => void }) {
   return (
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'linear-gradient(135deg,#0a2a12,#0d3d1e,#155a2e)', padding:24 }}>
       <div style={{ background:'#fff', borderRadius:16, padding:'44px 38px', width:'100%', maxWidth:400, boxShadow:'0 20px 60px rgba(0,0,0,.3)', textAlign:'center' }}>
-        <img src="/uploads/logo-256.webp" alt="RAI" style={{ width:72, height:72, objectFit:'contain', margin:'0 auto 14px', display:'block' }} />
+        <img src="/uploads/logo.svg" alt="RAI" style={{ width:72, height:72, objectFit:'contain', margin:'0 auto 14px', display:'block' }} />
         <h1 style={{ fontFamily:'Georgia,serif', fontSize:'1.5rem', color:'#0d3d1e', marginBottom:4 }}>Set a new password</h1>
         <p style={{ color:'#888', fontSize:'0.83rem', marginBottom:24 }}>{email}</p>
         <form onSubmit={submit} style={{ textAlign:'left' }}>
@@ -172,7 +172,7 @@ export default function Admin() {
       {/* Sidebar: fixed to the viewport, full height, thin gold edge */}
       <aside style={S.sidebar} className={`cms-sidebar${menuOpen ? ' open' : ''}`}>
         <a href="/" title="Go to the website" style={{ ...S.sLogo, textDecoration:'none' }}>
-          <img src="/uploads/logo-256.webp" alt="" style={S.sLogoImg} />
+          <img src="/uploads/logo.svg" alt="" style={S.sLogoImg} />
           <span style={S.sLogoTxt}>Admin CMS</span>
         </a>
         <nav style={S.sNav} aria-label="Admin sections">

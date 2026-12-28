@@ -1,8 +1,8 @@
-const CACHE_NAME = 'rai-associates-v4';
+const CACHE_NAME = 'rai-associates-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/uploads/logo-256.webp',
+  '/uploads/logo.svg',
   '/favicon.svg'
 ];
 
