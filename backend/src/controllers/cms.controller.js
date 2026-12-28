@@ -1,6 +1,7 @@
 import supabase from '../config/supabase.js';
 import { validate, parseId, slugify, isEmail } from '../lib/validate.js';
 import { removeMedia } from '../lib/storage.js';
+import { readCaseCovers, setCaseCover } from '../lib/caseCovers.js';
 
 // Content managed from the admin CMS. Every resource gets the same handlers:
 //   GET    list (public: published only; ?admin=1: everything, admin-only via the route)
@@ -84,10 +85,13 @@ export const RESOURCES = {
       decision_date: { type: 'string', max: 100, label: 'decision date' },
       summary: { type: 'text', max: 6000 },
       file_url: { type: 'url', label: 'judgment PDF' },
+      cover_url: { type: 'url', label: 'cover image' },
       published: { type: 'bool', default: false },
     },
     order: [['year', false], ['created_at', false]],
     files: ['file_url'],
+    // cover_url is kept outside the table (lib/caseCovers.js).
+    covers: { read: readCaseCovers, set: setCaseCover },
   },
   // E-Library (Explore › Knowledge › E-Library): books and documents to read and download.
   library: {
@@ -238,6 +242,26 @@ async function oldFiles(def, id, data) {
   return row || null;
 }
 
+// Adds cover_url to rows whose covers are kept outside the table. A public page still
+// works without them; the admin gets an error, so that saving can't clear a cover.
+async function withCovers(def, rows, isAdmin) {
+  if (!def.covers) return rows;
+  let covers = {};
+  try { covers = await def.covers.read(); } catch (e) {
+    if (isAdmin) throw e;
+    console.warn('[cms] covers not read:', e.message);
+  }
+  return rows.map((r) => ({ ...r, cover_url: covers[r.id] || null }));
+}
+
+// Takes cover_url out of the validated data when it is kept outside the table.
+function takeCover(def, data) {
+  if (!def.covers || !('cover_url' in data)) return undefined;
+  const cover = data.cover_url || null;
+  delete data.cover_url;
+  return cover;
+}
+
 export function handlers(def) {
   const isAdmin = (req) => !!req.query.admin;
 
@@ -255,7 +279,7 @@ export function handlers(def) {
         const { data, error } = await q.maybeSingle();
         if (error) throw dbError(error);
         if (!data) throw new HttpError(404, 'Not found');
-        return res.status(200).json(data);
+        return res.status(200).json((await withCovers(def, [data], isAdmin(req)))[0]);
       }
       let q = supabase.from(def.table).select(isAdmin(req) ? '*' : def.publicColumns || '*');
       if (!isAdmin(req)) q = publicFilter(q, def);
@@ -267,16 +291,24 @@ export function handlers(def) {
       if (Number.isInteger(n) && n > 0) q = q.limit(Math.min(n, 200));
       const { data, error } = await q;
       if (error) throw dbError(error);
-      res.status(200).json(Array.isArray(data) ? data : []);
+      res.status(200).json(await withCovers(def, Array.isArray(data) ? data : [], isAdmin(req)));
     } catch (err) { send(res, err); }
   }
 
   async function create(req, res) {
     try {
       const data = validated(def, req.body || {}, false);
+      const cover = takeCover(def, data);
       const { data: row, error } = await supabase.from(def.table).insert(data).select().single();
       if (error) throw dbError(error);
-      res.status(201).json(row);
+      if (cover) {
+        try { await def.covers.set(row.id, cover); } catch (e) {
+          // Not saved without its picture: the admin can simply try again.
+          await supabase.from(def.table).delete().eq('id', row.id);
+          throw e;
+        }
+      }
+      res.status(201).json(def.covers ? { ...row, cover_url: cover || null } : row);
     } catch (err) { send(res, err); }
   }
 
@@ -287,13 +319,17 @@ export function handlers(def) {
       const { id: _ignored, ...body } = req.body; // eslint-disable-line no-unused-vars
       const data = validated(def, body, true);
       if (!Object.keys(data).length) throw new HttpError(400, 'Nothing to update');
+      const cover = takeCover(def, data);
+      if (!Object.keys(data).length) data.updated_at = new Date().toISOString();
       const before = await oldFiles(def, id, data);
       const { data: row, error } = await supabase.from(def.table).update(data).eq('id', id).select().maybeSingle();
       if (error) throw dbError(error);
       if (!row) throw new HttpError(404, 'Not found');
-      res.status(200).json(row);
+      const oldCover = cover === undefined ? null : await def.covers.set(id, cover);
+      res.status(200).json((await withCovers(def, [row], true))[0]);
       // A replaced PDF or cover is no longer used anywhere.
       if (before) removeMedia(def.files.map((c) => (c in data && data[c] !== before[c] ? before[c] : null)));
+      if (oldCover && oldCover !== cover) removeMedia([oldCover]);
     } catch (err) { send(res, err); }
   }
 
@@ -306,6 +342,10 @@ export function handlers(def) {
       if (!data?.length) throw new HttpError(404, 'Not found');
       res.status(200).json({ ok: true });
       if (def.files) removeMedia(def.files.map((c) => data[0][c]));
+      if (def.covers) {
+        def.covers.set(id, null).then((old) => removeMedia([old]))
+          .catch((e) => console.warn('[cms] cover not removed:', e.message));
+      }
     } catch (err) { send(res, err); }
   }
 
