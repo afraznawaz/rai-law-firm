@@ -430,7 +430,7 @@ function Site({ route }: { route: Route }) {
               <div className="ra-nav__mobile">
                 <a href="/" className="ra-nav__mobile-logo" onClick={closeMenus}>
                   <img src="/uploads/logo-mark.svg" alt="" className="ra-nav__mobile-logo-img" />
-                  <span>RAI & Associates</span>
+                  <span>RAI & ASSOCIATES</span>
                 </a>
                 {SECTION_LINKS.map(link => (
                   <a key={link.id} href={sectionHref(link.id)} className="ra-nav__mobile-link" onClick={closeMenus}>{link.label}</a>
@@ -1089,7 +1089,7 @@ function Site({ route }: { route: Route }) {
             <div className="ra-install-modal__logo">
               <img src="/uploads/logo.svg" alt="RAI" />
             </div>
-            <h3 className="ra-install-modal__title">Install RAI & Associates App</h3>
+            <h3 className="ra-install-modal__title">Install RAI & ASSOCIATES App</h3>
             {installModalType === 'ios' && (
               <div className="ra-install-modal__steps">
                 <p className="ra-install-modal__desc">Add to your iPhone Home Screen in 3 easy steps:</p>
