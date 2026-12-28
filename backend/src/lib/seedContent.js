@@ -10,33 +10,14 @@ import supabase from '../config/supabase.js';
 import { env } from '../config/env.js';
 import { buildContent } from './content.js';
 import { broadcast } from './live.js';
+import { readSiteData, writeSiteData } from './siteData.js';
 
-const BUCKET = 'site-data';
 const FILE = 'seeded-content.json';
 const RESOURCE = { library_books: 'library', case_laws: 'caselaws', blog_articles: 'blog-articles', blog_posts: 'blog' };
 
 // { table: [slug, ...] }. Throws when the record can't be read, so that nothing is added twice.
-async function readDone() {
-  const { data: bucket, error } = await supabase.storage.getBucket(BUCKET);
-  if (error && !/not found/i.test(error.message)) throw error;
-  if (!bucket) {
-    const made = await supabase.storage.createBucket(BUCKET, { public: false });
-    if (made.error) throw made.error;
-    return {};
-  }
-  const { data: files, error: listError } = await supabase.storage.from(BUCKET).list('', { search: FILE });
-  if (listError) throw listError;
-  if (!files.some((f) => f.name === FILE)) return {};
-  const { data, error: readError } = await supabase.storage.from(BUCKET).download(FILE);
-  if (readError) throw readError;
-  return JSON.parse(await data.text());
-}
-
-async function writeDone(done) {
-  const { error } = await supabase.storage.from(BUCKET)
-    .upload(FILE, Buffer.from(JSON.stringify(done)), { contentType: 'application/json', upsert: true, cacheControl: '0' });
-  if (error) throw error;
-}
+const readDone = () => readSiteData(FILE);
+const writeDone = (done) => writeSiteData(FILE, done);
 
 async function seedTable(table, rows, start) {
   const { data: existing, error } = await supabase.from(table)

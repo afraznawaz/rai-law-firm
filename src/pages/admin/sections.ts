@@ -24,6 +24,7 @@ export const MEMBERSHIPS: CollectionConfig = {
     { name: 'title', label: 'Body / institution', type: 'text', required: true, max: 200 },
     { name: 'reference', label: 'Registration / status line', type: 'text', max: 200, hint: 'e.g. Registration No. 144840, Active Member' },
     { name: 'description', label: 'Description', type: 'textarea', max: 2000 },
+    { name: 'image_url', label: 'Image (optional)', type: 'media', media: 'image', hint: 'Shown at the top of the card' },
     { name: 'icon', label: 'Icon', type: 'select', side: true, required: true, options: [
       { value: 'landmark', label: 'Court / bar council' }, { value: 'scale', label: 'Scales' }, { value: 'building', label: 'Building' },
       { value: 'clipboard', label: 'Tribunal / clipboard' }, { value: 'search', label: 'Investigation' }, { value: 'globe', label: 'Globe' },
@@ -32,7 +33,7 @@ export const MEMBERSHIPS: CollectionConfig = {
     { name: 'highlight', label: 'Card accent', type: 'select', side: true, options: [{ value: 'harvard', label: 'Crimson' }, { value: 'stanford', label: 'Blue' }, { value: 'intl', label: 'Gold' }] },
     { name: 'file_url', label: 'Certificate or document (optional)', type: 'media', media: 'image-or-pdf', side: true },
   ],
-  card: m => ({ title: m.title, lines: [m.reference, m.description?.slice(0, 120)], file: m.file_url }),
+  card: m => ({ title: m.title, lines: [m.reference, m.description?.slice(0, 120)], image: m.image_url, file: m.file_url }),
 }
 
 export const CASE_RECORDS: CollectionConfig = {
@@ -67,13 +68,14 @@ export const CASE_LAWS: CollectionConfig = {
     { name: 'parties', label: 'Parties', type: 'text', max: 400 },
     { name: 'summary', label: 'Summary / headnote', type: 'textarea', max: 6000, hint: 'What the court decided and why it matters. You can use ## for a heading, - for a list and **bold**.' },
     { name: 'file_url', label: 'Judgment PDF (optional)', type: 'media', media: 'pdf', hint: 'Visitors can read it on the page and download it. Without a PDF the page shows only the summary.' },
+    { name: 'cover_url', label: 'Cover image (optional)', type: 'media', media: 'image', hint: 'Best size 1280 × 720. If you leave it empty, the case keeps its illustrated cover, or gets one made with its name.' },
     { name: 'court', label: 'Court', type: 'suggest', side: true, required: true, max: 200, options: COURTS.map(c => ({ value: c, label: '' })) },
     { name: 'category', label: 'Category', type: 'suggest', side: true, required: true, max: 120, options: CASE_LAW_CATEGORIES.map(c => ({ value: c, label: '' })) },
     { name: 'year', label: 'Year', type: 'text', side: true, required: true, max: 4, hint: 'e.g. 2024' },
     { name: 'decision_date', label: 'Decision date', type: 'text', side: true, max: 100, hint: 'e.g. 09.09.2025' },
     { name: 'judges', label: 'Judges', type: 'text', side: true, max: 300 },
   ],
-  card: c => ({ title: c.title, lines: [[c.court, c.year].filter(Boolean).join(' · '), c.citation], image: caseCoverUrl(c.slug) || undefined, file: c.file_url, tag: c.category }),
+  card: c => ({ title: c.title, lines: [[c.court, c.year].filter(Boolean).join(' · '), c.citation], image: c.cover_url || caseCoverUrl(c.slug) || undefined, file: c.file_url, tag: c.category }),
 }
 
 const LIBRARY_CATEGORIES = ['Statutes & Acts', 'Codes & Rules', 'Constitutional Law', 'Taxation', 'Corporate & Commercial', 'Criminal Law', 'Civil & Procedure', 'Family Law', 'Property Law', 'Human Rights', 'Legal Research', 'E-Books']

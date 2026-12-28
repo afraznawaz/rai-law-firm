@@ -22,6 +22,7 @@ export interface CaseLaw {
   decision_date: string | null
   summary: string | null
   file_url: string | null
+  cover_url?: string | null
   created_at: string
 }
 
@@ -31,17 +32,18 @@ const fileName = (c: CaseLaw) => `${(c.citation || c.title).replace(/[^\w\s.-]+/
 const downloadUrl = (c: CaseLaw) => apiUrl(`/api/file-download?url=${encodeURIComponent(c.file_url || '')}&name=${encodeURIComponent(fileName(c))}`)
 // Our own case notes are PDFs too, but they are not the judgment.
 const isCaseNote = (c: CaseLaw) => !c.file_url || c.file_url.endsWith('-case-note.pdf')
+const coverOf = (c: CaseLaw) => c.cover_url || caseCoverUrl(c.slug)
 const caseKey = (c: CaseLaw) => c.slug || String(c.id)
 
 // Phones and tablets don't show PDFs inside a page reliably: open them instead.
 const canEmbedPdf = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 900px) and (pointer: fine)').matches
 
-// The illustrated cover made for the case. Any other case (for example one added in /admin)
+// The picture uploaded in /admin, or the illustrated cover made for the case. Any other case (for example one added in /admin)
 // gets a cover in the same style with its own name.
 function CaseCover({ item, onMissing }: { item: CaseLaw; onMissing?: () => void }) {
-  const [failed, setFailed] = useState(false)
-  const src = caseCoverUrl(item.slug)
-  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => { setFailed(true); onMissing?.() }} />
+  const [failed, setFailed] = useState<string | null>(null)
+  const src = coverOf(item)
+  if (src && failed !== src) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => { setFailed(src); onMissing?.() }} />
   return (
     <span className="cl-cover__auto" aria-hidden="true">
       <span className="cl-cover__panel">
@@ -102,7 +104,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
   const current = openKey ? items.find(i => caseKey(i) === openKey) : null
 
   useSeo(current
-    ? { title: `${current.title}${current.citation ? ` (${current.citation})` : ''}`, description: noteExcerpt(current.summary, 300), url: `/case-law/${caseKey(current)}`, image: noCover === current.id ? null : caseCoverUrl(current.slug), author: 'Rai & Associates' }
+    ? { title: `${current.title}${current.citation ? ` (${current.citation})` : ''}`, description: noteExcerpt(current.summary, 300), url: `/case-law/${caseKey(current)}`, image: noCover === current.id ? null : coverOf(current), author: 'Rai & Associates' }
     : { title: 'Case Law & Judgments', description: "Summaries of leading judgments from Pakistan's courts and tribunals: the facts, the legal question and the decision.", url: '/case-law', type: 'website' })
 
   return (

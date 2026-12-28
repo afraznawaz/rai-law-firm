@@ -128,5 +128,6 @@ in `/admin`; changing the file does not change an entry that was already added.
 
 Covers of the starter content are part of the website: `public/images/covers/<slug>.jpg` (blogs and articles) and
 `public/library/covers/<slug>.jpg` (Acts). The backend links them once, only where no cover was set in `/admin`.
-Case covers are `public/images/covers/cases/<slug>.jpg`. A case without one, such as a new case added in `/admin`, gets a
+A cover uploaded for a case in `/admin` is kept in the private storage file `site-data/case-covers.json`. Otherwise case
+covers are `public/images/covers/cases/<slug>.jpg`. A case without one, such as a new case added in `/admin`, gets a
 cover in the same design with its own name, drawn by the page (`CaseCover` in `src/pages/CaseLaws.tsx`).
