@@ -1089,7 +1089,7 @@ function Site({ route }: { route: Route }) {
             <div className="ra-install-modal__logo">
               <img src="/uploads/logo.svg" alt="RAI" />
             </div>
-            <h3 className="ra-install-modal__title">Install RAI & Associates App</h3>
+            <h3 className="ra-install-modal__title">Install RAI & ASSOCIATES App</h3>
             {installModalType === 'ios' && (
               <div className="ra-install-modal__steps">
                 <p className="ra-install-modal__desc">Add to your iPhone Home Screen in 3 easy steps:</p>
