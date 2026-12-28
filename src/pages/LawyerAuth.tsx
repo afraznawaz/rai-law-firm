@@ -272,7 +272,6 @@ export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
               <ul className="la-aside__list">
                 <li><CheckCircle2 size={15} aria-hidden="true" /> Get listed in our Lawyer Directory</li>
                 <li><CheckCircle2 size={15} aria-hidden="true" /> Manage your public profile</li>
-                <li><CheckCircle2 size={15} aria-hidden="true" /> Receive client enquiries once approved</li>
               </ul>
             </div>
           </aside>

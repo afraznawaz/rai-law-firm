@@ -243,16 +243,6 @@ export async function lawyerDashboardGet(req, res) {
     if (!data) return res.status(404).json({ error: 'No lawyer profile is linked to this account. Please register as a lawyer first.' });
     return res.status(200).json(data);
   }
-  if (action === 'leads') {
-    // Leads are client contact details: only lawyers an admin has approved may
-    // see them. Anyone can register and get a pending profile.
-    const { data: lawyer } = await ownProfile(req, 'id,approved');
-    if (!lawyer) return res.status(404).json({ error: 'Lawyer not found' });
-    if (!lawyer.approved) return res.status(403).json({ error: 'Your profile is awaiting approval' });
-    const { data, error } = await supabase.from('contact_submissions').select('id,name,email,phone,subject,message,created_at').order('created_at', { ascending: false }).limit(20);
-    if (error) throw error;
-    return res.status(200).json(data || []);
-  }
   methodNotAllowed(req, res);
 }
 

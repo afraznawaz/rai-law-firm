@@ -26,8 +26,6 @@
 .rf-done { text-align: center; padding: 18px 4px 4px; color: #16a34a; }
 .rf-done h3 { margin-top: 12px; }
 .rf-done p { color: #555; margin: 0 0 20px; }
-.ra-reviews__empty { text-align: center; padding: 48px 20px; background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(201, 168, 76, 0.5); border-radius: 16px; margin-bottom: 28px; }
-.ra-reviews__empty p { margin: 0 0 16px; opacity: 0.85; }
 @media (max-width: 600px) {
   .rf-box { padding: 28px 18px 20px; }
   .rf-grid { grid-template-columns: 1fr; gap: 0; }

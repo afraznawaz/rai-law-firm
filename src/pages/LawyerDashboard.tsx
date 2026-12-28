@@ -1,4 +1,3 @@
-import { WhatsAppIcon } from '../components/SocialIcons'
 import { apiUrl } from '../lib/api'
 import { useState, useEffect } from 'react'
 import supabase from '../lib/supabase'
@@ -9,12 +8,11 @@ import Button from '../components/ui/Button'
 import { checkField, PRACTICE_AREAS, CITIES } from '../lib/lawyerValidation'
 
 const VERIFY_EMAIL = 'afrazrai4457@gmail.com'
-import { ArrowRight, Bell, Calendar, CircleCheck, CircleX, Eye, Gem, Globe, Inbox, Landmark, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Moon, Pencil, Phone, Save, Scale, Settings, Star, Sun, User, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Bell, Calendar, CircleCheck, CircleX, Eye, Gem, Globe, Landmark, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Moon, Pencil, Phone, Save, Scale, Settings, Star, Sun, User, type LucideIcon } from 'lucide-react'
 
 const NAV_ITEMS: { id: string; icon: LucideIcon; label: string }[] = [
   { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
   { id: 'profile', icon: User, label: 'My Profile' },
-  { id: 'leads', icon: Inbox, label: 'Client Leads' },
   { id: 'appointments', icon: Calendar, label: 'Appointments' },
   { id: 'blog', icon: Pencil, label: 'My Articles' },
   { id: 'membership', icon: Gem, label: 'Membership' },
@@ -27,7 +25,6 @@ export default function LawyerDashboard() {
   const [activeTab, setActiveTab] = useState('overview')
   const [user, setUser] = useState<any>(null)
   const [profile, setProfile] = useState<any>(null)
-  const [leads, setLeads] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [darkMode, setDarkMode] = useState(false)
@@ -48,7 +45,6 @@ export default function LawyerDashboard() {
   const statusLabel = approved ? 'Approved' : profile?.status === 'rejected' ? 'Not approved' : profile?.status === 'suspended' ? 'Suspended' : 'Pending review'
   // Notifications come from the account's real state, newest first.
   const notifications = [
-    ...(leads[0] ? [{ id: 'lead', text: `Latest client enquiry from ${leads[0].name || 'a client'}`, time: new Date(leads[0].created_at).toLocaleDateString('en-PK'), read: false }] : []),
     approved
       ? { id: 'status', text: 'Your profile is approved and listed in the Lawyer Directory', time: '', read: true }
       : profile?.status === 'suspended' || profile?.status === 'rejected'
@@ -71,12 +67,8 @@ export default function LawyerDashboard() {
   const fetchData = async (token: string) => {
     setLoading(true)
     try {
-      const [profileRes, leadsRes] = await Promise.all([
-        fetch(apiUrl('/api/lawyer-dashboard?action=profile'), { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(apiUrl('/api/lawyer-dashboard?action=leads'), { headers: { Authorization: `Bearer ${token}` } }),
-      ])
+      const profileRes = await fetch(apiUrl('/api/lawyer-dashboard?action=profile'), { headers: { Authorization: `Bearer ${token}` } })
       const profileData = await profileRes.json().catch(() => ({}))
-      const leadsData = await leadsRes.json().catch(() => [])
       // Signed in, but not registered as a lawyer yet (for example an account made to comment).
       if (profileRes.status === 404) { markLawyer(false); navigate('/register', { replace: true }); return }
       if (!profileRes.ok) { setLoadError(profileData?.error || 'Your profile could not be loaded. Please try again.'); return }
@@ -84,7 +76,6 @@ export default function LawyerDashboard() {
       setProfile(profileData)
       setEditProfile(toEdit(profileData))
       setAvailability(profileData?.available_for_consultation ? 'Yes' : 'No')
-      setLeads(leadsRes.ok && Array.isArray(leadsData) ? leadsData : [])
     } catch (e) { console.error(e); setLoadError('Your profile could not be loaded. Check your connection and try again.') }
     finally { setLoading(false) }
   }
@@ -220,7 +211,6 @@ export default function LawyerDashboard() {
               onClick={() => { setActiveTab(item.id); setSidebarOpen(false) }}>
               <span className="ld-sidebar__link-icon"><item.icon size={18} /></span>
               <span>{item.label}</span>
-              {item.id === 'leads' && leads.length > 0 && <span className="ld-badge">{leads.length}</span>}
               {item.id === 'verification' && !approved && <span className="ld-badge ld-badge--warn">!</span>}
             </button>
           ))}
@@ -294,11 +284,6 @@ export default function LawyerDashboard() {
                   <div className="ld-stat-card__label">Profile Status</div>
                 </div>
                 <div className="ld-stat-card">
-                  <div className="ld-stat-card__icon"><Inbox size={24} aria-hidden="true" /></div>
-                  <div className="ld-stat-card__num">{leads.length}</div>
-                  <div className="ld-stat-card__label">Client Leads</div>
-                </div>
-                <div className="ld-stat-card">
                   <div className="ld-stat-card__icon"><Scale size={24} aria-hidden="true" /></div>
                   <div className="ld-stat-card__num">{profile?.experience_years || 0}</div>
                   <div className="ld-stat-card__label">Years Experience</div>
@@ -330,25 +315,6 @@ export default function LawyerDashboard() {
                 )}
               </div>
 
-              {/* Recent Leads */}
-              <div className="ld-section">
-                <div className="ld-section__header">
-                  <h3>Recent Client Inquiries</h3>
-                  <button className="ld-link" onClick={() => setActiveTab('leads')}>View All <ArrowRight size={14} aria-hidden="true" /></button>
-                </div>
-                {leads.slice(0, 3).map((lead, i) => (
-                  <div key={i} className="ld-lead-item">
-                    <div className="ld-lead-item__avatar">{lead.name?.charAt(0) || '?'}</div>
-                    <div className="ld-lead-item__info">
-                      <div className="ld-lead-item__name">{lead.name}</div>
-                      <div className="ld-lead-item__subject">{lead.subject} · {lead.phone}</div>
-                    </div>
-                    <div className="ld-lead-item__time">{new Date(lead.created_at).toLocaleDateString('en-PK')}</div>
-                    <a href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank" rel="noopener noreferrer" className="ld-lead-item__wa"><MessageCircle size={16} aria-hidden="true" /></a>
-                  </div>
-                ))}
-                {leads.length === 0 && <p className="ld-empty">{approved ? 'No leads yet. Keep your profile complete to attract clients.' : 'Client inquiries appear here once the firm approves your profile.'}</p>}
-              </div>
             </div>
           )}
 
@@ -475,48 +441,6 @@ export default function LawyerDashboard() {
             </div>
           )}
 
-          {/* CLIENT LEADS */}
-          {activeTab === 'leads' && (
-            <div>
-              <div className="ld-section">
-                <h3 className="ld-section__title">Client Inquiries ({leads.length})</h3>
-                {leads.length === 0 ? (
-                  <div className="ld-empty-state">
-                    <div><Inbox size={40} aria-hidden="true" /></div>
-                    {approved ? <>
-                      <p>No client inquiries yet.</p>
-                      <p>Keep your profile complete to start receiving leads.</p>
-                    </> : <>
-                      <p>Client inquiries appear here once the firm approves your profile.</p>
-                      <p>Your profile status: {statusLabel}.</p>
-                    </>}
-                  </div>
-                ) : (
-                  <div className="ld-leads-list">
-                    {leads.map((lead, i) => (
-                      <div key={i} className="ld-lead-card">
-                        <div className="ld-lead-card__header">
-                          <div className="ld-lead-card__avatar">{lead.name?.charAt(0) || '?'}</div>
-                          <div>
-                            <div className="ld-lead-card__name">{lead.name}</div>
-                            <div className="ld-lead-card__date">{new Date(lead.created_at).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
-                          </div>
-                          <span className="ld-lead-card__service">{lead.subject}</span>
-                        </div>
-                        <p className="ld-lead-card__msg">{lead.message}</p>
-                        <div className="ld-lead-card__actions">
-                          <Button variant="outline" icon={<Phone />} href={`tel:${lead.phone}`}>{lead.phone}</Button>
-                          {lead.phone && <Button variant="whatsapp" icon={<WhatsAppIcon />} href={`https://wa.me/92${lead.phone?.replace(/^0/, '')}`} target="_blank">WhatsApp</Button>}
-                          {lead.email && <Button variant="outline" icon={<Mail />} href={`mailto:${lead.email}`}>Email</Button>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
           {/* APPOINTMENTS */}
           {activeTab === 'appointments' && (
             <div className="ld-section">
@@ -557,9 +481,7 @@ export default function LawyerDashboard() {
                     <div className="ld-plan__price">Rs. 0<span>/month</span></div>
                     <ul>
                       <li><CircleCheck size={16} aria-hidden="true" /> Profile listing</li>
-                      <li><CircleCheck size={16} aria-hidden="true" /> 5 client leads/month</li>
                       <li><CircleX size={16} aria-hidden="true" /> Featured listing</li>
-                      <li><CircleX size={16} aria-hidden="true" /> Priority leads</li>
                       <li><CircleX size={16} aria-hidden="true" /> Verified badge</li>
                     </ul>
                     <Button variant="outline" disabled>Current Plan</Button>
@@ -570,7 +492,6 @@ export default function LawyerDashboard() {
                     <div className="ld-plan__price">Rs. 2,000<span>/month</span></div>
                     <ul>
                       <li><CircleCheck size={16} aria-hidden="true" /> Featured profile listing</li>
-                      <li><CircleCheck size={16} aria-hidden="true" /> Unlimited client leads</li>
                       <li><CircleCheck size={16} aria-hidden="true" /> Verified badge</li>
                       <li><CircleCheck size={16} aria-hidden="true" /> Priority in search results</li>
                       <li><CircleCheck size={16} aria-hidden="true" /> Article publishing</li>

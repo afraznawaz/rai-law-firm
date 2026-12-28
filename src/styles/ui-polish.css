@@ -25,7 +25,6 @@ li.ra-icon-text { display: flex; }
 .ra-hero3d__badge--4 span { display: inline-flex; color: var(--gold); }
 .ra-reviews__stars,
 .ra-review-card__stars,
-.ra-rev__trust-stars,
 .ra-rev__bottom-stars { display: inline-flex; gap: 2px; color: #f5b301; vertical-align: middle; }
 .ra-faq__arrow { display: inline-flex; transition: transform 0.25s ease; }
 .ra-faq__q.open .ra-faq__arrow { transform: rotate(180deg); }
@@ -40,8 +39,7 @@ li.ra-icon-text { display: flex; }
 .blog-post-cta__btns,
 .svc-cta__actions,
 .la-nav-btns,
-.ll-detail__contact-card,
-.ra-rev__trust-banner { flex-wrap: wrap; }
+.ll-detail__contact-card { flex-wrap: wrap; }
 .ra-service-card__footer { display: flex; gap: 10px; justify-content: flex-start; }
 .ra-branch-card .rbtn { margin-top: 14px; }
 .ra-cert-card .rbtn { margin-top: 12px; }
@@ -529,3 +527,7 @@ li.ra-icon-text { display: flex; }
   .svc-hero__content { padding-left: 20px; padding-right: 20px; }
 }
 .ld-stat-card__icon { display: flex; justify-content: center; }
+
+/* Reviews page while no review is published */
+.ra-reviews__empty { text-align: center; padding: 48px 20px; background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(201, 168, 76, 0.5); border-radius: 16px; margin-bottom: 28px; }
+.ra-reviews__empty p { margin: 0 0 16px; color: rgba(255, 255, 255, 0.85); }
