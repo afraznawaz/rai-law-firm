@@ -142,7 +142,7 @@ export default function BlogArticles({ onBack, initialSlug }: { onBack: () => vo
       <div className="ba-hero">
         <div className="ba-hero__content">
           <div className="ba-hero__badge">Blogs</div>
-          <h1 className="ba-hero__title">Blog & Legal Articles</h1>
+          <h1 className="ba-hero__title">Legal Articles</h1>
           <p className="ba-hero__sub">In-depth legal articles, case studies, and expert insights from Rai & Associates</p>
         </div>
       </div>
