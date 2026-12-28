@@ -40,6 +40,8 @@ export interface CollectionConfig {
   /** at least one of these must be set */
   requireOneOf?: [string[], string]
   card: (item: Item) => { title: string; lines: string[]; image?: string; file?: string; tag?: string; color?: string }
+  /** work done once after the list is first shown; return true to refresh the list */
+  afterLoad?: (items: Item[], token: string) => Promise<boolean>
   /** list rows without a picture column (e.g. FAQ) */
   noThumb?: boolean
 }
@@ -58,6 +60,7 @@ export default function CollectionManager({ token, config }: { token: string; co
   const [busyId, setBusyId] = useState<number | null>(null)
   const [del, setDel] = useState<Item | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [round, setRound] = useState(0) // redraws the pictures after covers were made
 
   // Re-read the list after a change (no loading skeleton).
   const load = async () => {
@@ -67,11 +70,15 @@ export default function CollectionManager({ token, config }: { token: string; co
   useEffect(() => {
     let alive = true
     api.list()
-      .then(d => { if (alive) setItems(d) })
+      .then(async d => {
+        if (!alive) return
+        setItems(d); setLoading(false)
+        if (await config.afterLoad?.(d, token) && alive) setRound(n => n + 1)
+      })
       .catch((e: Error) => { if (alive) setLoadErr(e.message) })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [api])
+  }, [api, config, token])
 
   const set = (k: string, v: any) => {
     setForm(f => (f ? { ...f, [k]: v } : f))
@@ -229,7 +236,7 @@ export default function CollectionManager({ token, config }: { token: string; co
         const idx = items.indexOf(it)
         return (
           <div key={it.id} style={S.card} className="cms-row">
-            {config.noThumb ? null : c.color ? <div className="cms-row__thumb" style={{ background: c.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>{c.title.slice(0, 5)}</div> : c.image ? <img className="cms-row__thumb" src={c.image} alt="" onError={e => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
+            {config.noThumb ? null : c.color ? <div className="cms-row__thumb" style={{ background: c.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>{c.title.slice(0, 5)}</div> : c.image ? <img key={round} className="cms-row__thumb" src={c.image} alt="" onError={e => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
               : <div className="cms-row__thumb cms-row__thumb--empty">{c.file ? <FileText size={20} /> : <ImageIcon size={20} />}</div>}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><StatusBadge published={it.published} />{c.tag && <span style={S.tag}>{c.tag}</span>}</div>

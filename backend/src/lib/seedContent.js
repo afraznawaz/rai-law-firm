@@ -86,6 +86,23 @@ async function addFiles(table, items) {
   return changed;
 }
 
+// Gives items that have no cover picture the one prepared for them, once. A cover chosen
+// in /admin is left as it is.
+async function addCovers(table, items) {
+  const field = items[0].field;
+  const { data: rows, error } = await supabase.from(table).select(`id,slug,${field}`).in('slug', items.map((i) => i.slug));
+  if (error) throw error;
+  let changed = 0;
+  for (const item of items) {
+    const row = rows.find((r) => r.slug === item.slug);
+    if (!row || (row[field] && row[field] !== item.replaces)) continue;
+    const { error: e } = await supabase.from(table).update({ [field]: item.url }).eq('id', row.id);
+    if (e) throw new Error(`${item.slug}: ${e.message}`);
+    changed += 1;
+  }
+  return changed;
+}
+
 // Corrects wording in an item that is already in the database, once. Only the exact
 // old sentence is replaced, so text rewritten in /admin is left as it is. With "hide",
 // the item is unpublished instead; it can be published again in /admin.
@@ -115,7 +132,7 @@ async function setAuthor(table, slugs, from, to) {
 export async function seedContent() {
   if (!env.supabaseUrl || !env.supabaseServiceRoleKey) return;
   try {
-    const { files, corrections, authors, ...content } = buildContent(env.siteUrl);
+    const { files, covers, corrections, authors, ...content } = buildContent(env.siteUrl);
     const done = await readDone();
     const start = Date.now();
     for (const [table, all] of Object.entries(content)) {
@@ -144,6 +161,20 @@ export async function seedContent() {
         if (changed) broadcast(RESOURCE[table]);
       } catch (e) {
         console.warn(`[content] ${table}: PDFs not added (${e.message})`);
+      }
+    }
+    for (const [table, all] of Object.entries(covers)) {
+      const key = `${table}_covers`;
+      const items = all.filter((i) => done[table]?.includes(i.slug) && !done[key]?.includes(i.slug));
+      if (!items.length) continue;
+      try {
+        const changed = await addCovers(table, items);
+        done[key] = [...(done[key] || []), ...items.map((i) => i.slug)];
+        await writeDone(done);
+        console.log(`[content] ${table}: ${changed} covers added`);
+        if (changed) broadcast(RESOURCE[table]);
+      } catch (e) {
+        console.warn(`[content] ${table}: covers not added (${e.message})`);
       }
     }
     for (const [table, all] of Object.entries(authors.slugs)) {

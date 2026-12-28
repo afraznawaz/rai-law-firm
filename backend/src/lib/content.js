@@ -103,12 +103,16 @@ export function buildContent(siteUrl) {
     return items.length ? `\n\n## ${heading}\n${items.join('\n')}` : '';
   };
 
+  // Cover pictures that are part of the website: public/images/covers and public/library/covers.
+  const articleCover = (e) => `${site}/images/covers/${e.slug}.jpg`;
+  const actCover = (e) => `${site}/library/covers/${e.slug}.jpg`;
+
   const article = (e) => ({
     title: e.title, slug: e.slug, category: e.category, excerpt: e.excerpt,
     content: toHtml(`${e.body}${related(e, 'Related pages')}\n\n**Please note:** ${NOTE}`),
     content_format: 'html', author: ARTICLE_AUTHOR, published: !isDraft(e),
     tags: (e.tags || '').split(',').map((t) => t.trim()).filter(Boolean),
-    seo_description: e.excerpt, seo_keywords: e.tags || null,
+    seo_description: e.excerpt, seo_keywords: e.tags || null, cover_image: articleCover(e),
   });
 
   // PDFs that are part of the website (public/library, public/case-files, public/guides).
@@ -121,7 +125,7 @@ export function buildContent(siteUrl) {
     if (!from) throw new Error(`Unknown issuer for "${e.slug}"`);
     return {
       title: e.title, slug: e.slug, category: e.category, year: Number(e.year), language: 'English',
-      author: from.author, publisher: from.publisher, file_url: e.source || from.url, ...file(e),
+      author: from.author, publisher: from.publisher, file_url: e.source || from.url, ...file(e), cover_url: actCover(e),
       description: `${e.body}${officialText(e)}${related(e, 'Related pages')}`, featured: e.featured === 'yes', published: !isDraft(e),
     };
   };
@@ -144,6 +148,14 @@ export function buildContent(siteUrl) {
     case_laws: cases.filter((e) => e.pdf).map((e) => ({ slug: e.slug, from: null, to: { file_url: file(e).file_url } })),
   };
 
+  // Covers for items added before they had one: { slug, field, url, replaces }. "replaces" is an
+  // automatic cover (old_cover in the content file) that the new one may take the place of.
+  const covers = {
+    library_books: acts.map((e) => ({ slug: e.slug, field: 'cover_url', url: actCover(e), replaces: e.old_cover || null })),
+    blog_articles: articles.map((e) => ({ slug: e.slug, field: 'cover_image', url: articleCover(e), replaces: null })),
+    blog_posts: blogs.map((e) => ({ slug: e.slug, field: 'cover_image', url: articleCover(e), replaces: null })),
+  };
+
   // Changes made after publishing: { id, table, slug, field, from, to } with the wording as stored
   // in the database, or { id, table, slug, hide: true } for an item to unpublish until it is checked.
   const corrections = JSON.parse(readFileSync(`${DIR}corrections.json`, 'utf8')).map((c) => {
@@ -156,7 +168,7 @@ export function buildContent(siteUrl) {
   const authors = { from: 'Rai & Associates', to: ARTICLE_AUTHOR, slugs: { blog_articles: articles.map((e) => e.slug), blog_posts: blogs.map((e) => e.slug) } };
 
   return {
-    files, corrections, authors,
+    files, covers, corrections, authors,
     library_books: [...guides.map(guide), ...acts.map(act)],
     case_laws: cases.map(caseLaw),
     blog_articles: articles.map(article),

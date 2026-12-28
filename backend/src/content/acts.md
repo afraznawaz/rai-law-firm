@@ -29,6 +29,7 @@ You rely on the Constitution when a public body acts without lawful authority, r
 === income-tax-ordinance-2001
 source: https://www.pakistancode.gov.pk/english/UY2FqaJw1-apaUY2Fqa-a5acag%3D%3D-sg-jjjjjjjjjjjjj
 title: Income Tax Ordinance, 2001
+old_cover: https://erysinvjmmsrynmcfqhw.supabase.co/storage/v1/object/public/media/library/1798301816861-34a1e2076e80.png
 category: Taxation
 year: 2001
 issuer: fbr

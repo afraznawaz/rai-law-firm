@@ -12,9 +12,12 @@ export function mediaKeyFromUrl(url) {
   return /^[a-z0-9_-]{1,40}\/[\w.-]{1,120}$/i.test(key) ? key : null;
 }
 
+/** Where the cover of an uploaded PDF is kept: next to it, with the same name ("a/b.pdf" has "a/b.jpg"). */
+export const coverKeyFor = (key) => (key && /\.pdf$/i.test(key) ? key.replace(/\.pdf$/i, '.jpg') : null);
+
 /** Deletes files that no item uses any more (best effort), freeing storage space. */
 export function removeMedia(urls) {
-  const keys = urls.map(mediaKeyFromUrl).filter(Boolean);
+  const keys = urls.map(mediaKeyFromUrl).flatMap((k) => [k, coverKeyFor(k)]).filter(Boolean);
   if (!keys.length) return;
   supabase.storage.from('media').remove(keys)
     .then(({ error }) => { if (error) console.warn('[storage] could not delete old files:', error.message); })

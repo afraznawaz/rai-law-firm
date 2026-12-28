@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Download, ExternalLink, FileText, Gavel, Search, X } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 import { useLiveVersion } from '../lib/live'
-import { isOwnPdf, noteExcerpt, noteHtml, pdfUrl, useSeo } from '../lib/cms'
+import { caseCoverUrl, isOwnPdf, noteExcerpt, noteHtml, pdfUrl, useSeo } from '../lib/cms'
 import Button from '../components/ui/Button'
 import BackButton from '../components/ui/BackButton'
 import '../styles/caselaw.css'
@@ -35,6 +35,14 @@ const caseKey = (c: CaseLaw) => c.slug || String(c.id)
 
 // Phones and tablets don't show PDFs inside a page reliably: open them instead.
 const canEmbedPdf = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 900px) and (pointer: fine)').matches
+
+// The first page of the judgment or case note. Without one, a plain cover in the site colours.
+function CaseCover({ item }: { item: CaseLaw }) {
+  const [failed, setFailed] = useState(false)
+  const src = caseCoverUrl(item.file_url)
+  if (src && !failed) return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  return <span className="cl-cover__plain" aria-hidden="true"><Gavel size={30} strokeWidth={1.4} />{item.citation && <span>{item.citation}</span>}</span>
+}
 
 export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; initialSlug?: string | null }) {
   const [items, setItems] = useState<CaseLaw[]>([])
@@ -84,7 +92,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
   const current = openKey ? items.find(i => caseKey(i) === openKey) : null
 
   useSeo(current
-    ? { title: `${current.title}${current.citation ? ` (${current.citation})` : ''}`, description: noteExcerpt(current.summary, 300), url: `/case-law/${caseKey(current)}`, author: 'Rai & Associates' }
+    ? { title: `${current.title}${current.citation ? ` (${current.citation})` : ''}`, description: noteExcerpt(current.summary, 300), url: `/case-law/${caseKey(current)}`, image: caseCoverUrl(current.file_url), author: 'Rai & Associates' }
     : { title: 'Case Law & Judgments', description: "Summaries of leading judgments from Pakistan's courts and tribunals: the facts, the legal question and the decision.", url: '/case-law', type: 'website' })
 
   return (
@@ -113,9 +121,14 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
           {current ? (
             <article className="cl-detail">
               <div className="cl-detail__head">
-                {current.category && <span className="cl-tag">{current.category}</span>}
-                <h2 className="cl-detail__title">{current.title}</h2>
-                {current.citation && <div className="cl-detail__citation">{current.citation}</div>}
+                {caseCoverUrl(current.file_url) && (
+                  <a className="cl-cover cl-detail__cover" href={pdfUrl(current.file_url!)} target="_blank" rel="noopener noreferrer" aria-label={`Open PDF: ${current.title}`}><CaseCover key={current.id} item={current} /></a>
+                )}
+                <div>
+                  {current.category && <span className="cl-tag">{current.category}</span>}
+                  <h2 className="cl-detail__title">{current.title}</h2>
+                  {current.citation && <div className="cl-detail__citation">{current.citation}</div>}
+                </div>
               </div>
               <dl className="cl-meta">
                 {current.court && <div><dt>Court</dt><dd>{current.court}</dd></div>}
@@ -174,6 +187,7 @@ export default function CaseLaws({ onBack, initialSlug }: { onBack: () => void; 
                   <div className="cl-grid">
                     {filtered.map(c => (
                       <div key={c.id} className="cl-card">
+                        <a className="cl-cover cl-card__cover" href={`/case-law/${caseKey(c)}`} onClick={e => { e.preventDefault(); open(c) }} tabIndex={-1} aria-hidden="true"><CaseCover item={c} /></a>
                         <div className="cl-card__top">
                           {c.category && <span className="cl-tag">{c.category}</span>}
                           {c.year && <span className="cl-card__year">{c.year}</span>}

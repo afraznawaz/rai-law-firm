@@ -186,6 +186,9 @@ export const pdfUrl = (url: string) => (url.startsWith(`${SITE_ORIGIN}/`) ? url.
 /** Whether a stored link is a PDF of ours (uploaded in the admin or part of the website). */
 export const isOwnPdf = (url: string | null | undefined) => !!url && (url.includes('/storage/v1/object/public/') || url.startsWith(`${SITE_ORIGIN}/`))
 
+/** The picture of a case's first page, kept next to its PDF under the same name. Null when the PDF is not ours. */
+export const caseCoverUrl = (url: string | null | undefined) => (isOwnPdf(url) && /\.pdf$/i.test(url!) ? pdfUrl(url!).replace(/\.pdf$/i, '.jpg') : null)
+
 interface SeoInput { title: string; description?: string | null; keywords?: string | null; image?: string | null; url?: string; type?: 'article' | 'website'; publishedAt?: string | null; author?: string | null }
 
 function setMeta(attr: 'name' | 'property', key: string, value: string | null | undefined, restore: (() => void)[]) {
