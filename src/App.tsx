@@ -4,6 +4,8 @@ import './App.css'
 import { resumeSignIn } from './lib/oauth'
 import { openOwnLinks, PAGE_PATHS, parseRoute, scrollToSection, usePath, type PageKey, type Route } from './lib/router'
 import { signOut, useSignIn } from './lib/session'
+import { clearNotice } from './lib/notice'
+import HomeNotice from './components/HomeNotice'
 import './styles/dashboard.css'
 import './styles/ui-polish.css'
 import TeamSection from './components/TeamSection'
@@ -13,6 +15,7 @@ import CertificatesSection from './components/CertificatesSection'
 import CaseRecordsSection from './components/CaseRecordsSection'
 import { articleDate, formatDate, useSeo } from './lib/cms'
 import './styles/cms.css'
+import './styles/home.css'
 import Button from './components/ui/Button'
 import { useLatestVersion } from './lib/version'
 import { useLiveVersion } from './lib/live'
@@ -212,6 +215,9 @@ function Site({ route }: { route: Route }) {
   const isHome = page === 'home'
   const subPage = page in SUB_PAGES ? page as SubPageKey : null
   const signIn = useSignIn()
+  const registerLabel = signIn === 'none' ? 'Register' : 'Register as a Lawyer'
+  // A homepage message is read once: it is gone after opening another page.
+  useEffect(() => { if (!isHome) clearNotice() }, [isHome])
   const [activeSection, setActiveSection] = useState('home')
   const [lightbox, setLightbox] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -362,7 +368,7 @@ function Site({ route }: { route: Route }) {
   const siteNav = (
     <>
         {/* NAVBAR */}
-        <nav className={`ra-nav ${scrolled ? 'ra-nav--scrolled' : ''}`}>
+        <nav className={`ra-nav ${scrolled ? 'ra-nav--scrolled' : ''} ${signIn === 'visitor' ? 'ra-nav--long-action' : ''}`}>
           <div className="ra-nav__inner">
             {/* LEFT — Est. badge */}
             <div className="ra-nav__left">
@@ -408,7 +414,7 @@ function Site({ route }: { route: Route }) {
                 : <Button variant="outline-light" className="ra-nav__action" onClick={() => void signOut()}>Sign out</Button>}
               {signIn === 'lawyer'
                 ? <Button variant="primary" className="ra-nav__action" href="/dashboard">Dashboard</Button>
-                : <Button variant="primary" className="ra-nav__action" href="/register">Register</Button>}
+                : <Button variant="primary" className="ra-nav__action" href="/register">{registerLabel}</Button>}
               <a href="/admin" className="ra-nav__admin" aria-label="Admin login" title="Admin login"><UserCog size={20} aria-hidden="true" /></a>
               <button className={`ra-nav__burger ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>
                 <span /><span /><span />
@@ -440,7 +446,7 @@ function Site({ route }: { route: Route }) {
                     : <Button variant="outline-light" fullWidth icon={<LogOut />} onClick={() => { closeMenus(); void signOut() }}>Sign out</Button>}
                   {signIn === 'lawyer'
                     ? <Button variant="primary" fullWidth icon={<LayoutDashboard />} href="/dashboard">Dashboard</Button>
-                    : <Button variant="primary" fullWidth href="/register" onClick={closeMenus}>Register</Button>}
+                    : <Button variant="primary" fullWidth href="/register" onClick={closeMenus}>{registerLabel}</Button>}
                   <Button variant="outline-light" fullWidth icon={<UserCog />} href="/admin">Admin Login</Button>
                   <Button variant="whatsapp" fullWidth icon={<WhatsAppIcon />} href="https://wa.me/923394249807" target="_blank">WhatsApp Us</Button>
                 </div>
@@ -479,6 +485,7 @@ function Site({ route }: { route: Route }) {
       {separatePage && <Suspense fallback={<PageFallback />}>{separatePage}</Suspense>}
 
       {isHome && (<>
+      <HomeNotice />
       {/* HERO */}
       <section id="home" className="ra-hero">
         <div className="ra-hero__overlay" />

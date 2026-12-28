@@ -3,6 +3,7 @@ import supabase from '../lib/supabase'
 import { LAWYER_OAUTH_KEY } from '../lib/oauth'
 import { navigate } from '../lib/router'
 import { markLawyer } from '../lib/session'
+import { goHome } from '../lib/notice'
 import { useEffect, useState } from 'react'
 import GoogleIcon from '../components/GoogleIcon'
 import Button from '../components/ui/Button'
@@ -52,14 +53,20 @@ async function fetchLawyerProfile(token: string) {
 
 const openDashboard = () => { markLawyer(true); navigate('/dashboard', { replace: true }) }
 
-/** /login and /register. Someone signed in without a lawyer profile (new with Google, or known from the
- *  comments) completes the registration form for that account, without choosing another password. */
+// Signed in without a lawyer profile: the homepage, where the menu offers "Register as a Lawyer".
+const homeAsVisitor = (email?: string) => goHome({
+  text: `You are signed in${email ? ` as ${email}` : ''}. Are you a lawyer?`,
+  action: { label: 'Register as a Lawyer', href: '/register' },
+})
+
+/** /login and /register. Google and registering lead to the homepage. Someone signed in without a lawyer
+ *  profile (new with Google, or known from the comments) who opens /register completes the registration
+ *  form for that account, without choosing another password. */
 export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
   const isLogin = mode === 'login'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(() => loginNote().error || '')
   const [success, setSuccess] = useState(() => loginNote().success || '')
-  const [registered, setRegistered] = useState(false)
   const [step, setStep] = useState(1)
   const [selectedCourts, setSelectedCourts] = useState<string[]>([])
   const [selectedLangs, setSelectedLangs] = useState<string[]>(['Urdu', 'English'])
@@ -122,8 +129,8 @@ export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
     if (new URLSearchParams(window.location.search).has('login')) window.history.replaceState({}, '', window.location.pathname)
   }, [])
 
-  // Already signed in, or just back from Google: open the dashboard, or finish registering
-  // if this account has no lawyer profile yet.
+  // Just back from Google: on to the homepage. Already signed in: open the dashboard, or finish
+  // registering if this account has no lawyer profile yet.
   useEffect(() => {
     try { sessionStorage.removeItem(LAWYER_OAUTH_KEY) } catch { /* ignore */ }
     const urlError = new URLSearchParams(window.location.hash.slice(1) || window.location.search).get('error_description')
@@ -139,8 +146,13 @@ export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
         if (isLogin && await openAdminIfAdmin(session.access_token)) return
         const profile = await fetchLawyerProfile(session.access_token)
         if (left) return
+        if (fromGoogle) {
+          if (profile) { markLawyer(true); goHome({ text: `You are signed in as ${session.user.email}.`, action: { label: 'Open your dashboard', href: '/dashboard' } }) }
+          else homeAsVisitor(session.user.email)
+          return
+        }
         if (profile) { openDashboard(); return }
-        if (isLogin) { if (fromGoogle) navigate('/register', { replace: true }); return }
+        if (isLogin) return
         const email = session.user.email || ''
         setAccountEmail(email)
         setForm(p => ({ ...p, email, password: '', full_name: p.full_name || session.user.user_metadata?.full_name || '' }))
@@ -245,12 +257,14 @@ export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
           if (await openAdminIfAdmin(data.session.access_token)) return
         }
         if (data.profile) openDashboard()
-        else navigate('/register', { replace: true })
+        else homeAsVisitor(form.email.trim())
       } else {
-        if (accountEmail) { openDashboard(); return }
-        setSuccess(`Thank you. We've sent a confirmation link to ${form.email.trim()}. Open it to confirm your email; the firm then reviews your profile. If you already had an account with this email, log in instead.`)
-        setRegistered(true)
-        window.scrollTo({ top: 0, behavior: 'smooth' })
+        if (accountEmail) {
+          markLawyer(true)
+          goHome({ text: 'Thank you. Your lawyer profile has been submitted, and the firm will now review it.', action: { label: 'Open your dashboard', href: '/dashboard' } })
+          return
+        }
+        goHome({ text: `Thank you. We've sent a confirmation link to ${form.email.trim()}. Open it to confirm your email; the firm then reviews your profile. If you already had an account with this email, log in instead.` })
       }
     } catch (err: any) {
       setError(err.message)
@@ -288,8 +302,7 @@ export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
           {error && <div className="la-error"><TriangleAlert size={16} aria-hidden="true" /> {error}</div>}
           {success && <div className="la-success">{success}</div>}
 
-          {registered && <Button variant="primary" fullWidth href="/login">Go to Login</Button>}
-          {(isLogin || (step === 1 && !accountEmail && !registered)) && (
+          {(isLogin || (step === 1 && !accountEmail)) && (
             <div className="la-google">
               <button type="button" className="la-google__btn" onClick={startGoogle} disabled={googleBusy}>
                 <GoogleIcon /> {googleBusy ? 'Connecting to Google…' : isLogin ? 'Continue with Google' : 'Register with Google'}
@@ -321,7 +334,7 @@ export default function LawyerAuth({ mode }: { mode: 'login' | 'register' }) {
           )}
 
           {/* ===== REGISTER FORM — MULTI STEP ===== */}
-          {!isLogin && !registered && (
+          {!isLogin && (
             <div className="la-register">
               {/* Progress Steps */}
               <div className="la-steps">

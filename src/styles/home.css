@@ -1,0 +1,96 @@
+/* Homepage: sections alternate white and green, in this order:
+   About (white), Core Service Lines (green), Legal Team (white),
+   Why Clients Trust Us (green), How We Work (white), Contact (green). */
+.ra-about, .ra-experts, .ra-howwork { background: var(--white); }
+.ra-signature, .ra-trust, .ra-contact { background: var(--green-dark); }
+
+/* ===== About: logo in the middle of the left column ===== */
+.ra-about__grid { align-items: center; }
+.ra-about__logo-wrap { max-width: 340px; padding: 44px; border: 1px solid rgba(201,168,76,0.45); }
+.ra-about__logo { max-width: 252px; height: auto; }
+.ra-about__text-col { padding-top: 0; }
+@media (max-width: 768px) {
+  .ra-about__logo-wrap { max-width: 240px; padding: 28px; }
+}
+
+/* ===== Legal Team on white ===== */
+.ra-experts .ra-section__label { color: #7a5a1c; }
+.ra-experts .ra-section__title { color: var(--green-dark); }
+.ra-experts .ra-section__subtitle { color: var(--text-mid); }
+.ra-lawyer { background: var(--white); border-color: #e8e0d0; box-shadow: 0 12px 36px -18px rgba(13,61,30,0.28); }
+.ra-lawyer__position { color: #7a5a1c; }
+.ra-lawyer__name { color: var(--green-dark); }
+.ra-lawyer__role, .ra-lawyer__bio { color: var(--text-mid); }
+.ra-lawyer__role strong { color: var(--text-dark); }
+.ra-lawyer__tags, .ra-lawyer__facts { border-top-color: #e8e0d0; }
+.ra-lawyer__tags li { color: var(--green-dark); background: rgba(13,61,30,0.05); border-color: rgba(13,61,30,0.16); }
+.ra-lawyer__facts li { color: var(--text-dark); }
+.ra-lawyer__facts svg { color: var(--gold-dark); }
+
+/* ===== Why Clients Trust Us and Contact on green ===== */
+.ra-trust .ra-section__label, .ra-contact .ra-section__label { color: var(--gold-light); }
+.ra-trust .ra-section__title, .ra-contact .ra-section__title { color: var(--white); }
+.ra-signature .ra-section__subtitle, .ra-trust .ra-section__subtitle, .ra-contact .ra-section__subtitle { color: rgba(255,255,255,0.78); }
+.ra-trust-card { background: rgba(255,255,255,0.05); border-color: rgba(201,168,76,0.25); border-top-color: var(--gold); }
+.ra-trust-card:hover { background: rgba(255,255,255,0.09); }
+.ra-trust-card__icon { color: var(--gold); }
+.ra-trust-card__title { color: var(--gold-light); }
+.ra-trust-card__desc { color: rgba(255,255,255,0.8); }
+.ra-contact__info { background: #092c15; border: 1px solid rgba(201,168,76,0.3); }
+.ra-contact__info .ra-contact__detail-icon { color: var(--gold); }
+.ra-presence__title { color: var(--white); }
+.ra-presence__item--main { background: linear-gradient(180deg, #fbf6e8, #fff); }
+
+/* ===== How We Work on white ===== */
+.ra-step__num { border-color: var(--white); }
+
+/* ===== WhatsApp button: a small circle that grows and shows its label on hover ===== */
+.ra-wa-chat {
+  height: 44px; min-width: 44px; padding: 0; gap: 0; justify-content: center;
+  transition: height 0.25s ease, min-width 0.25s ease, padding 0.25s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ra-wa-chat__icon { width: auto; height: auto; background: none; color: #fff; }
+.ra-wa-chat__icon svg { width: 24px; height: 24px; transition: width 0.25s ease, height 0.25s ease; }
+.ra-wa-chat__label { max-width: 0; overflow: hidden; opacity: 0; transition: max-width 0.25s ease, margin 0.25s ease, opacity 0.2s ease; }
+.ra-wa-chat:focus-visible { height: 58px; min-width: 58px; padding: 0 20px 0 16px; }
+.ra-wa-chat:focus-visible .ra-wa-chat__icon svg { width: 30px; height: 30px; }
+.ra-wa-chat:focus-visible .ra-wa-chat__label { max-width: 130px; margin-left: 10px; opacity: 1; }
+/* only with a real pointer: on phones a tap would leave the button stuck open */
+@media (hover: hover) {
+  .ra-wa-chat:hover { height: 58px; min-width: 58px; padding: 0 20px 0 16px; transform: none; }
+  .ra-wa-chat:hover .ra-wa-chat__icon svg { width: 30px; height: 30px; }
+  .ra-wa-chat:hover .ra-wa-chat__label { max-width: 130px; margin-left: 10px; opacity: 1; }
+}
+@media (max-width: 768px) {
+  .ra-wa-chat { width: auto; }
+  .ra-wa-chat__label { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .ra-wa-chat, .ra-wa-chat * { transition: none; } }
+
+/* ===== Message after signing in or registering ===== */
+.ra-notice {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 900;
+  display: flex; align-items: flex-start; gap: 12px; width: min(620px, calc(100vw - 32px)); padding: 14px 16px;
+  background: #fff; color: var(--text-dark); border-left: 4px solid var(--gold); border-radius: 10px;
+  box-shadow: 0 16px 40px -10px rgba(0,0,0,0.45); font-size: 0.92rem; line-height: 1.5;
+}
+.ra-notice > .lucide { color: var(--green-light); margin-top: 2px; }
+.ra-notice p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ra-notice a { color: var(--green-mid); font-weight: 700; text-decoration: underline; }
+.ra-notice button { display: inline-flex; padding: 4px; color: var(--text-mid); border-radius: 6px; }
+.ra-notice button:hover { background: rgba(13,61,30,0.08); }
+
+/* ===== Navbar: room for the longer "Register as a Lawyer" button ===== */
+@media (min-width: 861px) and (max-width: 1200px) { .ra-nav--long-action .ra-nav__logo-text { display: none; } }
+@media (min-width: 861px) and (max-width: 920px) {
+  .ra-nav--long-action .ra-nav__inner { gap: 8px; padding: 6px 14px; }
+  .ra-nav--long-action .ra-nav__right .ra-nav__action { padding: 0 12px; font-size: 0.82rem; }
+}
+
+/* How We Work on small screens: number beside its text instead of four squeezed columns */
+@media (max-width: 860px) {
+  .ra-howwork__steps { grid-template-columns: 1fr; gap: 28px; max-width: 520px; margin: 0 auto; }
+  .ra-howwork__steps::before { display: none; }
+  .ra-step { flex-direction: row; align-items: flex-start; gap: 18px; padding: 0; text-align: left; }
+  .ra-step__num { width: 54px; height: 54px; margin: 0; flex-shrink: 0; font-size: 1.1rem; }
+}
